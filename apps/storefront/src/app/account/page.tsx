@@ -36,7 +36,7 @@ export default async function AccountPage() {
         {t(account.locale, "account.overview")}
       </h1>
       <p className="mt-2 text-lg">{t(account.locale, "account.welcome", { name })}</p>
-      <p className="mt-1 text-[#757575]">
+      <p className="mt-1 text-[var(--color-text-muted)]">
         {t(account.locale, "account.signed_in_as", { email: account.email })}
       </p>
       <ul className="mt-6 space-y-3 max-w-md">

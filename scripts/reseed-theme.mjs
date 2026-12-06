@@ -13,7 +13,7 @@
  * draft), then delete the old theme so the library stays tidy.
  *
  * Usage:
- *   ADMIN_EMAIL=admin@store.local ADMIN_PASSWORD=<seed password> \
+ *   ADMIN_EMAIL=admin@store.local ADMIN_PASSWORD=$ADMIN_SEED_PASSWORD \
  *   node scripts/reseed-theme.mjs [http://localhost:3000]
  */
 import { readdir, readFile } from "node:fs/promises";

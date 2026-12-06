@@ -50,7 +50,7 @@ export default async function AdminProductsPage({
       {items.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No products found</p>
-          <p className="text-[#757575] mt-1">Try a different search, or clear the status filter.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Try a different search, or clear the status filter.</p>
           <Link href="/admin/products" className="btn btn--secondary mt-4">Clear filters</Link>
         </div>
       ) : (
@@ -78,7 +78,7 @@ export default async function AdminProductsPage({
           }))}
         />
       )}
-      <p className="text-sm text-[#757575] mt-3">
+      <p className="text-sm text-[var(--color-text-muted)] mt-3">
         {items.length} of {total} products{pages > 1 ? ` · page ${page} of ${pages}` : ""}.
       </p>
       {pages > 1 && (

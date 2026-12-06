@@ -1,0 +1,14 @@
+#!/bin/sh
+# Pre-commit hook — spec §14: secret scanner. Installed by
+# `scripts/install-hooks.sh` (copies this file to .git/hooks/pre-commit).
+# Runs the repo's own scanner over staged files; if gitleaks is installed
+# it runs that too. Either one failing blocks the commit.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+STAGED=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$STAGED" ]; then exit 0; fi
+# shellcheck disable=SC2086
+node scripts/secret-scan.mjs $STAGED
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --config .gitleaks.toml
+fi

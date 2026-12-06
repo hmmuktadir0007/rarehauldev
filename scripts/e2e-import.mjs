@@ -8,7 +8,7 @@
  * cold-start probe race that only shows on a fresh server:
  *   npm run build && npm start
  * then, in another shell:
- *   ADMIN_PASSWORD=<redacted>
+ *   ADMIN_PASSWORD=$ADMIN_SEED_PASSWORD
  *
  * What it checks:
  *   1. Source routes reject unauthenticated requests (401 JSON / 307 to login).

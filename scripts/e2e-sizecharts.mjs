@@ -2,7 +2,7 @@
  * Scripted E2E for Phase 4 size charts (spec §7, §16 Phase 4 acceptance).
  * Runs against the production build — start it first, then:
  *
- *   ADMIN_PASSWORD=<seed admin password> npx tsx --env-file=.env \
+ *   ADMIN_PASSWORD=$ADMIN_SEED_PASSWORD admin password> npx tsx --env-file=.env \
  *     scripts/e2e-sizecharts.mjs [http://localhost:3000]
  *
  * Checks:

@@ -105,7 +105,7 @@ export default function OrderActions({
       {canEdit && allowed.length > 0 && (
         <section className="bg-white border border-[#E5E5E5] rounded-lg p-5">
           <h2 className="font-bold">Change status</h2>
-          <p className="text-sm text-[#757575] mt-1">From {order.status}, allowed: {allowed.join(", ")}.</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">From {order.status}, allowed: {allowed.join(", ")}.</p>
           <div className="flex flex-wrap gap-2 mt-3">
             <select value={toStatus} onChange={(e) => setToStatus(e.target.value)} className="border border-[#E5E5E5] rounded px-2 py-1.5 bg-white text-sm">
               {allowed.map((s) => (
@@ -135,7 +135,7 @@ export default function OrderActions({
               Ship order
             </button>
           </div>
-          <p className="text-sm text-[#757575] mt-2">
+          <p className="text-sm text-[var(--color-text-muted)] mt-2">
             Leave all lines unchecked to ship the whole order; tick lines to ship only part of it (partial fulfilment).
           </p>
           <ul className="mt-2 space-y-1 text-sm">
@@ -162,7 +162,7 @@ export default function OrderActions({
       {canRefund && (order.paymentStatus === "paid" || order.paymentStatus === "partially_refunded") && (
         <section className="bg-white border border-[#E5E5E5] rounded-lg p-5">
           <h2 className="font-bold">Refund</h2>
-          <p className="text-sm text-[#757575] mt-1">
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">
             Refund per line (restocks only the not-yet-refunded units — a second refund never double-restocks), or enter an amount for an amount-only refund (never restocks).
           </p>
           <ul className="mt-3 space-y-2 text-sm">
@@ -216,7 +216,7 @@ export default function OrderActions({
               Refund
             </button>
           </div>
-          <p className="text-xs text-[#757575] mt-2">No lines and no amount refunds the full remaining balance.</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-2">No lines and no amount refunds the full remaining balance.</p>
         </section>
       )}
 
@@ -267,7 +267,7 @@ export default function OrderActions({
           .map((ret) => (
             <section key={ret.id} className="bg-white border border-[#E5E5E5] rounded-lg p-5">
               <h2 className="font-bold">Receive return — {ret.reason}</h2>
-              <p className="text-sm text-[#757575] mt-1">
+              <p className="text-sm text-[var(--color-text-muted)] mt-1">
                 Lines: {(ret.lines as Array<{ orderLineId: string; quantity: number }>).map((l) => {
                   const line = order.lines.find((x) => x.id === l.orderLineId);
                   return `${line?.sku ?? l.orderLineId} × ${l.quantity}`;
@@ -303,7 +303,7 @@ export default function OrderActions({
                   Receive return
                 </button>
               </div>
-              <p className="text-xs text-[#757575] mt-2">Refunds always go to the original payment method. Store credit is recorded as a note — there is no credit ledger to spend from yet (Phase 8).</p>
+              <p className="text-xs text-[var(--color-text-muted)] mt-2">Refunds always go to the original payment method. Store credit is recorded as a note — there is no credit ledger to spend from yet (Phase 8).</p>
             </section>
           ))}
 
@@ -344,7 +344,7 @@ export default function OrderActions({
       )}
 
       <Result message={message} error={error} />
-      <p className="text-sm text-[#757575]">
+      <p className="text-sm text-[var(--color-text-muted)]">
         Every action above is validated by the orders service and written to the audit log with who did it and when.
       </p>
       <p className="text-sm">Download: <a className="underline" href={`/api/orders/${order.id}/invoice`}>Invoice (PDF)</a>{" · "}<a className="underline" href={`/api/orders/${order.id}/packing-slip`}>Packing slip (PDF)</a>

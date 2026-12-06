@@ -21,11 +21,11 @@ export default async function AdminInventoryPage() {
   return (
     <div>
       <h1 className="text-2xl font-extrabold">Inventory</h1>
-      <p className="text-[#757575] mt-1">Location: {location.name} · {levels.length} variant levels · {low.length} low-stock variants · {soldOut.length} sold out</p>
+      <p className="text-[var(--color-text-muted)] mt-1">Location: {location.name} · {levels.length} variant levels · {low.length} low-stock variants · {soldOut.length} sold out</p>
       {low.length > 0 && (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-5 mt-6" role="alert">
           <h2 className="font-bold">Low-stock alerts</h2>
-          <p className="text-sm text-[#757575] mt-1">
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">
             Variants at or below their low-stock threshold. When an order drops a variant to its threshold, a low-stock alert is recorded for the admin recipients in Settings → Notifications.
           </p>
           <ul className="mt-3 space-y-1 text-sm">
@@ -43,13 +43,13 @@ export default async function AdminInventoryPage() {
       {levels.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No inventory levels yet</p>
-          <p className="text-[#757575] mt-1">Create a product and its variants will appear here.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Create a product and its variants will appear here.</p>
         </div>
       ) : (
         <div className="bg-white border border-[#E5E5E5] rounded-lg mt-6 overflow-x-auto max-h-[70vh] overflow-y-auto">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-white">
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-3">SKU</th><th className="p-3">Product</th><th className="p-3">Variant</th>
                 <th className="p-3">On hand</th><th className="p-3">Reserved</th><th className="p-3">Available</th><th className="p-3">Status</th>
                 <th className="p-3">Adjust</th>

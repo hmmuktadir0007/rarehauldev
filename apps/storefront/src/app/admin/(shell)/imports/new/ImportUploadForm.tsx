@@ -110,7 +110,7 @@ export default function ImportUploadForm() {
         onDrop={(e) => { e.preventDefault(); setDragOver(false); pickFile(e.dataTransfer.files?.[0]); }}
       >
         <p className="font-semibold text-lg">{file ? file.name : "Drop a CSV or XLSX file here"}</p>
-        <p className="text-[#757575] text-sm mt-1">
+        <p className="text-[var(--color-text-muted)] text-sm mt-1">
           {file ? `${(file.size / 1024).toFixed(1)} KB — click to choose a different file` : "or click to choose a file · max 5 MB, max 5,000 rows"}
         </p>
         <input
@@ -127,7 +127,7 @@ export default function ImportUploadForm() {
           <div className="h-2 bg-[#E5E5E5] rounded-full overflow-hidden" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full bg-[#111] rounded-full" style={{ width: `${progress}%` }} />
           </div>
-          <p className="text-sm text-[#757575] mt-1">Uploading… {progress}%</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">Uploading… {progress}%</p>
         </div>
       )}
 
@@ -139,13 +139,13 @@ export default function ImportUploadForm() {
             <option value="skip">Skip it (leave it unchanged)</option>
             <option value="fail">Fail the row (report an error)</option>
           </select>
-          <p className="text-[#757575] mt-1">Products are matched by product_handle, variants by SKU. Re-uploading the same file updates instead of duplicating.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Products are matched by product_handle, variants by SKU. Re-uploading the same file updates instead of duplicating.</p>
         </div>
         <label className="flex items-start gap-2">
           <input type="checkbox" checked={createCategories} onChange={(e) => setCreateCategories(e.target.checked)} className="mt-0.5" />
           <span>
             <span className="font-semibold">Create missing categories</span>
-            <span className="block text-[#757575]">When a category_path in the file does not exist yet, create it. When off, those rows error instead.</span>
+            <span className="block text-[var(--color-text-muted)]">When a category_path in the file does not exist yet, create it. When off, those rows error instead.</span>
           </span>
         </label>
       </div>
@@ -157,7 +157,7 @@ export default function ImportUploadForm() {
         <Link href="/admin/imports" className="btn btn--secondary !py-2.5">Cancel</Link>
       </div>
 
-      <p className="text-sm text-[#757575] mt-6">
+      <p className="text-sm text-[var(--color-text-muted)] mt-6">
         No template yet?{" "}
         <a href="/api/admin/imports/template?format=csv" className="underline">Download the CSV template</a>
         {" or "}

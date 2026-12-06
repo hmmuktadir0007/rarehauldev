@@ -27,8 +27,13 @@
     "./batch": "./src/batch.ts",
     "./skucodes": "./src/skucodes.ts",
     "./checkout": "./src/checkout.ts",
+    "./discounts": "./src/discounts.ts",
     "./secrets": "./src/secrets.ts",
-    "./source-pricing": "./src/source-pricing.ts"
+    "./source-pricing": "./src/source-pricing.ts",
+    "./rate-limit": "./src/rate-limit.ts",
+    "./session": "./src/session.ts",
+    "./log-mask": "./src/log-mask.ts",
+    "./csp": "./src/csp.ts"
   },
   "scripts": {
     "test": "vitest run --coverage",

@@ -20,6 +20,8 @@ import {
   requestImageBatchCommit,
   rollbackImportJob,
   runParseJob,
+  xlsxBufferToRows,
+  xlsxWarnings,
   type Actor,
 } from "../src/batch";
 import { getProductByHandle } from "../src/catalogue";
@@ -163,6 +165,19 @@ describeDb("batch upload service (live Postgres 16)", () => {
     expect(view?.status).toBe("failed");
     expect(view?.errors[0].rule).toContain("Missing required column");
     expect(view?.errors[0].rule).toContain("sku");
+  });
+
+  it("rejects a file with 5,001 data rows before processing (§15)", async () => {
+    const rows = [HEADER];
+    for (let i = 0; i < 5001; i++) {
+      rows.push(csvRow({ product_handle: `row-tee-${i}`, title: `Row Tee ${i}`, option1_name: "Size", option1_value: "M", sku: `ROW-TEE-${i}`, price: "100.00", stock: "1" }));
+    }
+    const job = await uploadCsv(rows.join("\n"));
+    await runParseJob(job.id);
+    const view = await getImportJob(job.id);
+    expect(view?.status).toBe("failed");
+    expect(view?.errors[0]?.rule).toMatch(/5,?001 data rows.*limit is 5000 rows/);
+    expect(await getProductByHandle("row-tee-0")).toBeNull();
   });
 
   it("collects all row errors and blocks the commit by default", async () => {
@@ -423,5 +438,56 @@ describeDb("batch upload service (live Postgres 16)", () => {
     const unmatched = report.results.find((r) => r.name === "no-such-sku.png");
     expect(unmatched?.ok).toBe(false);
     expect(unmatched?.error).toContain("No variant SKU");
+  });
+});
+
+/**
+ * Spreadsheet reading (spec §15) — pure functions, no DB needed.
+ * Leading zeros in SKU/barcode cells must survive as text, and formula
+ * cells / merged ranges must be flagged as warnings, never silently read.
+ */
+describe("xlsx reading (§15: leading zeros, formulas, merged cells)", () => {
+  it("keeps leading zeros in text-formatted SKU cells", () => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["product_handle", "sku", "price"],
+      ["zero-tee", "0123", "1250"],
+    ]);
+    // Mark the SKU cell as text so the stored value keeps its leading zero.
+    sheet["B2"] = { t: "s", v: "0123" };
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, "Products");
+    const buffer = Buffer.from(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }));
+    const rows = xlsxBufferToRows(buffer);
+    expect(rows[1][1]).toBe("0123");
+    expect(rows[1][2]).toBe("1250");
+  });
+
+  it("flags formula cells and merged ranges as warnings", () => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["product_handle", "sku", "price"],
+      ["formula-tee", "FRM-001", "1250"],
+    ]);
+    // A formula cell with its cached value, and a merged range.
+    sheet["C2"] = { t: "n", v: 1250, f: "A2*10" };
+    sheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, "Products");
+    const buffer = Buffer.from(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }));
+    const warnings = xlsxWarnings(buffer);
+    expect(warnings.some((w) => w.includes("Formula cells"))).toBe(true);
+    expect(warnings.some((w) => w.includes("merged cell"))).toBe(true);
+    // The formula cell still reads as its cached value.
+    expect(xlsxBufferToRows(buffer)[1][2]).toBe("1250");
+  });
+
+  it("reports no warnings for a plain spreadsheet", () => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["product_handle", "sku", "price"],
+      ["plain-tee", "PLN-001", "1250"],
+    ]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, "Products");
+    const buffer = Buffer.from(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }));
+    expect(xlsxWarnings(buffer)).toEqual([]);
   });
 });

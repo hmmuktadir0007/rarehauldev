@@ -354,7 +354,7 @@ export default function SizeChartEditor({
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <h1 className="text-2xl font-extrabold">{chart ? `Edit: ${chart.name}` : "New size chart"}</h1>
         <div className="flex items-center gap-3">
-          {chart && <span className="text-sm text-[#757575]">v{chart.version}</span>}
+          {chart && <span className="text-sm text-[var(--color-text-muted)]">v{chart.version}</span>}
           <label className="text-sm flex items-center gap-2">
             Status
             <select value={status} onChange={(e) => setStatus(e.target.value as "active" | "draft")} className="border border-[#E5E5E5] rounded-full px-3 py-2 bg-white">
@@ -417,10 +417,10 @@ export default function SizeChartEditor({
               <option value="cm">Centimetres (cm)</option>
               <option value="in">Inches (in)</option>
             </select>
-            <span className="text-[#757575]">— stored as cm</span>
+            <span className="text-[var(--color-text-muted)]">— stored as cm</span>
           </label>
         </div>
-        <p className="text-sm text-[#757575] mt-1">Cells accept a single value (“68”) or a range (“96–100”). Empty means “not applicable” and shows as a dash. Drag rows and columns by the ⋮⋮ handle, or use the ↑ ↓ buttons.</p>
+        <p className="text-sm text-[var(--color-text-muted)] mt-1">Cells accept a single value (“68”) or a range (“96–100”). Empty means “not applicable” and shows as a dash. Drag rows and columns by the ⋮⋮ handle, or use the ↑ ↓ buttons.</p>
         <div className="overflow-x-auto mt-4">
           <table className="text-sm border-collapse">
             <thead>
@@ -551,7 +551,7 @@ export default function SizeChartEditor({
       {/* Paste */}
       <section className="bg-white border border-[#E5E5E5] rounded-lg p-5 mt-6" aria-label="Paste from spreadsheet">
         <h2 className="font-bold">Paste from a spreadsheet</h2>
-        <p className="text-sm text-[#757575] mt-1">Copy a grid from Excel or Google Sheets and paste it here — first row holds the size labels, first column the measurements. Values are read in the entry unit selected above.</p>
+        <p className="text-sm text-[var(--color-text-muted)] mt-1">Copy a grid from Excel or Google Sheets and paste it here — first row holds the size labels, first column the measurements. Values are read in the entry unit selected above.</p>
         <textarea value={pasteText} onChange={(e) => setPasteText(e.target.value)} rows={4} className={`${inputCls} mt-3 font-mono text-sm`} placeholder={"\tS\tM\nChest\t96–100\t101–105\nLength\t68\t70"} />
         <button type="button" onClick={applyPaste} disabled={!pasteText.trim()} className={`${btnCls} mt-3 disabled:opacity-50`}>Parse paste into the grid</button>
       </section>
@@ -559,7 +559,7 @@ export default function SizeChartEditor({
       {/* Import */}
       <section className="bg-white border border-[#E5E5E5] rounded-lg p-5 mt-6" aria-label="Import from file">
         <h2 className="font-bold">Import from CSV or XLSX</h2>
-        <p className="text-sm text-[#757575] mt-1">Same layout as a paste: first row size labels, first column measurements. Errors are listed before anything is saved.</p>
+        <p className="text-sm text-[var(--color-text-muted)] mt-1">Same layout as a paste: first row size labels, first column measurements. Errors are listed before anything is saved.</p>
         <div className="flex gap-3 mt-3 flex-wrap items-end">
           <label className="text-sm font-semibold">Chart name
             <input value={importName} onChange={(e) => setImportName(e.target.value)} className={`${inputCls} mt-1`} placeholder="New chart name" />
@@ -628,7 +628,7 @@ export default function SizeChartEditor({
           </div>
         </div>
         <div className={previewMobile ? "mx-auto mt-4 border border-[#E5E5E5] rounded-lg p-4" : "mt-4"} style={previewMobile ? { maxWidth: 360 } : undefined}>
-          {description && <p className="text-sm text-[#757575]">{description}</p>}
+          {description && <p className="text-sm text-[var(--color-text-muted)]">{description}</p>}
           <table className="w-full text-sm border-collapse mt-2">
             <thead><tr><th className="border border-[#E5E5E5] p-2 text-left bg-[#F5F5F5]">Measurement ({previewUnit})</th>{cols.map((c) => <th key={c.key} className="border border-[#E5E5E5] p-2 bg-[#F5F5F5]">{c.label || "?"}</th>)}</tr></thead>
             <tbody>
@@ -653,7 +653,7 @@ export default function SizeChartEditor({
           {/* Assignment */}
           <section className="bg-white border border-[#E5E5E5] rounded-lg p-5 mt-6" aria-label="Assign to products">
             <h2 className="font-bold">Assign to products</h2>
-            <p className="text-sm text-[#757575] mt-1">Currently assigned to {chart.products.length} product{chart.products.length === 1 ? "" : "s"}. Assigning replaces the product’s current chart.</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-1">Currently assigned to {chart.products.length} product{chart.products.length === 1 ? "" : "s"}. Assigning replaces the product’s current chart.</p>
             {chart.products.length > 0 && (
               <ul className="mt-3 space-y-1 text-sm">
                 {chart.products.map((p) => (
@@ -674,7 +674,7 @@ export default function SizeChartEditor({
               <input value={assignSearch} onChange={(e) => setAssignSearch(e.target.value)} className={`${inputCls} mt-1 font-normal`} placeholder="Search by title" />
             </label>
             <div className="mt-3 max-h-64 overflow-y-auto border border-[#F0F0F0] rounded-lg divide-y divide-[#F0F0F0]">
-              {filteredProducts.length === 0 && <p className="text-sm text-[#757575] p-3">No products match.</p>}
+              {filteredProducts.length === 0 && <p className="text-sm text-[var(--color-text-muted)] p-3">No products match.</p>}
               {filteredProducts.map((p) => (
                 <label key={p.id} className="flex items-start gap-2 p-3 text-sm cursor-pointer">
                   <input
@@ -685,9 +685,9 @@ export default function SizeChartEditor({
                   />
                   <span>
                     <span className="font-semibold">{p.title}</span>
-                    <span className="text-[#757575]"> — {p.hasSizeAxis ? `sizes: ${p.sizes.join(", ") || "none"}` : "no Size option"}</span>
+                    <span className="text-[var(--color-text-muted)]"> — {p.hasSizeAxis ? `sizes: ${p.sizes.join(", ") || "none"}` : "no Size option"}</span>
                     {p.sizeChartId === chart.id && <span className="text-[#2E7D32]"> (already assigned)</span>}
-                    {p.sizeChartId && p.sizeChartId !== chart.id && <span className="text-[#757575]"> (has another chart)</span>}
+                    {p.sizeChartId && p.sizeChartId !== chart.id && <span className="text-[var(--color-text-muted)]"> (has another chart)</span>}
                   </span>
                 </label>
               ))}
@@ -734,11 +734,11 @@ export default function SizeChartEditor({
           {/* Versions */}
           <section className="bg-white border border-[#E5E5E5] rounded-lg p-5 mt-6" aria-label="Version history">
             <h2 className="font-bold">Version history</h2>
-            <p className="text-sm text-[#757575] mt-1">Editing a chart that is in use keeps the old version here — past orders keep the version they were placed with (Phase 6 stores the version on the order).</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-1">Editing a chart that is in use keeps the old version here — past orders keep the version they were placed with (Phase 6 stores the version on the order).</p>
             <ul className="mt-3 space-y-2 text-sm">
               <li className="flex items-center justify-between gap-3 border border-[#F0F0F0] rounded px-3 py-2">
                 <span><strong>v{chart.version}</strong> — current</span>
-                <span className="text-[#757575]">In use now</span>
+                <span className="text-[var(--color-text-muted)]">In use now</span>
               </li>
               {chart.versions.map((v) => (
                 <li key={v.version} className="border border-[#F0F0F0] rounded px-3 py-2">

@@ -38,7 +38,7 @@ export default async function AdminSourceSettingsPage() {
   const canEditCredentials = hasPermission(role as never, "settings.payments");
   return (
     <div>
-      <Link href="/admin/imports/sources" className="text-sm underline text-[#757575]">← Import sources</Link>
+      <Link href="/admin/imports/sources" className="text-sm underline text-[var(--color-text-muted)]">← Import sources</Link>
       <h1 className="text-2xl font-extrabold mt-1">Import sources settings</h1>
       <div className="mt-6">
         <SourceSettingsForm

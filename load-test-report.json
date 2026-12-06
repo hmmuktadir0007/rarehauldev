@@ -1,0 +1,25 @@
+{
+  "base": "http://localhost:3000",
+  "concurrency": 500,
+  "total": 1000,
+  "completed": 1000,
+  "errors": 0,
+  "errorRatePct": 0,
+  "elapsedSec": 136.18,
+  "requestsPerSec": 7.3,
+  "all": {
+    "meanMs": 54364.6,
+    "p50Ms": 67966,
+    "p95Ms": 74051,
+    "p99Ms": 77118,
+    "maxMs": 130676
+  },
+  "productPages": {
+    "n": 846,
+    "p50Ms": 68033,
+    "p95Ms": 74139,
+    "p99Ms": 77319
+  },
+  "target": "p95 under 800 ms for product pages (spec §16)",
+  "targetMet": false
+}

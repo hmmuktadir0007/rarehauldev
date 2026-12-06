@@ -55,6 +55,9 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       compareAtPaisa: v.compareAtPaisa,
       barcode: v.barcode,
       weightGrams: v.weightGrams,
+      lengthCm: v.lengthCm,
+      widthCm: v.widthCm,
+      heightCm: v.heightCm,
       stock: v.inventory.reduce((n, l) => n + l.onHand, 0),
       status: v.status,
     })),
@@ -72,7 +75,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   return (
     <div>
       <h1 className="text-2xl font-extrabold">Edit product</h1>
-      <p className="text-[#757575] mt-1">
+      <p className="text-[var(--color-text-muted)] mt-1">
         {product.title} · version {product.version} · last updated{" "}
         {new Date(product.updatedAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })} (Asia/Dhaka)
       </p>

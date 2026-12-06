@@ -121,6 +121,12 @@ describe("parsePriceToPaisa", () => {
     expect(parsePriceToPaisa("abc")).toHaveProperty("error");
     expect(parsePriceToPaisa("10000001")).toHaveProperty("error");
   });
+  it("accepts a comma thousands separator and normalises it (§15)", () => {
+    expect(parsePriceToPaisa("1,250")).toEqual({ paisa: 125000 });
+    expect(parsePriceToPaisa("1,250.50")).toEqual({ paisa: 125050 });
+    expect(parsePriceToPaisa("12,50")).toHaveProperty("error");
+    expect(parsePriceToPaisa("1,25,0")).toHaveProperty("error");
+  });
 });
 
 describe("validateBatchRecords", () => {

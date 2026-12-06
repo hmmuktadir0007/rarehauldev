@@ -29,7 +29,7 @@ export default async function AdminAuditPage({
   return (
     <div>
       <h1 className="text-2xl font-extrabold">Audit Log</h1>
-      <p className="text-[#757575] mt-1">Append-only record of every create, update, publish, price and stock change. Times in Asia/Dhaka.</p>
+      <p className="text-[var(--color-text-muted)] mt-1">Append-only record of every create, update, publish, price and stock change. Times in Asia/Dhaka.</p>
 
       <form method="get" className="flex gap-3 mt-4 flex-wrap">
         <label htmlFor="audit-action" className="sr-only">Filter by action</label>
@@ -48,13 +48,13 @@ export default async function AdminAuditPage({
       {items.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No audit entries found</p>
-          <p className="text-[#757575] mt-1">Try a different filter — entries appear here as soon as catalogue changes are made.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Try a different filter — entries appear here as soon as catalogue changes are made.</p>
         </div>
       ) : (
         <div className="bg-white border border-[#E5E5E5] rounded-lg mt-6 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-3">Time</th><th className="p-3">Action</th><th className="p-3">Entity</th><th className="p-3">User</th><th className="p-3">Change</th>
               </tr>
             </thead>
@@ -65,7 +65,7 @@ export default async function AdminAuditPage({
                     {new Date(e.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })}
                   </td>
                   <td className="p-3 font-mono text-xs">{e.action}</td>
-                  <td className="p-3">{e.entity} <span className="block text-[#757575] font-mono text-xs">{e.entityId}</span></td>
+                  <td className="p-3">{e.entity} <span className="block text-[var(--color-text-muted)] font-mono text-xs">{e.entityId}</span></td>
                   <td className="p-3">{e.user?.name ?? e.user?.email ?? e.userId}</td>
                   <td className="p-3 font-mono text-xs whitespace-pre-wrap break-all">
                     {summarise(e.before as Record<string, unknown> | null, e.after as Record<string, unknown> | null)}
@@ -76,7 +76,7 @@ export default async function AdminAuditPage({
           </table>
         </div>
       )}
-      <p className="text-sm text-[#757575] mt-3">
+      <p className="text-sm text-[var(--color-text-muted)] mt-3">
         {items.length} of {total} entries{pages > 1 ? ` · page ${page} of ${pages}` : ""}.
       </p>
       {pages > 1 && (

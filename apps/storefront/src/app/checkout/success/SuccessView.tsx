@@ -142,7 +142,7 @@ export default function SuccessView() {
       <p className="mt-4 text-lg">
         Order <span className="font-bold">{order.orderNumber}</span> · {formatBDT(order.totalPaisa)}
       </p>
-      <p className="mt-1 text-[#757575]">
+      <p className="mt-1 text-[var(--color-text-muted)]">
         Status: {order.status} · Payment: {order.paymentStatus}
       </p>
 
@@ -172,7 +172,7 @@ export default function SuccessView() {
             {polling && <li>Checking payment status…</li>}
           </ul>
         )}
-        <p className="mt-3 text-sm text-[#757575]">
+        <p className="mt-3 text-sm text-[var(--color-text-muted)]">
           Email and SMS confirmations are not connected yet — check this page or your account order history for updates.
         </p>
       </div>
@@ -185,7 +185,7 @@ export default function SuccessView() {
         )}
         <Link href="/" className="btn btn--secondary">Continue shopping</Link>
       </div>
-      <p className="mt-4 text-sm text-[#757575]">
+      <p className="mt-4 text-sm text-[var(--color-text-muted)]">
         Guest order? Look it up on <Link href="/account/orders" className="underline">your orders</Link> with the order number and the email you ordered with.
       </p>
     </div>

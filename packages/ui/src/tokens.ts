@@ -8,7 +8,7 @@ export const tokens = {
     white: "#FFFFFF",
     nearBlack: "#111111",
     lightGrey: "#F5F5F5",
-    midGrey: "#757575",
+    midGrey: "#6E6E6E",
     border: "#E5E5E5",
     saleRed: "#D30005",
     successGreen: "#007D48",

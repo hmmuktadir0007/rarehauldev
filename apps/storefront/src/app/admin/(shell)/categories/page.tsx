@@ -13,7 +13,7 @@ export default async function AdminCategoriesPage() {
   return (
     <div>
       <h1 className="text-2xl font-extrabold">Categories</h1>
-      <p className="text-[#757575] mt-1">Hierarchical, up to 4 levels. A category with products or subcategories cannot be deleted until they are moved first.</p>
+      <p className="text-[var(--color-text-muted)] mt-1">Hierarchical, up to 4 levels. A category with products or subcategories cannot be deleted until they are moved first.</p>
       <CategoryManager
         categories={categories.map((c) => ({
           id: c.id,

@@ -33,7 +33,7 @@ export default async function ForgotPasswordPage({
       <h1 className="text-3xl font-extrabold uppercase">
         {t(locale, "account.forgot_password")}
       </h1>
-      <p className="mt-2 text-[#757575] max-w-md">{t(locale, "account.reset_not_connected")}</p>
+      <p className="mt-2 text-[var(--color-text-muted)] max-w-md">{t(locale, "account.reset_not_connected")}</p>
       {params.sent === "1" && (
         <p role="status" className="mt-4 border border-[#E5E5E5] rounded p-4 max-w-md">
           {t(locale, "account.reset_sent")}

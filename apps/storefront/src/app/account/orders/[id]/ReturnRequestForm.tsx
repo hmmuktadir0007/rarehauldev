@@ -61,7 +61,7 @@ export default function ReturnRequestForm({
   return (
     <form onSubmit={submit} className="mt-4 border border-[#E5E5E5] rounded p-4 max-w-3xl">
       <h3 className="font-bold">Request a return</h3>
-      <p className="text-sm text-[#757575] mt-1">
+      <p className="text-sm text-[var(--color-text-muted)] mt-1">
         Returned items are restocked on receipt and refunded to your original payment method (or recorded as store credit where you choose it with staff).
       </p>
       <ul className="mt-3 space-y-2">
@@ -90,7 +90,7 @@ export default function ReturnRequestForm({
                   }
                   className="w-16 border border-[#E5E5E5] rounded px-2 py-1"
                 />
-                <span className="text-[#757575]">of {line.quantity}</span>
+                <span className="text-[var(--color-text-muted)]">of {line.quantity}</span>
               </label>
             )}
           </li>

@@ -58,7 +58,7 @@ function SettingControl({
   sibling?: { value: unknown; onChange: (v: unknown) => void };
 }) {
   const label = setting.label ?? setting.id ?? setting.type;
-  const hint = setting.info ? <span className="block text-xs text-[#757575] font-normal">{setting.info}</span> : null;
+  const hint = setting.info ? <span className="block text-xs text-[var(--color-text-muted)] font-normal">{setting.info}</span> : null;
   const id = `setting-${setting.id ?? setting.type}-${label}`;
   const inputCls = "border border-[#E5E5E5] rounded px-3 py-2 bg-white w-full text-sm disabled:opacity-50";
 
@@ -66,7 +66,7 @@ function SettingControl({
     return <h4 className="font-bold text-sm mt-4 first:mt-0">{setting.content ?? label}</h4>;
   }
   if (setting.type === "paragraph") {
-    return <p className="text-sm text-[#757575]">{setting.content ?? ""}</p>;
+    return <p className="text-sm text-[var(--color-text-muted)]">{setting.content ?? ""}</p>;
   }
   if (setting.type === "checkbox") {
     return (
@@ -253,7 +253,7 @@ function SettingControl({
           placeholder="handle, e.g. new"
           className={`${inputCls} mt-1 font-normal`}
         />
-        <span className="block text-xs text-[#757575] font-normal mt-1">
+        <span className="block text-xs text-[var(--color-text-muted)] font-normal mt-1">
           Enter a {setting.type === "link_list" ? "menu" : setting.type} handle
           {handles && handles.length > 0 ? ` — used in this theme: ${handles.join(", ")}` : " (e.g. new, sale, men)"}.
         </span>
@@ -705,7 +705,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-extrabold">Theme editor — {theme.name}</h1>
-          <p className="text-[#757575] mt-1">
+          <p className="text-[var(--color-text-muted)] mt-1">
             {theme.status} theme · last updated {formatDhaka(theme.updatedAt)} · by {theme.updatedBy}
           </p>
         </div>
@@ -730,7 +730,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
       <div className="bg-white border border-[#E5E5E5] rounded-lg p-3 mt-4 flex items-center gap-2 flex-wrap text-sm">
         <button type="button" onClick={undo} disabled={historyIndex <= 0 || readOnly} className="btn btn--secondary !py-1.5 !px-3 disabled:opacity-40">↩ Undo</button>
         <button type="button" onClick={redo} disabled={historyIndex >= history.length - 1 || readOnly} className="btn btn--secondary !py-1.5 !px-3 disabled:opacity-40">↪ Redo</button>
-        <span className="text-[#757575]">History: {historyIndex + 1}/{history.length} steps (max 50)</span>
+        <span className="text-[var(--color-text-muted)]">History: {historyIndex + 1}/{history.length} steps (max 50)</span>
         <span className="ml-2 font-semibold" role="status">
           {saveState === "saving" ? "Saving…" : saveState === "unsaved" ? "Unsaved changes" : "Saved"}
         </span>
@@ -754,7 +754,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
         <div role="status" className="bg-white border border-[#E5E5E5] rounded-lg p-3 mt-3 text-sm">
           <p className="font-semibold">Shareable preview link (copied to clipboard)</p>
           <p className="font-mono text-xs break-all mt-1">{shareLink}</p>
-          <p className="text-[#757575] mt-1">Expires {previewToken ? formatDhaka(previewToken.expiresAt) : "—"} (Asia/Dhaka). Anyone with the link sees this draft.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Expires {previewToken ? formatDhaka(previewToken.expiresAt) : "—"} (Asia/Dhaka). Anyone with the link sees this draft.</p>
         </div>
       )}
       {removeToast && (
@@ -814,7 +814,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
               {!current || current.order.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="font-semibold">Start with a section</p>
-                  <p className="text-sm text-[#757575] mt-1">This template has no sections yet.</p>
+                  <p className="text-sm text-[var(--color-text-muted)] mt-1">This template has no sections yet.</p>
                   <button type="button" disabled={readOnly} onClick={() => setShowPicker(true)} className="btn mt-4 !py-2">Add your first section</button>
                 </div>
               ) : (
@@ -847,9 +847,9 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
                         onClick={() => setSelectedId(sectionId)}
                       >
                         <div className="flex items-center gap-2">
-                          <span className="text-[#757575] cursor-grab" title="Drag to reorder" aria-hidden>⠿</span>
+                          <span className="text-[var(--color-text-muted)] cursor-grab" title="Drag to reorder" aria-hidden>⠿</span>
                           <span className="font-semibold text-sm flex-1">{schema?.name ?? section.type}</span>
-                          {section.disabled && <span className="text-xs font-bold text-[#757575]">HIDDEN</span>}
+                          {section.disabled && <span className="text-xs font-bold text-[var(--color-text-muted)]">HIDDEN</span>}
                           <button
                             type="button"
                             disabled={readOnly}
@@ -885,7 +885,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
                             Remove
                           </button>
                         </div>
-                        <p className="text-xs text-[#757575] mt-1 font-mono">{section.type} · id {sectionId}</p>
+                        <p className="text-xs text-[var(--color-text-muted)] mt-1 font-mono">{section.type} · id {sectionId}</p>
                       </li>
                     );
                   })}
@@ -906,7 +906,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
                   </div>
                   {pickerGroups.map(([category, schemas]) => (
                     <div key={category} className="mt-3">
-                      <h4 className="text-xs font-bold uppercase tracking-wide text-[#757575]">{category}</h4>
+                      <h4 className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">{category}</h4>
                       <ul className="mt-1 space-y-1">
                         {schemas.map((schema) => {
                           const usable = sectionUsableOn(schema, currentTemplate);
@@ -919,7 +919,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
                                 className="w-full text-left px-3 py-2 rounded border border-[#E5E5E5] text-sm hover:bg-[#F5F5F5] disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 <span className="font-semibold">{schema.name}</span>
-                                {!usable && <span className="block text-xs text-[#757575]">Not available on the {currentDef.label} template</span>}
+                                {!usable && <span className="block text-xs text-[var(--color-text-muted)]">Not available on the {currentDef.label} template</span>}
                               </button>
                             </li>
                           );
@@ -927,7 +927,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
                       </ul>
                     </div>
                   ))}
-                  {pickerGroups.length === 0 && <p className="text-sm text-[#757575] mt-2">No sections found in this theme.</p>}
+                  {pickerGroups.length === 0 && <p className="text-sm text-[var(--color-text-muted)] mt-2">No sections found in this theme.</p>}
                 </div>
               )}
 
@@ -936,7 +936,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
                 <div className="mt-5 border-t border-[#E5E5E5] pt-4">
                   <h3 className="font-bold">{selectedSchema.name} settings</h3>
                   {selectedSchema.settings.length === 0 && (
-                    <p className="text-sm text-[#757575] mt-2">This section has no editable settings.</p>
+                    <p className="text-sm text-[var(--color-text-muted)] mt-2">This section has no editable settings.</p>
                   )}
                   {selectedSchema.settings.map((s) => (
                     <SettingControl
@@ -962,7 +962,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
               )}
               {selected && !selectedSchema && (
                 <div className="mt-5 border-t border-[#E5E5E5] pt-4">
-                  <p className="text-sm text-[#757575]">No schema found for section type “{selected.type}” — edit it in the code editor.</p>
+                  <p className="text-sm text-[var(--color-text-muted)]">No schema found for section type “{selected.type}” — edit it in the code editor.</p>
                 </div>
               )}
             </div>
@@ -970,9 +970,9 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
 
           {panel === "settings" && (
             <div className="mt-4">
-              <p className="text-sm text-[#757575]">Global theme settings (colours, typography, layout). Saved to config/settings_data.json.</p>
+              <p className="text-sm text-[var(--color-text-muted)]">Global theme settings (colours, typography, layout). Saved to config/settings_data.json.</p>
               {settingsSchema.length === 0 && (
-                <p className="text-sm text-[#757575] mt-2">No settings schema found — edit config/settings_schema.json in the code editor.</p>
+                <p className="text-sm text-[var(--color-text-muted)] mt-2">No settings schema found — edit config/settings_schema.json in the code editor.</p>
               )}
               {settingsSchema.map((group) => (
                 <div key={group.name} className="mt-4">
@@ -999,7 +999,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
                   ))}
                 </div>
               ))}
-              <p className="text-xs text-[#757575] mt-4">
+              <p className="text-xs text-[var(--color-text-muted)] mt-4">
                 Settings in settings_data.json that have no schema entry (e.g. hero slides) are kept as-is and can be edited in the code editor.
               </p>
             </div>
@@ -1010,7 +1010,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-4 lg:sticky lg:top-20">
           <div className="flex items-center gap-2 flex-wrap text-sm">
             <span className="font-bold">Preview</span>
-            <span className="text-[#757575]">— {currentDef.label} template</span>
+            <span className="text-[var(--color-text-muted)]">— {currentDef.label} template</span>
             {[360, 768, 1440].map((w) => (
               <button
                 key={w}
@@ -1023,7 +1023,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
               </button>
             ))}
             <span className="ml-auto flex gap-1 items-center">
-              <span className="text-[#757575] mr-1">Language:</span>
+              <span className="text-[var(--color-text-muted)] mr-1">Language:</span>
               {(["en", "bn"] as const).map((loc) => (
                 <button
                   key={loc}
@@ -1037,7 +1037,7 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
               ))}
             </span>
           </div>
-          <p className="text-xs text-[#757575] mt-2">
+          <p className="text-xs text-[var(--color-text-muted)] mt-2">
             Language follows the storefront locale cookie — the buttons above set it and reload the preview.
             {currentDef.previewPath === null && (
               <> The {currentDef.label} template has no draft preview page yet, so the preview shows the home page; the template is still saved to the draft.</>
@@ -1054,10 +1054,10 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
                 sandbox="allow-scripts allow-same-origin allow-forms"
               />
             ) : (
-              <p className="text-sm text-[#757575] p-6 text-center" role="status">Creating a preview link…</p>
+              <p className="text-sm text-[var(--color-text-muted)] p-6 text-center" role="status">Creating a preview link…</p>
             )}
           </div>
-          <p className="text-xs text-[#757575] mt-2">Preview updates about a second after a change (500 ms debounced save, then the frame reloads).</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-2">Preview updates about a second after a change (500 ms debounced save, then the frame reloads).</p>
         </div>
       </div>
 
@@ -1065,14 +1065,14 @@ export default function ThemeEditor({ themeId }: { themeId: string }) {
       {publishOpen && (
         <Modal title={`Publish “${theme.name}”?`} onClose={() => setPublishOpen(false)} wide>
           {publishBusy && !publishCheck ? (
-            <p className="text-sm text-[#757575] mt-2" role="status">Running the theme check…</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-2" role="status">Running the theme check…</p>
           ) : publishCheck ? (
             <>
               <CheckResults check={publishCheck} />
               {publishCheck.ok ? (
                 <div className="text-sm mt-3 space-y-2">
                   <p>The theme check passed. Publishing makes this the <strong>live theme</strong> — shoppers see it immediately and the current live theme becomes a draft.</p>
-                  {publishSummary && <p className="text-[#757575] break-words"><strong>Latest draft change:</strong> {publishSummary}</p>}
+                  {publishSummary && <p className="text-[var(--color-text-muted)] break-words"><strong>Latest draft change:</strong> {publishSummary}</p>}
                 </div>
               ) : (
                 <p className="text-sm text-[#D30005] mt-3">Fix the errors above before publishing — nothing has gone live.</p>

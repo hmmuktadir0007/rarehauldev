@@ -142,6 +142,8 @@ export interface ImportJobPreview {
   }>;
   /** Codes generated for blank-SKU rows (shown in the preview + report). */
   generatedSkus?: Array<{ handle: string; variantKey: string; sku: string }>;
+  /** Spreadsheet warnings, e.g. formula cells / merged ranges (§15). */
+  warnings?: string[];
 }
 
 const JOB_TTL_MS = 90 * 24 * 60 * 60 * 1000; // jobs + reports kept 90 days
@@ -425,13 +427,56 @@ async function buildValidationContext(onExisting: OnExisting, createCategories: 
   };
 }
 
-/** XLSX buffer → string rows (first sheet, header row 1). */
+/**
+ * XLSX buffer → string rows (first sheet, header row 1). Cells are read
+ * with `raw: false` so values come back as their formatted text — a SKU or
+ * barcode cell formatted as text keeps its leading zeros ("0123" stays
+ * "0123", spec §15), instead of being converted to the number 123.
+ * Formula cells read as their cached values (the stored result, never the
+ * formula itself); see `xlsxWarnings` for the flagging of those cells.
+ */
 export function xlsxBufferToRows(buffer: Buffer): string[][] {
   const workbook = XLSX.read(buffer, { type: "buffer" });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) throw new Error("The spreadsheet has no sheets.");
-  const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "" }) as unknown[][];
+  const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: "", raw: false }) as unknown[][];
   return rows.map((r) => r.map((c) => (c == null ? "" : String(c)).trim())).filter((r) => r.some((c) => c !== ""));
+}
+
+/**
+ * Warnings for a spreadsheet upload (spec §15): formula cells are read as
+ * their cached values only, and merged cells only carry a value in their
+ * top-left cell — both are flagged so the admin can check the file instead
+ * of silently importing a wrong value.
+ */
+export function xlsxWarnings(buffer: Buffer): string[] {
+  const warnings: string[] = [];
+  let workbook;
+  try {
+    workbook = XLSX.read(buffer, { type: "buffer" });
+  } catch {
+    return warnings;
+  }
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  if (!sheet) return warnings;
+  const formulaCells: string[] = [];
+  for (const [ref, cell] of Object.entries(sheet)) {
+    if (ref.startsWith("!")) continue;
+    const c = cell as { f?: string };
+    if (typeof c?.f === "string") formulaCells.push(ref);
+  }
+  if (formulaCells.length > 0) {
+    warnings.push(
+      `Formula cells were read as their stored values only: ${formulaCells.slice(0, 10).join(", ")}${formulaCells.length > 10 ? ` and ${formulaCells.length - 10} more` : ""}. Check the values before committing.`,
+    );
+  }
+  const merges = (sheet["!merges"] as Array<{ s: { r: number; c: number }; e: { r: number; c: number } }> | undefined) ?? [];
+  if (merges.length > 0) {
+    warnings.push(
+      `${merges.length} merged cell range${merges.length > 1 ? "s" : ""} found — only the top-left cell of a merged range carries a value; the other cells read as empty. Check the file before committing.`,
+    );
+  }
+  return warnings;
 }
 
 function isXlsx(buffer: Buffer, fileName: string): boolean {
@@ -569,6 +614,11 @@ export async function runParseJob(jobId: string): Promise<void> {
       const csv = buildBatchErrorCsv(records, result.errors, header);
       const stored = await storage().put(`imports/${jobId}/errors.csv`, Buffer.from(csv, "utf-8"), "text/csv");
       errorReportKey = stored.key;
+    }
+    // Spreadsheet warnings (§15): formulas / merged ranges on XLSX uploads.
+    if (isXlsx(buffer, job.fileName)) {
+      const warnings = xlsxWarnings(buffer);
+      if (warnings.length > 0) preview.warnings = warnings;
     }
     await prisma.importJob.update({
       where: { id: jobId },

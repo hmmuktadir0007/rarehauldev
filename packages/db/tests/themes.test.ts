@@ -185,6 +185,33 @@ describeDb("theme service (§3A.11)", () => {
     await prisma.theme.update({ where: { id }, data: { status: "DRAFT" } });
   });
 
+  it("auto-rollback honours the Security settings threshold (§14)", async () => {
+    // The threshold lives in the `security` settings key (Settings →
+    // Security), not only in the env var — a 30% spike must NOT roll back
+    // while the admin-set threshold is 50%, and MUST roll back once the
+    // threshold is back at 2%. Skipped if an env override is present,
+    // because the env deliberately takes precedence over the setting.
+    if (process.env.RAREHAUL_AUTO_ROLLBACK_THRESHOLD_PCT !== undefined) return;
+    const { updateSecuritySettings } = await import("../src/settings");
+    const id = await createTheme("Test Theme L", defaultFiles, ACTOR);
+    await saveThemeFiles(id, { ...defaultFiles, "config/settings_data.json": JSON.stringify({ color_primary: "#00FF00" }) }, ACTOR);
+    expect((await publishTheme(id, ACTOR)).ok).toBe(true);
+    try {
+      await updateSecuritySettings({ autoRollbackThresholdPct: 50 }, ACTOR);
+      for (let i = 0; i < 7; i++) await logRender(id, "index", true, null, 12);
+      for (let i = 0; i < 3; i++) await logRender(id, "index", false, "boom", 5);
+      const held = await checkAutoRollback(id, ACTOR);
+      expect(held.rolledBack).toBe(false); // 30% < 50% admin threshold
+      await updateSecuritySettings({ autoRollbackThresholdPct: 2 }, ACTOR);
+      const rolled = await checkAutoRollback(id, ACTOR);
+      expect(rolled.rolledBack).toBe(true); // 30% > 2% admin threshold
+      expect(rolled.rolledBack).toBe(true); // 30% > 2% admin threshold
+    } finally {
+      await updateSecuritySettings({ autoRollbackThresholdPct: 2 }, ACTOR);
+      await prisma.theme.update({ where: { id }, data: { status: "DRAFT" } });
+    }
+  });
+
   it("seeds and renders notification templates (§3A.13)", async () => {
     await seedNotificationTemplates(ACTOR);
     const templates = await listNotificationTemplates();

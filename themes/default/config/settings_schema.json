@@ -24,7 +24,7 @@
         "type": "color",
         "id": "color_text_muted",
         "label": "Muted text",
-        "default": "#757575"
+        "default": "#6E6E6E"
       },
       {
         "type": "color",

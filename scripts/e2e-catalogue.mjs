@@ -15,7 +15,7 @@
  * the same server actions, which call the same service verified here.
  *
  * Usage:
- *   ADMIN_EMAIL=admin@store.local ADMIN_PASSWORD=<seed password> \
+ *   ADMIN_EMAIL=admin@store.local ADMIN_PASSWORD=$ADMIN_SEED_PASSWORD \
  *   node scripts/e2e-catalogue.mjs [http://localhost:3000]
  *
  * The test product (handle `e2e-3-axis-tee`) is left published in the

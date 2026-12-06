@@ -125,7 +125,7 @@ export default function ImageBatchForm() {
         <p className="font-semibold text-lg">
           {files.length > 0 ? `${files.length} image${files.length === 1 ? "" : "s"} selected` : "Drop images here"}
         </p>
-        <p className="text-[#757575] text-sm mt-1">or click to choose files · at most 50 per batch, 10 MB per image</p>
+        <p className="text-[var(--color-text-muted)] text-sm mt-1">or click to choose files · at most 50 per batch, 10 MB per image</p>
         <input
           ref={inputRef}
           type="file"
@@ -141,7 +141,7 @@ export default function ImageBatchForm() {
           {files.map((f) => (
             <li key={`${f.name}-${f.size}`} className="p-3 flex justify-between gap-3">
               <span className="font-semibold break-all">{f.name}</span>
-              <span className="text-[#757575] whitespace-nowrap">{(f.size / 1024).toFixed(0)} KB</span>
+              <span className="text-[var(--color-text-muted)] whitespace-nowrap">{(f.size / 1024).toFixed(0)} KB</span>
             </li>
           ))}
         </ul>
@@ -152,7 +152,7 @@ export default function ImageBatchForm() {
           <div className="h-2 bg-[#E5E5E5] rounded-full overflow-hidden" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full bg-[#111] rounded-full" style={{ width: `${progress}%` }} />
           </div>
-          <p className="text-sm text-[#757575] mt-1">Uploading… {progress}%</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">Uploading… {progress}%</p>
         </div>
       )}
 
@@ -163,7 +163,7 @@ export default function ImageBatchForm() {
         <Link href="/admin/imports" className="btn btn--secondary !py-2.5">Cancel</Link>
       </div>
 
-      <p className="text-sm text-[#757575] mt-6">
+      <p className="text-sm text-[var(--color-text-muted)] mt-6">
         File names are matched against variant SKUs first, then product handles — name a file
         {" "}<code>TEE-BLK-M.jpg</code> to attach it to that variant, or <code>classic-cotton-tee.jpg</code> to
         attach it to the product. Unmatched files are listed on the job page and skipped.

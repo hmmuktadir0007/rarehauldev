@@ -965,3 +965,386 @@ owner says otherwise. Every choice below was made, not asked.
   shein.com detects as generic-page with a warning that the
   server will refuse it. The `isAmazonHost` regex must match
   `amazon.co.uk` (`/^amazon\.[a-z]{2,}(\.[a-z]{2,})?$/`).
+
+## Phase 8 — Discounts (2026-12-06)
+
+- **Buy X get Y definition.** Within the discount's scoped
+  eligible set, for every complete group of (buyQty + getQty)
+  items the cheapest getQty items in that group are free. In
+  effect the free amount is the sum of the cheapest
+  `floor(totalQty / (buyQty + getQty)) * getQty` unit prices,
+  allocated cheapest-first to lines. Example: buy 2 get 1 on 7
+  items frees the 2 cheapest units. The spec does not define the
+  rule, so this is the definition; it matches the usual retail
+  reading ("the cheapest item(s) free") and keeps the maths in
+  integer paisa with no rounding.
+- **Delete when used: blocked, not soft-deleted.** A discount with
+  any `DiscountUsage` row cannot be deleted (the API returns 422
+  naming the usage count and telling the admin to disable it
+  instead); a never-used discount deletes cleanly. Rationale:
+  usage rows are the audit trail for what customers actually paid
+  — deleting the discount would orphan the explanation of past
+  orders and invoices. Disabling (`isActive: false`) is the way to
+  stop a used discount; a disabled code is rejected with the exact
+  invalid-code message, same as expired.
+- **Stacking default: one code per order, plus automatic
+  discounts.** Each discount is computed independently against
+  pre-discount prices, then the amounts are combined and clamped
+  at the order subtotal (never negative). The `discounts` settings
+  key holds `maxCodesPerOrder` (1–5, default 1); raising it allows
+  more codes per order. Automatic discounts are never counted
+  against the code limit. A future change could compute discounts
+  sequentially (each on the already-discounted subtotal); that
+  would change amounts, so it would need a spec decision, not a
+  silent change.
+- **Usage-limit enforcement is two layers.** Evaluation counts
+  usages for pricing, but the authoritative check is
+  `recordDiscountUsage` re-checking total/per-customer limits and
+  first-order-only under a `SELECT … FOR UPDATE` row lock on the
+  discount row inside the order transaction. A limit hit by a
+  concurrent checkout fails the whole order with the exact
+  invalid-code message — the customer sees the same message as
+  any other invalid code, never a hint about the limit.
+- **Minimum subtotal is checked against the eligible (scoped)
+  subtotal**, not the whole-order subtotal. A product-scoped
+  discount with a ৳1,000 minimum requires ৳1,000 of eligible
+  products in the bag, even if the order total is higher.
+- **Free-delivery threshold uses the pre-discount subtotal.**
+  The shipping quote is computed before discounts, so a discount
+  cannot push an order below the free-delivery threshold (and a
+  discount cannot pull one above it either — the threshold is
+  judged on the undiscounted subtotal).
+- **`Order.discountId` is the primary discount only.** It is the
+  code discount if one was used, else the largest automatic
+  discount. Every applied discount is recorded in full in
+  `DiscountUsage` rows (discount, order, customer, amount); the
+  `discountId` column is a convenience pointer for the order
+  detail page and invoice, not the record of truth.
+- **Date range: end date inclusive** (`now <= endsAt` is valid).
+  Admin enters dates in Asia/Dhaka (datetime-local inputs);
+  they are stored UTC and displayed back in Dhaka time.
+- **Preview endpoint returns HTTP 200 for an invalid code.**
+  `POST /api/checkout/validate-code` answers `{ok:false, message}`
+  with status 200: the client treats it as a validation result,
+  not an error. Only a malformed request or a server failure is a
+  4xx/5xx.
+- **Per-line allocation: proportional by line value** for
+  percentage/fixed discounts; cheapest-first for buy-X-get-Y. The
+  per-line amounts always sum exactly to the order discount total
+  (integer paisa, remainder assigned to the largest line).
+- **Customer group is stored but has no groups behind it yet.**
+  `customerGroup` defaults to `"all"`; the condition only bites
+  when a non-`"all"` group is set, and no customer-group
+  management exists yet (a settings-panel concern, owned by
+  another Phase 8 worker). Setting a group today effectively
+  disables the discount for everyone — the admin form does not
+  offer non-`"all"` groups until groups exist.
+  **Update 2026-12-07 (Settings workstream): groups now exist**
+  — create/rename/deactivate on the admin customers page, assign
+  from the customer detail page; the discount condition is usable.
+- **`validateCouponFormat` widened 4–20 → 4–30 chars** per spec
+  §11 (the Phase 6 coupon format check was 4–20; the spec's
+  discount code range is 4–30). The existing storefront test was
+  updated to pin 4–30 / 31 chars.
+
+## Phase 8 — Settings + Reporting + Carried fixes (2026-12-07)
+
+- **Revenue convention (reporting, §10).** Sales reports count
+  orders that were not cancelled; refunded amounts are NOT
+  subtracted — a refunded order still shows its original total.
+  Refunds are visible per order in the admin order list. Rationale:
+  the report answers "what did we sell in this period", and
+  subtracting refunds would understate gross sales; a net-revenue
+  figure is a later reporting addition, not a silent change to
+  this one.
+- **Store credit (§13).** Ledger rows (`StoreCreditLedger`) +
+  atomically maintained `Customer.storeCreditBalancePaisa`, moved
+  only by conditional updates, so "use" can never exceed the
+  balance even under concurrency; amounts are always positive and
+  `kind` (`issue|use|refund`) gives the direction. `refund`
+  returns credit (e.g. an order paid with credit is cancelled).
+  Guest orders cannot receive credit (no customer record). Credit
+  is forfeited on data deletion (ledger entry records the
+  forfeiture). `receiveReturn` writes to the ledger when
+  `storeCreditPaisa > 0` on an order with a customer.
+- **2FA state (§13 Staff).** `User.twoFactorEnabled` exists but no
+  authenticator/TOTP flow is built. The
+  `staff.enforce2faOwnerAdmin` setting records the policy only;
+  login does NOT block on it — enforcing without an authenticator
+  would lock staff out. The UI says this plainly. Building the
+  authenticator flow is a separate piece of work.
+- **Staff invites (§13).** Temporary password (min 10 chars,
+  Argon2id) shared out of band; no invite email is sent yet, never
+  faked as sent. Email/SMS sending in general is still not
+  connected (Phase 6 exception, unchanged).
+- **Custom roles (§13).** Effective permissions = built-in role
+  permissions PLUS the active custom role's; enforced server-side
+  via `actor()` and the API gates (`userCan()`). Role spelling:
+  the Prisma enum uses `Catalogue_Manager`/`Order_Manager` while
+  core RBAC and sessions use "Catalogue Manager"/"Order Manager"
+  — mapped at the boundary in `staff.ts`. Cannot deactivate self
+  or the last active Owner; cannot demote the last active Owner;
+  cannot delete a custom role while it is assigned.
+- **Missing SKUs (§6.3).** "Missing" = blank SKU (`sku: ""`).
+  The single-product form and batch import both require a SKU, so
+  blank SKUs can only come from legacy/imported rows. Generation
+  uses the Phase 5 item-code generator (per variant, atomic
+  per-type counters, collision-safe; type = productType, else
+  category name, else "General"), one audit entry per product
+  touched.
+- **Legal pages (§13).** Every save snapshots the previous
+  content into `LegalPageVersion` and bumps the version; restore
+  writes old content as a NEW version; history is never
+  rewritten. Body HTML is sanitised with the shared allow-list
+  (scripts stripped — verified in test).
+- **Data deletion (§13).** The customer row is anonymised in
+  place (not hard-deleted, so the unique-email index never
+  collides later); orders are kept as financial records but
+  unlinked (`customerId: null`); credit is forfeited.
+- **Redirects (§13 Domains).** Enforced at runtime by Edge
+  middleware via the internal lookup API (60 s cache); a lookup
+  failure never takes the storefront down. HTTPS enforcement is
+  production-only (localhost/127.0.0.1 are skipped).
+- **Backups (§13).** Backups run OUTSIDE the app (pg_dump on a
+  schedule, see README); the settings key only records the
+  configured schedule and retention. The audit log is viewed from
+  the Backups & audit page (link to `/admin/audit`).
+- **Import settings (§13).** Exchange rates remain manual-only;
+  credentials and the exchange-rate table live on the existing
+  Import Sources settings page (`/admin/imports/sources/settings`).
+- **Tick caller (§9, scheduled publishes + reservation expiry).**
+  The tick endpoint (`POST /api/jobs/tick`, `x-rarehaul-job-key`
+  vs `JOB_TICK_KEY`, 401 without/wrong, 503 if unset) is called
+  every minute by `scripts/tick-cron.sh` via a crontab entry on
+  this dev VM. The VM's cron daemon does NOT auto-start after a
+  VM restart (re-run `/usr/sbin/cron`) and the crontab lives
+  outside `~`, so it is not durable across a VM replacement — the
+  durable caller is the production cron on the VPS (see README).
+  The tick is idempotent, so a missed minute is harmless.
+- **Per-variant dimensions (§5.1).** Length/width/height per
+  variant, stored in cm, optional, 0.1–300 cm, validated client +
+  server. Dimensions are stored and displayed but NOT used by
+  shipping rates: weight-based shipping uses `weightGrams` only;
+  there is no volumetric pricing in §12, so adding it would be
+  inventing a rate rule the spec never defines.
+- **Local-disk image serving (Phase 5 fix).** A route handler at
+  `GET /uploads/[...path]` streams files from the local-disk
+  backend with an image-extension allow-list, path-traversal
+  guard and 1-day cache headers. It takes precedence over
+  `public/` static serving for uploaded files (verified by the
+  E2E: upload while the server runs → 200 without restart). On
+  S3/R2 the existing path stays.
+
+## Phase 8 — Hardening + final checklist (2026-12-07)
+
+### Security review (§14)
+
+- **Login rate limiting (5 failures / 15 min, per account AND per
+  IP).** `packages/core/src/rate-limit.ts` (`LoginRateLimiter`,
+  injectable clock) + `apps/storefront/src/lib/login-rate-limit.ts`
+  (process-wide singleton). Enforced in `authorize()` before the
+  password check; a blocked attempt throws `RATE_LIMIT_MESSAGE`
+  ("Too many failed login attempts. Try again in 15 minutes."),
+  which Auth.js surfaces as a Configuration error page — distinct
+  from a wrong password (`CredentialsSignin`). A successful login
+  clears the account bucket only; the IP bucket keeps its history.
+  IP comes from the first `X-Forwarded-For` hop, else `X-Real-IP`,
+  else the direct peer — trusted behind a reverse proxy; on this VM
+  direct, XFF is spoofable (acceptable for dev, documented).
+  **In-memory per process: a multi-instance deployment needs a
+  shared (Redis) store or limits will not hold across instances.**
+  Verified end to end (`scripts/e2e-hardening.mjs` 47/47, fresh
+  throwaway email + random documentation IP per run so the seed
+  admin can never be locked by the test).
+- **Sessions: 60 min staff, 30 days customer.** `sessionExpirySeconds()`
+  (`packages/core/src/session.ts`). First implementation set
+  `token.exp` in the Auth.js `jwt` callback — but the stock encoder
+  overwrites `exp` from the global `maxAge`, so customers also got
+  60 minutes (caught by the hardening E2E, which decodes the real
+  cookie). Fixed with a custom `jwt.encode` in `lib/auth.ts` that
+  mirrors @auth/core's encoding exactly (HKDF-derived A256GCM key,
+  `Auth.js Generated Encryption Key (<salt>)` info string, `alg: dir`)
+  and honours `token.exp` when the callback set one. The cookie
+  itself lives 30 days (`session.maxAge` = customer lifetime); the
+  JWT `exp` inside it enforces the staff 60-minute limit — a lingering
+  staff cookie is harmless once its token has expired. Verified by
+  decoding real session cookies with `@auth/core/jwt`: staff
+  `exp - iat = 3600`, customer `exp - iat = 2592000`.
+- **CAPTCHA: no provider connected.** The `security` settings key
+  accepts only `captchaProvider: "none"` (validated; any other value
+  is rejected) and the Security settings page says so honestly
+  ("Not configured — no CAPTCHA provider"). Do NOT fake a CAPTCHA.
+  Adding a provider means extending the enum, storing keys encrypted,
+  and wiring the sign-in challenge — none of that is built.
+- **CSP.** `apps/storefront/src/middleware.ts` sets a per-request nonce
+  (`crypto.randomUUID`), `Content-Security-Policy` via
+  `buildCsp` (`packages/core/src/csp.ts`): `script-src 'self'
+  'nonce-…'`, never `'unsafe-inline'`; `style-src 'unsafe-inline'`
+  stays (Next.js/theme inline styles cannot execute code);
+  `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`,
+  `upgrade-insecure-requests`. Allow-listed domains go to
+  connect/img/font only, never script-src. CSP allow-list is
+  env-driven (`RAREHAUL_CSP_ALLOWED_DOMAINS`, comma-separated, empty
+  by default). JSON-LD `<script type="application/ld+json">` blocks
+  are data, not executable, and are not blocked by `script-src`.
+  Verified live (`e2e-hardening.mjs`: header + nonce + no
+  `unsafe-inline` on home/PDP/admin login).
+- **CSRF.** Middleware checks Origin (or Referer when no Origin) on
+  mutating `/api/*` requests: cross-origin → 403 "Cross-origin
+  request rejected". Exempt: `/api/auth/` (Auth.js own CSRF) and
+  `/api/payments/webhook/` (gateway signature). Requests with neither
+  header are allowed (curl/scripts/non-browser clients). Verified
+  (`e2e-hardening.mjs`: evil Origin → 403, same-origin unauthenticated
+  → 401).
+- **Security audit.** `scripts/audit-security.mjs` (static, no server
+  needed): every `route.ts` under `app/api/admin/` has an RBAC gate;
+  every mutating public route has an auth gate or a documented
+  exemption; every mutating route that reads a body validates input
+  (zod in route, or a validating service call); every
+  `lib/admin-*.ts` module gates on `actor()`/`auth()`. **122/122
+  checks pass.** Honest limit: the audit is static — it verifies
+  gates exist, not that each gate uses the *right* permission; the
+  pinned RBAC matrix test + E2E cover behaviour.
+- **PII in logs.** `logError` (`apps/storefront/src/lib/log.ts`) logs
+  only the message through `redactPii` (`packages/core/src/log-mask.ts`:
+  masks BD phones + emails in free text, `maskEmail`, `maskAddress`).
+  `console.error` replaced in 7 API route files. Audit entries contain
+  no customer PII by design (`order.create` stores only orderNumber /
+  totalPaisa / paymentMethod).
+- **Secret scanner.** `.gitleaks.toml` + `scripts/secret-scan.mjs` (no
+  dependency) + `.githooks/pre-commit` (runs the scanner on staged
+  files, plus gitleaks if installed) + `scripts/install-hooks.sh`.
+  Default scope is git-tracked files (437); `.env` files are
+  gitignored — scan them explicitly
+  (`node scripts/secret-scan.mjs .env apps/storefront/.env`).
+  Verified: clean scan, and catch-tests for a non-example AWS key, a
+  Slack token, a generic high-entropy token and a real password in an
+  env file. The scanner found a real issue: the literal dev seed
+  password was printed in `README.md` and in the usage comments of all
+  10 E2E scripts — replaced with `$ADMIN_SEED_PASSWORD` references.
+  The seed default itself stays (documented dev-only, rotate before
+  deployment). Caveat: this VM's git wrapper moves `.git/hooks` aside
+  ("repo hooks never run here"), so the pre-commit hook cannot be
+  verified by an actual commit on this VM. **No CI pipeline exists —
+  do not claim one.**
+- **npm audit: BLOCKED, not passed.** `npm audit` fails on this VM
+  (`403 Forbidden - POST https://registry.npmjs.org/-/npm/v1/security/
+  audits/quick - policy_denied`). No audit result exists. Must run
+  where registry access is allowed (VPS/CI).
+- **Auto-rollback threshold wiring (bug found by this phase's audit).**
+  `checkAutoRollback` read the threshold/enabled only from env vars,
+  so the new Security settings fields would have silently done
+  nothing. It now reads the DB `security` settings key
+  (`autoRollbackEnabled`, `autoRollbackThresholdPct`, default
+  enabled/2%), with the env vars (`RAREHAUL_AUTO_ROLLBACK_ENABLED`,
+  `RAREHAUL_AUTO_ROLLBACK_THRESHOLD_PCT`) as overrides. Covered by a
+  new db test (30% spike held at a 50% admin threshold, rolled back
+  at 2%).
+- **Comma prices (§15).** `parsePriceToPaisa` accepts and normalises
+  comma thousands separators ("1,250" → 125000 paisa); ambiguous
+  forms ("12,50", "1,25,0") are rejected with a clear error.
+- **XLSX (§15).** `xlsxBufferToRows` reads with `raw: false` so
+  text-formatted SKU/barcode cells keep leading zeros ("0123" stays
+  "0123"); `xlsxWarnings` flags formula cells (read as cached values
+  only) and merged ranges; warnings surface in the import preview.
+- **Security settings UI.** `Settings → Security`: CAPTCHA provider
+  (only "Not configured"), login max failures (default 5), lockout
+  minutes (default 15), auto-rollback enabled (default true),
+  auto-rollback threshold % (default 2). Saves are validated and
+  audit-logged via the existing `mergeSetting` path.
+- **Per-role tests.** The core RBAC suite now pins the full 6-role ×
+  27-permission matrix (Owner all; Admin all except
+  `settings.payments` and `staff.manage`; Catalogue Manager, Order
+  Manager, Support, Read-only as in `ROLE_PERMISSIONS`).
+
+### Accessibility (§17)
+
+- axe-core + jsdom installed as storefront devDependencies;
+  `scripts/a11y-audit.mjs` (8 pages, 0 violations) and
+  `scripts/a11y-contrast.mjs` (10/10 pairs AA). Method recorded
+  honestly: axe in jsdom (no layout engine — contrast checked
+  separately), keyboard audit via DOM/source inspection + the
+  existing focus-trap code, mobile via viewport meta + responsive
+  classes. A real-browser keyboard/mobile pass remains an open item
+  for the deployment machine.
+- **Contrast fix (deliberate deviation from spec §3.1):** the spec's
+  muted token `#757575` fails WCAG AA on the light-grey surface
+  (4.23:1, needs 4.5:1). Darkened to `#6E6E6E` (4.68:1 on `#F5F5F5`,
+  5.10:1 on white) in `packages/ui/src/tokens.ts`, the theme files
+  (schema default + data + CSS) and the live theme (re-seeded); all
+  409 hardcoded `text-[#757575]` usages now use
+  `text-[var(--color-text-muted)]` so muted text follows the theme
+  token everywhere. The remaining `#757575` on the home page is
+  inside seed SVG placeholder images (a fill colour, not text).
+- **Filter panel fix:** `aria-pressed` on `<Link>` elements is not
+  allowed by ARIA — replaced with `aria-current` (3 places in
+  `FilterPanel.tsx`). The size-guide modal needs no fix: it is a
+  native `<dialog>` opened with `showModal()`, so focus trap, Escape
+  and focus return are native; the bag count already had an
+  `aria-live="polite"` announcement in the site header (the first
+  audit check looked in the wrong file).
+
+### Load test (§16) — target NOT met on this VM
+
+- `scripts/load-test.mjs` (500 concurrent, 1000 requests, 13 URLs):
+  **0 errors, 5.5 req/s, p50 89,864 ms, p95 95,211 ms, p99 101,736
+  ms.** Single-user latency is fine (PDP 0.17 s by curl; 1 concurrent
+  p50 158 ms / p95 388 ms — target met) and throughput caps at
+  ~5.5 req/s at every concurrency (1/10/50/500), so the VM's 1.5
+  shared CPUs saturate — client and server share the same VM.
+  Needed: dedicated VPS cores for the server alone, the load client
+  on a separate machine, and page/CDN caching at deployment. Do not
+  present the 500-user target as met.
+
+### Backup and restore (§16)
+
+- `scripts/backup-db.sh` (pg_dump custom format + sha256, strips the
+  Prisma `?schema=public` query param pg_dump rejects, never prints
+  the password); `docs/BACKUP.md` runbook (daily 03:00 Asia/Dhaka,
+  30-day retention, scratch-restore verification). Verified twice:
+  (1) restore into scratch DB `ecommerce_restore_test` with row
+  counts matching live exactly; (2) on 2026-12-07 a VM restart wiped
+  the Postgres cluster (role + both databases gone) — re-provisioned
+  from the repo and restored from
+  `backups/ecommerce-20261206T192456Z.dump`, counts matching exactly
+  (12/186/1/1/1/623). `backups/` is git-ignored.
+
+### §17 checklist deviations found (see CHECKLIST.md for the full tables)
+
+- §3A.14 theme optimistic locking / merge view: **not implemented**
+  (editor sends the full file set; every save mints a version; no
+  conflict warning).
+- §3A.14 contrast explicit confirmation on save: warning exists in
+  the engine, no UI confirmation flow.
+- §3A.14 alt-text save block for the live theme: warning only (hero
+  slides), not a block.
+- §3A.14 per-section timeout placeholder: whole-template fallback to
+  the last working version instead; no single-timeout admin alert.
+- §3A.14 publish-while-import/checkout: untested (design pins the
+  version per request).
+- §3A.14 "Developer role required": no Developer role exists; inline
+  scripts are blocked for **all** roles by publish validation + CSP.
+- §3A.14 image-in-use delete block: no image-library delete path
+  exists to block (images are replaced, not removed).
+- §15 compare-at auto-clear on import: batch import **rejects** the
+  row instead of clearing compare-at; source import has no clearing.
+- §15 gateway-down alternatives, network-drop retry, bag removal on
+  variant delete, size-chart mismatch warning list: implemented (or
+  partly) but without a dedicated test.
+- §15 "Exchange rate not set for CNY" is implemented as "No exchange
+  rate set for CNY" — same behaviour, different wording.
+
+### Verification (2026-12-07)
+
+- `npm run test:all`: **648/648** (core 300, db 155, importers 82,
+  payments 10, theme-engine 53, storefront 48).
+- E2E on a freshly started production server: catalogue 15/15,
+  storefront 36/36, theme 28/28, sizecharts 36/36, batch 41/41,
+  checkout 57/57, import 59/59, discounts 34/34, settings 87/87,
+  hardening 47/47 — **440 checks**.
+- `npm run build` + `npm run lint` pass. `scripts/audit-security.mjs`
+  122/122. `node scripts/secret-scan.mjs` clean.
+- Load test: see above (target not met on this VM).
+- Lighthouse mobile PDP score: not measured — no Chrome on this VM
+  (the README documents the sandboxed Chromium path for the
+  deployment machine).

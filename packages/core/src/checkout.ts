@@ -236,6 +236,9 @@ export const checkoutInputSchema = z.object({
   paymentMethod: z.string().min(1, "Payment method is required"),
   orderNote: z.string().trim().max(1000).optional(),
   customerId: z.string().optional(),
+  /** Discount code the customer entered (4–30 letters/digits). Validated
+   *  server-side in createOrder; automatic discounts need no code. */
+  discountCode: z.string().trim().max(30).optional(),
   idempotencyKey: z.string().min(1).max(200),
 });
 

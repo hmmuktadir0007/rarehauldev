@@ -21,7 +21,7 @@ export default async function AdminImportNewPage() {
   return (
     <div>
       <h1 className="text-2xl font-extrabold">New import</h1>
-      <p className="text-[#757575] mt-1 text-sm">Upload a CSV or XLSX file to create or update products in bulk.</p>
+      <p className="text-[var(--color-text-muted)] mt-1 text-sm">Upload a CSV or XLSX file to create or update products in bulk.</p>
       <ImportUploadForm />
     </div>
   );

@@ -63,3 +63,21 @@ export function dhakaLocalToUtc(local: string): Date {
   const offsetMs = dhakaAsUtc - asUtc.getTime();
   return new Date(asUtc.getTime() - offsetMs);
 }
+
+/** Format a UTC instant as a "YYYY-MM-DDTHH:mm" value in Asia/Dhaka,
+ *  for datetime-local inputs (the inverse of dhakaLocalToUtc). */
+export function dhakaToLocalInput(date: Date | string | null | undefined): string {
+  if (!date) return "";
+  const d = typeof date === "string" ? new Date(date) : date;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: DHAKA_TZ,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}

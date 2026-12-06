@@ -128,7 +128,7 @@ export default function CategoryManager({ categories }: { categories: CategoryRo
               .filter((c) => c.id !== editing?.id && depth(c) < 3)
               .map((c) => <option key={c.id} value={c.id}>{`${"— ".repeat(depth(c))}${c.name}`}</option>)}
           </select>
-          <p className="text-xs text-[#757575] mt-1">Categories can nest up to 4 levels.</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">Categories can nest up to 4 levels.</p>
         </div>
         <div className="flex gap-3">
           <button type="submit" className="btn !py-2" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Add category"}</button>
@@ -139,13 +139,13 @@ export default function CategoryManager({ categories }: { categories: CategoryRo
       {tree.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 text-center">
           <p className="font-semibold text-lg">No categories yet</p>
-          <p className="text-[#757575] mt-1">Add your first category above.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Add your first category above.</p>
         </div>
       ) : (
         <div className="bg-white border border-[#E5E5E5] rounded-lg overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-3">Category</th><th className="p-3">Slug</th><th className="p-3">Actions</th>
               </tr>
             </thead>
@@ -170,7 +170,7 @@ export default function CategoryManager({ categories }: { categories: CategoryRo
           <div className="absolute inset-0 bg-black/40" onClick={() => setConfirmDelete(null)} />
           <div className="relative bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
             <h2 className="text-lg font-bold">Delete “{confirmDelete.name}”?</h2>
-            <p className="text-sm text-[#757575] mt-2">
+            <p className="text-sm text-[var(--color-text-muted)] mt-2">
               Deleting is blocked while the category has products or subcategories — move them first.
             </p>
             <div className="flex gap-3 mt-5 justify-end">

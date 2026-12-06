@@ -74,6 +74,10 @@ export const variantInputSchema = z
       .optional()
       .refine((b) => validateBarcode(b ?? undefined) === null, { message: "Invalid barcode" }),
     weightGrams: z.number().int().min(1).max(MAX_WEIGHT_GRAMS),
+    /** Per-variant dimensions in cm (Phase 8, §5.1): optional, 0.1–300 cm. */
+    lengthCm: z.number().min(0.1).max(300).nullable().optional(),
+    widthCm: z.number().min(0.1).max(300).nullable().optional(),
+    heightCm: z.number().min(0.1).max(300).nullable().optional(),
     stock: z.number().int().min(0).max(MAX_STOCK),
     optionValues: z.record(z.string(), z.string()),
     status: z.enum(["active", "archived"]).default("active"),

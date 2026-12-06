@@ -1,13 +1,15 @@
 "use client";
 /**
  * Bag page (spec §3.6): line items with edit (change size, colour,
- * quantity) and remove, coupon field (format validated only — no
- * discount engine until Phase 8), order summary. Stock is re-checked
- * on load and on every change. Checkout itself lands in Phase 6.
+ * quantity) and remove, coupon field (server-validated via
+ * /api/checkout/validate-code — the code is stored for checkout and
+ * the discount shows in the summary), order summary. Stock is
+ * re-checked on load and on every change. Checkout itself lands in
+ * Phase 6.
  */
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatBDT } from "@ecommerce/core/money";
 import { validateCouponFormat } from "@ecommerce/core/storefront";
 import { useBag } from "@/components/BagProvider";
@@ -19,11 +21,60 @@ export default function BagPage() {
   const { lines, subtotalPaisa, removeLine, setQuantity, changeVariant, catalogProducts } = useBag();
   const [coupon, setCoupon] = useState("");
   const [couponError, setCouponError] = useState<string | null>(null);
-  const [couponNote, setCouponNote] = useState(false);
+  const [couponNote, setCouponNote] = useState<string | null>(null);
+  const [appliedCode, setAppliedCode] = useState<string | null>(null);
+  const [discountPaisa, setDiscountPaisa] = useState(0);
+  const [freeShipping, setFreeShipping] = useState(false);
+  const [couponChecking, setCouponChecking] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const delivery =
-    subtotalPaisa >= 200000 ? 0 : settings.deliveryChargeInsideDhakaPaisa;
-  const total = subtotalPaisa + delivery;
+    // Free-delivery threshold uses the pre-discount subtotal, matching
+    // the checkout quote (spec §12); a free-shipping discount zeroes it.
+    freeShipping || subtotalPaisa >= 200000 ? 0 : settings.deliveryChargeInsideDhakaPaisa;
+  const total = subtotalPaisa - discountPaisa + delivery;
+
+  // Restore a code applied earlier (or on a previous visit) and refresh
+  // its preview whenever the bag changes.
+  const bagSignature = lines.map((l) => `${l.variantId}:${l.quantity}`).join(",");
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("rarehaul-discount-code");
+      if (stored && !appliedCode) {
+        setCoupon(stored);
+        setAppliedCode(stored);
+      }
+    } catch { /* no stored code */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (lines.length === 0) {
+      setDiscountPaisa(0);
+      setFreeShipping(false);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/checkout/validate-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...(appliedCode ? { code: appliedCode } : {}),
+            lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
+          }),
+        });
+        const json = (await res.json()) as { ok?: boolean; discountPaisa?: number; freeShipping?: boolean };
+        if (!cancelled && res.ok && json.ok) {
+          setDiscountPaisa(json.discountPaisa ?? 0);
+          setFreeShipping(json.freeShipping ?? false);
+        }
+      } catch { /* preview failure: totals fall back to no discount */ }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bagSignature, appliedCode]);
 
   // Lines whose variant vanished or sold out since they were added.
   const problems = lines.filter((l) => {
@@ -32,16 +83,70 @@ export default function BagPage() {
     return !v || v.stock < l.quantity;
   });
 
-  const applyCoupon = (e: React.FormEvent) => {
+  const applyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    const result = validateCouponFormat(coupon);
-    if (!result.ok) {
+    const code = coupon.trim().toUpperCase();
+    const format = validateCouponFormat(code);
+    if (!format.ok) {
       setCouponError(t("cart.coupon_invalid"));
-      setCouponNote(false);
+      setCouponNote(null);
       return;
     }
+    setCouponChecking(true);
+    try {
+      const res = await fetch("/api/checkout/validate-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        discountPaisa?: number;
+        freeShipping?: boolean;
+        applied?: Array<{ name: string; code: string | null }>;
+      };
+      if (!res.ok || !json.ok) {
+        // The server's message is the spec's exact string — no hints.
+        setCouponError(json.message ?? t("cart.coupon_invalid"));
+        setCouponNote(null);
+        return;
+      }
+      setCouponError(null);
+      setAppliedCode(code);
+      setCoupon(code);
+      setDiscountPaisa(json.discountPaisa ?? 0);
+      setFreeShipping(json.freeShipping ?? false);
+      const autoNames = (json.applied ?? []).filter((a) => a.code == null).map((a) => a.name);
+      setCouponNote(
+        autoNames.length > 0
+          ? `Code ${code} applied. Automatic discount applied: ${autoNames.join(", ")}`
+          : `Code ${code} applied — ${formatBDT(json.discountPaisa ?? 0)} off${json.freeShipping ? " + free delivery" : ""}.`
+      );
+      try {
+        localStorage.setItem("rarehaul-discount-code", code);
+      } catch { /* storage unavailable */ }
+    } catch {
+      setCouponError("Could not check the code. Please try again.");
+      setCouponNote(null);
+    } finally {
+      setCouponChecking(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCode(null);
+    setCoupon("");
     setCouponError(null);
-    setCouponNote(true); // format is valid; discounts themselves arrive in Phase 8
+    setCouponNote(null);
+    setDiscountPaisa(0);
+    setFreeShipping(false);
+    try {
+      localStorage.removeItem("rarehaul-discount-code");
+    } catch { /* storage unavailable */ }
   };
 
   return (
@@ -158,22 +263,35 @@ export default function BagPage() {
             <h2 className="font-bold uppercase">{t("cart.order_summary")}</h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><dt>{t("cart.subtotal")}</dt><dd className="font-semibold">{formatBDT(subtotalPaisa)}</dd></div>
+              {discountPaisa > 0 && (
+                <div className="flex justify-between text-[var(--color-success)]">
+                  <dt>Discount{appliedCode ? ` (${appliedCode})` : ""}</dt>
+                  <dd className="font-semibold">−{formatBDT(discountPaisa)}</dd>
+                </div>
+              )}
               <div className="flex justify-between"><dt>{t("cart.delivery")}</dt><dd className="font-semibold">{delivery === 0 ? t("cart.free") : formatBDT(delivery)}</dd></div>
               <div className="flex justify-between border-t border-[var(--color-border)] pt-2 text-base"><dt className="font-bold">{t("cart.total")}</dt><dd className="font-bold">{formatBDT(total)}</dd></div>
             </dl>
             <form className="mt-4 flex gap-2" onSubmit={applyCoupon} noValidate>
               <label htmlFor="coupon" className="sr-only">{t("cart.coupon")}</label>
               <input
-                id="coupon" name="coupon" value={coupon} onChange={(e) => setCoupon(e.target.value)}
+                id="coupon" name="coupon" value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())}
                 placeholder={t("cart.coupon_placeholder")}
                 aria-describedby={couponError ? "coupon-error" : couponNote ? "coupon-note" : undefined}
                 aria-invalid={couponError ? true : undefined}
-                className="border border-[var(--color-border)] rounded-full px-4 py-2 flex-1 min-w-0 bg-white"
+                disabled={appliedCode != null || couponChecking}
+                className="border border-[var(--color-border)] rounded-full px-4 py-2 flex-1 min-w-0 bg-white disabled:bg-[var(--color-surface)]"
               />
-              <button type="submit" className="btn btn--secondary !py-2">{t("cart.apply")}</button>
+              {appliedCode ? (
+                <button type="button" onClick={removeCoupon} className="btn btn--secondary !py-2">Remove</button>
+              ) : (
+                <button type="submit" disabled={couponChecking || !coupon.trim()} className="btn btn--secondary !py-2 disabled:opacity-50">
+                  {couponChecking ? "Checking…" : t("cart.apply")}
+                </button>
+              )}
             </form>
             {couponError && <p id="coupon-error" role="alert" className="text-sm text-[var(--color-sale)] mt-2">{couponError}</p>}
-            {couponNote && <p id="coupon-note" role="status" className="text-sm text-[var(--color-text-muted)] mt-2">{t("cart.coupon_not_yet")}</p>}
+            {couponNote && <p id="coupon-note" role="status" className="text-sm text-[var(--color-text-muted)] mt-2">{couponNote}</p>}
             {!couponError && !couponNote && <p className="text-xs text-[var(--color-text-muted)] mt-2">{t("cart.coupon_not_yet")}</p>}
             <Link href="/checkout" className="btn w-full mt-4">{t("cart.checkout")}</Link>
             <p className="text-xs text-[var(--color-text-muted)] mt-2">{t("cart.checkout_note")}</p>

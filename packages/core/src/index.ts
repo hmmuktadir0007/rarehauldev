@@ -18,7 +18,12 @@ export * from "./sizecharts";
 export * from "./batch";
 export * from "./skucodes";
 export * from "./checkout";
+export * from "./discounts";
 export * from "./secrets";
+export * from "./rate-limit";
+export * from "./session";
+export * from "./log-mask";
+export * from "./csp";
 // NOTE: source-pricing's applyMarkup intentionally does NOT come
 // through this barrel — pricing.ts already exports an applyMarkup with
 // a different signature. Import source-pricing functions from

@@ -29,7 +29,7 @@
  * packages/theme-engine and packages/db.
  *
  * Usage:
- *   ADMIN_EMAIL=admin@store.local ADMIN_PASSWORD=<seed password> \
+ *   ADMIN_EMAIL=admin@store.local ADMIN_PASSWORD=$ADMIN_SEED_PASSWORD \
  *   node scripts/e2e-theme.mjs [http://localhost:3000]
  */
 const BASE = process.argv[2] ?? "http://localhost:3000";

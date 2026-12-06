@@ -48,7 +48,7 @@ export default function WishlistClient({ locale }: { locale: Locale }) {
     return <p className="mt-4 text-lg">{t(locale, "account.wishlist_empty")}</p>;
   }
   if (products.length === 0) {
-    return <p className="mt-4 text-[#757575]">…</p>;
+    return <p className="mt-4 text-[var(--color-text-muted)]">…</p>;
   }
   return (
     <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">

@@ -1,0 +1,23 @@
+# gitleaks config — spec §14: a pre-commit secret scanner is configured.
+# Run `gitleaks detect` if gitleaks is installed; otherwise the repo's own
+# `scripts/secret-scan.mjs` (no dependency) runs the same pattern set over
+# staged files. Both are wired into .githooks/pre-commit.
+# The allowlist covers the deliberate non-secrets in this repo: the dev
+# seed admin email, example values in .env.example, and test fixtures.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Deliberate non-secrets in this repo"
+paths = [
+  '''\.env\.example$''',
+  '''packages/db/seed/''',
+  '''scripts/secret-scan\.mjs$''',
+  '''\.gitleaks\.toml$''',
+]
+regexes = [
+  '''admin@store\.local''',
+  '''ecommerce_dev''',
+  '''AKIAIOSFODNN7EXAMPLE''',
+  '''wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY''',
+]

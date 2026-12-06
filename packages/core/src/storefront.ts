@@ -397,8 +397,8 @@ export function searchProductsList(
  */
 export function validateCouponFormat(code: string): { ok: boolean; error?: string } {
   const normalised = code.trim().toUpperCase();
-  if (/^[A-Z0-9]{4,20}$/.test(normalised)) return { ok: true };
-  return { ok: false, error: "Coupon codes are 4–20 letters or numbers." };
+  if (/^[A-Z0-9]{4,30}$/.test(normalised)) return { ok: true };
+  return { ok: false, error: "Coupon codes are 4–30 letters or numbers." };
 }
 
 /* ------------------------------------------------------------------ */

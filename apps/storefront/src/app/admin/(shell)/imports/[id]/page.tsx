@@ -27,7 +27,7 @@ export default async function AdminImportJobPage({ params }: { params: Promise<{
     <div>
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <Link href="/admin/imports" className="text-sm underline text-[#757575]">← All imports</Link>
+          <Link href="/admin/imports" className="text-sm underline text-[var(--color-text-muted)]">← All imports</Link>
           <h1 className="text-2xl font-extrabold break-all">{job.fileName}</h1>
         </div>
       </div>

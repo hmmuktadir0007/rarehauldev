@@ -32,7 +32,14 @@
     "./orders": "./src/orders.ts",
     "./invoice": "./src/invoice.ts",
     "./notifications": "./src/notifications.ts",
-    "./source-imports": "./src/source-imports.ts"
+    "./discounts": "./src/discounts.ts",
+    "./source-imports": "./src/source-imports.ts",
+    "./reporting": "./src/reporting.ts",
+    "./customer-groups": "./src/customer-groups.ts",
+    "./store-credit": "./src/store-credit.ts",
+    "./legal": "./src/legal.ts",
+    "./staff": "./src/staff.ts",
+    "./customer-data": "./src/customer-data.ts"
   },
   "name": "@ecommerce/db",
   "private": true,

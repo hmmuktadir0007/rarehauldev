@@ -29,7 +29,7 @@ export default async function NewSourceImportPage() {
   const credentialStatuses = "statuses" in credResult ? credResult.statuses : [];
   return (
     <div>
-      <Link href="/admin/imports/sources" className="text-sm underline text-[#757575]">← Import sources</Link>
+      <Link href="/admin/imports/sources" className="text-sm underline text-[var(--color-text-muted)]">← Import sources</Link>
       <h1 className="text-2xl font-extrabold mt-1">New source import</h1>
       <NewSourceImportForm defaultAdapter={defaultAdapter} credentialStatuses={credentialStatuses} />
     </div>

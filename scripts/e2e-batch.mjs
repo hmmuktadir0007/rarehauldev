@@ -8,7 +8,7 @@
  * cold-start probe race that only shows on a fresh server:
  *   npm run build && npm start
  * then, in another shell:
- *   ADMIN_PASSWORD=<seed admin password> npx tsx --env-file=.env scripts/e2e-batch.mjs [http://localhost:3000]
+ *   ADMIN_PASSWORD=$ADMIN_SEED_PASSWORD admin password> npx tsx --env-file=.env scripts/e2e-batch.mjs [http://localhost:3000]
  *
  * What it checks:
  *   1. Import routes reject unauthenticated requests (401 JSON / 307 to login).

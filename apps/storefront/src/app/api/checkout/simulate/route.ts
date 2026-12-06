@@ -8,6 +8,7 @@
  * Any call that is not a genuine simulation — bad token, unknown
  * gateway, a gateway with real credentials, COD — is rejected.
  */
+import { logError } from "@/lib/log";
 import { NextResponse } from "next/server";
 import {
   confirmOrderPayment,
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
     if (e instanceof OrderValidationError) {
       return NextResponse.json({ error: e.errors.join(" ") }, { status: 400 });
     }
-    console.error("POST /api/checkout/simulate failed:", e);
+    logError("POST /api/checkout/simulate failed:", e);
     return NextResponse.json({ error: "Simulation failed. Please try again." }, { status: 500 });
   }
 }

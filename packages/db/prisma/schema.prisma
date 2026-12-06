@@ -61,11 +61,28 @@ model User {
   role         Role     @default(Read_only)
   twoFactorEnabled Boolean @default(false)
   isActive     Boolean  @default(true)
+  /// Phase 8 custom role (§4.2/§13): extra permissions on top of the
+  /// built-in role. Null means "built-in role only".
+  customRoleId String?
+  customRole   CustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   auditLogs    AuditLog[]
 
   @@map("users")
+}
+
+/** Phase 8 custom role (§4.2/§13 Staff): name + permission list. */
+model CustomRole {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  permissions Json     @default("[]") // string[] of Permission values
+  isActive    Boolean  @default(true)
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("custom_roles")
 }
 
 model Category {
@@ -295,11 +312,92 @@ model Customer {
   phone        String?  // normalised +8801XXXXXXXXX
   firstName    String?
   lastName     String?
+  /// Phase 8 customer group (§11, used by discount conditions).
+  groupId      String?
+  group        CustomerGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  /// Phase 8 store-credit balance (integer paisa). Moved only by
+  /// conditional updates in packages/db/src/store-credit.ts, so a
+  /// "use" can never exceed the balance. The ledger is the audit trail.
+  storeCreditBalancePaisa Int @default(0)
+  creditLedger StoreCreditLedger[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   orders       Order[]
 
   @@map("customers")
+}
+
+/** Phase 8 customer group (§11/§13): discounts can target a group. */
+model CustomerGroup {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  description String?
+  isActive    Boolean    @default(true)
+  customers   Customer[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("customer_groups")
+}
+
+/** Phase 8 store-credit ledger (§10): one row per issue / use / refund. */
+model StoreCreditLedger {
+  id                 String   @id @default(uuid())
+  customerId         String
+  customer           Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  kind               String   // issue | use | refund
+  amountPaisa        Int      // always positive; the kind says the direction
+  balanceAfterPaisa  Int
+  orderId            String?
+  order              Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  returnId           String?
+  returnRequest      ReturnRequest? @relation(fields: [returnId], references: [id], onDelete: SetNull)
+  note               String?
+  createdById        String?
+  createdAt          DateTime @default(now())
+
+  @@index([customerId, createdAt])
+  @@map("store_credit_ledger")
+}
+
+/** Phase 8 legal page (§13): rich text with version history. */
+model LegalPage {
+  key       String   @id // privacy | terms | refund | shipping
+  title     String
+  bodyHtml  String   @default("")
+  version   Int      @default(1)
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  versions  LegalPageVersion[]
+
+  @@map("legal_pages")
+}
+
+model LegalPageVersion {
+  id        String    @id @default(uuid())
+  pageKey   String
+  page      LegalPage @relation(fields: [pageKey], references: [key], onDelete: Cascade)
+  version   Int
+  title     String
+  bodyHtml  String    @default("")
+  createdBy String?
+  createdAt DateTime  @default(now())
+
+  @@unique([pageKey, version])
+  @@map("legal_page_versions")
+}
+
+/** Phase 8 301 redirect (§13 Domains). */
+model Redirect {
+  id        String   @id @default(uuid())
+  fromPath  String   @unique
+  toPath    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("redirects")
 }
 
 /// Newsletter sign-ups (Phase 3). No email is sent yet — sending arrives
@@ -362,6 +460,13 @@ model Order {
   transactions   PaymentTransaction[]
   returns        ReturnRequest[]
   invoice        Invoice?
+  discountUsages DiscountUsage[]
+  creditLedger   StoreCreditLedger[]
+  discountId     String?
+  discount       Discount? @relation(fields: [discountId], references: [id], onDelete: SetNull)
+  /// The code the customer entered (uppercased), if any. Automatic-only
+  /// orders leave this null; the discount itself is on `discount`.
+  discountCode   String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -458,6 +563,7 @@ model ReturnRequest {
   /// note + this amount only (see DECISIONS.md). Refunds go to the
   /// original payment method.
   storeCreditPaisa Int      @default(0)
+  creditLedger   StoreCreditLedger[]
   createdById     String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -811,6 +917,79 @@ model AttributeMapping {
 
   @@unique([adapterId, sourceAttribute, sourceValue])
   @@map("attribute_mappings")
+}
+
+/**
+ * Discount (spec §11, Phase 8). One row covers all four types:
+ * percentage off (`valueBps`, basis points), fixed amount off
+ * (`valuePaisa`, integer paisa), free shipping, and buy X get Y
+ * (`buyQty` / `getQty` — see DECISIONS.md for the exact rule).
+ *
+ * Scope: whole order, specific products, collections, or variants
+ * (the id lists; empty = whole order). Conditions: minimum subtotal /
+ * quantity, customer group ("all" until groups exist), date range
+ * (stored UTC, entered in Asia/Dhaka), usage limits (total and per
+ * customer), first order only. Codes are unique case-insensitively:
+ * `codeNormalized` is the uppercased code with a unique index.
+ * Automatic discounts have `code = null` and `isAutomatic = true`.
+ *
+ * Usage is tracked in DiscountUsage rows, written inside the order
+ * transaction (see discounts.ts) with a row lock on the Discount, so
+ * a usage limit cannot be exceeded under concurrency.
+ */
+model Discount {
+  id                  String          @id @default(uuid())
+  code                String?
+  codeNormalized      String?         @unique
+  name                String
+  description         String?
+  /// percentage | fixed | free_shipping | buy_x_get_y
+  type                String
+  valueBps            Int?
+  valuePaisa          Int?
+  buyQty              Int?
+  getQty              Int?
+  /// order | products | collections | variants
+  scope               String          @default("order")
+  productIds          String[]        @default([])
+  collectionIds       String[]        @default([])
+  variantIds          String[]        @default([])
+  minSubtotalPaisa    Int             @default(0)
+  minQuantity         Int             @default(0)
+  customerGroup       String          @default("all")
+  firstOrderOnly      Boolean         @default(false)
+  usageLimitTotal     Int?
+  usageLimitPerCustomer Int?
+  startsAt            DateTime?
+  endsAt              DateTime?
+  isAutomatic         Boolean         @default(false)
+  isActive            Boolean         @default(true)
+  createdById         String
+  usages              DiscountUsage[]
+  orders              Order[]
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@index([isAutomatic, isActive])
+  @@map("discounts")
+}
+
+/** One applied discount on one order (spec §11 usage tracking). */
+model DiscountUsage {
+  id            String   @id @default(uuid())
+  discountId    String
+  discount      Discount @relation(fields: [discountId], references: [id], onDelete: Cascade)
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId    String?
+  customerEmail String?
+  amountPaisa   Int
+  createdAt     DateTime @default(now())
+
+  @@unique([discountId, orderId])
+  @@index([discountId])
+  @@index([customerId])
+  @@map("discount_usages")
 }
 
 /**

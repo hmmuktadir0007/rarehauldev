@@ -60,7 +60,7 @@ export default async function AdminOrdersPage({
         <h1 className="text-2xl font-extrabold">Orders</h1>
         <a href={exportHref} className="btn btn--secondary">Export CSV</a>
       </div>
-      <p className="text-[#757575] mt-1">{total} order{total === 1 ? "" : "s"}</p>
+      <p className="text-[var(--color-text-muted)] mt-1">{total} order{total === 1 ? "" : "s"}</p>
 
       <form method="get" className="mt-4 bg-white border border-[#E5E5E5] rounded-lg p-4 flex flex-wrap gap-3 items-end text-sm">
         <label className="block">
@@ -114,14 +114,14 @@ export default async function AdminOrdersPage({
       {items.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No orders match these filters</p>
-          <p className="text-[#757575] mt-1">Try clearing a filter, or wait for the first checkout (order numbers run sequentially from ORD-10001).</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Try clearing a filter, or wait for the first checkout (order numbers run sequentially from ORD-10001).</p>
           <Link href="/admin/orders" className="btn btn--secondary mt-4">Clear filters</Link>
         </div>
       ) : (
         <div className="bg-white border border-[#E5E5E5] rounded-lg mt-6 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-3">Order</th><th className="p-3">Date (Dhaka)</th><th className="p-3">Customer</th>
                 <th className="p-3">Status</th><th className="p-3">Payment</th><th className="p-3">Total</th>
               </tr>

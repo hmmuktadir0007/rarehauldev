@@ -36,7 +36,7 @@ export function StaffAccountNote({ locale }: { locale: Locale }) {
       <h1 className="text-2xl font-extrabold uppercase">
         {locale === "bn" ? "স্টাফ অ্যাকাউন্ট" : "Staff account"}
       </h1>
-      <p className="mt-2 text-[#757575]">
+      <p className="mt-2 text-[var(--color-text-muted)]">
         {locale === "bn"
           ? "আপনি স্টাফ অ্যাকাউন্ট দিয়ে সাইন ইন করেছেন। স্টাফরা অ্যাডমিন দিয়ে সাইন ইন করেন।"
           : "You are signed in with a staff account. Staff sign in through the admin area."}

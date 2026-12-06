@@ -50,7 +50,8 @@ export interface InitialProduct {
   variants: Array<{
     id: string; variantKey: string; optionValues: Record<string, string>; sku: string;
     pricePaisa: number; compareAtPaisa: number | null; barcode: string | null;
-    weightGrams: number; stock: number; status: string;
+    weightGrams: number; lengthCm: number | null; widthCm: number | null; heightCm: number | null;
+    stock: number; status: string;
   }>;
   images: Array<{ id: string; url: string; altText: string; width: number; height: number; fileSize: number; sortOrder: number }>;
 }
@@ -287,6 +288,9 @@ export default function ProductForm({
         compareAtPaisa: r.compareAtPaisa ?? null,
         barcode: r.barcode?.trim() || null,
         weightGrams: r.weightGrams,
+        lengthCm: r.lengthCm ?? null,
+        widthCm: r.widthCm ?? null,
+        heightCm: r.heightCm ?? null,
         stock: r.stock,
         status: r.status ?? "active",
         position: r.position ?? 0,
@@ -321,6 +325,9 @@ export default function ProductForm({
       if (r.compareAtPaisa != null && r.compareAtPaisa < r.pricePaisa) local.push(`Variant ${r.sku || r.variantKey}: compare-at price must be greater than or equal to the price.`);
       if (r.stock < 0) local.push(`Variant ${r.sku || r.variantKey}: stock cannot be negative.`);
       if (!r.weightGrams || r.weightGrams <= 0) local.push(`Variant ${r.sku || r.variantKey}: weight is required.`);
+      for (const [label, dim] of [["Length", r.lengthCm], ["Width", r.widthCm], ["Height", r.heightCm]] as const) {
+        if (dim != null && (dim <= 0 || dim > 300)) local.push(`Variant ${r.sku || r.variantKey}: ${label} must be between 0.1 and 300 cm.`);
+      }
     }
     if (status === "active") {
       if (images.length === 0) local.push("At least one image is required before a product can be Active.");
@@ -589,7 +596,7 @@ export default function ProductForm({
         </div>
       )}
       {lastAutosave && (
-        <p className="text-xs text-[#757575]">Draft autosaved at {lastAutosave} (Asia/Dhaka).</p>
+        <p className="text-xs text-[var(--color-text-muted)]">Draft autosaved at {lastAutosave} (Asia/Dhaka).</p>
       )}
 
       {/* Title / description / handle / status */}
@@ -599,13 +606,13 @@ export default function ProductForm({
           <label htmlFor="pf-title" className={labelCls}>Title *</label>
           <input id="pf-title" value={title} onChange={(e) => { setTitle(e.target.value); if (!handleTouched) setHandle(handleize(e.target.value)); markDirty(); }} required
             className={inputCls} />
-          <p className="text-xs text-[#757575] mt-1">{title.trim().length}/150 characters (3 minimum)</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">{title.trim().length}/150 characters (3 minimum)</p>
         </div>
         <div>
           <label htmlFor="pf-handle" className={labelCls}>URL handle *</label>
           <input id="pf-handle" value={handle} onChange={(e) => { setHandle(handleize(e.target.value)); setHandleTouched(true); markDirty(); }}
             className={inputCls} />
-          <p className="text-xs text-[#757575] mt-1">Preview: rarehaul.store/products/{handle || "your-product"}</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">Preview: rarehaul.store/products/{handle || "your-product"}</p>
         </div>
         <div>
           <span className={labelCls}>Description</span>
@@ -624,7 +631,7 @@ export default function ProductForm({
             className="border border-t-0 border-[#E5E5E5] rounded-b px-3 py-2 min-h-24"
             aria-label="Product description"
           />
-          <p className="text-xs text-[#757575] mt-1">Formatting is saved as HTML and sanitised on save.</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">Formatting is saved as HTML and sanitised on save.</p>
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
@@ -635,21 +642,21 @@ export default function ProductForm({
               <option value="active" disabled={!canPublish}>Active now</option>
               <option value="archived">Archived</option>
             </select>
-            {!canPublish && <p className="text-xs text-[#757575] mt-1">Your role cannot publish products.</p>}
+            {!canPublish && <p className="text-xs text-[var(--color-text-muted)] mt-1">Your role cannot publish products.</p>}
           </div>
           <div>
             <label htmlFor="pf-schedule" className={labelCls}>Schedule publish (Asia/Dhaka)</label>
             <input id="pf-schedule" type="datetime-local" value={scheduleAt}
               onChange={(e) => { setScheduleAt(e.target.value); if (e.target.value) setStatus("draft"); markDirty(); }}
               className={inputCls} />
-            <p className="text-xs text-[#757575] mt-1">Leave empty to publish immediately when set to Active. A scheduled product stays a draft until its time.</p>
+            <p className="text-xs text-[var(--color-text-muted)] mt-1">Leave empty to publish immediately when set to Active. A scheduled product stays a draft until its time.</p>
           </div>
         </div>
       </section>
 
       {/* Media */}
       <section className={sectionCls}>
-        <h2 className="font-bold">Media <span className="font-normal text-[#757575] text-sm">({images.length}/20 images — first image is the primary)</span></h2>
+        <h2 className="font-bold">Media <span className="font-normal text-[var(--color-text-muted)] text-sm">({images.length}/20 images — first image is the primary)</span></h2>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
@@ -660,7 +667,7 @@ export default function ProductForm({
           <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn--secondary mt-3">Choose files</button>
           <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden
             onChange={(e) => { if (e.target.files) uploadFiles(e.target.files); e.target.value = ""; }} />
-          <p className="text-xs text-[#757575] mt-2">JPG, PNG, WebP or AVIF only · max 10 MB per file · at least 800×800 (warning below 1200px longest side)</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-2">JPG, PNG, WebP or AVIF only · max 10 MB per file · at least 800×800 (warning below 1200px longest side)</p>
         </div>
         {uploads.filter((u) => u.status !== "done").length > 0 && (
           <ul className="space-y-2">
@@ -680,7 +687,7 @@ export default function ProductForm({
           </ul>
         )}
         {images.length === 0 ? (
-          <p className="text-sm text-[#757575]">No images yet. A product needs at least one image before it can be Active.</p>
+          <p className="text-sm text-[var(--color-text-muted)]">No images yet. A product needs at least one image before it can be Active.</p>
         ) : (
           <ul className="space-y-3">
             {images.map((img, i) => (
@@ -688,7 +695,7 @@ export default function ProductForm({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.url} alt={img.altText || "Product image"} width={80} height={80} className="w-20 h-20 object-cover bg-[#F5F5F5] shrink-0" />
                 <div className="flex-1 space-y-2">
-                  <p className="text-xs text-[#757575]">{i === 0 ? "Primary image" : `Image ${i + 1}`} · {img.width}×{img.height} · {Math.round(img.fileSize / 1024)} KB</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">{i === 0 ? "Primary image" : `Image ${i + 1}`} · {img.width}×{img.height} · {Math.round(img.fileSize / 1024)} KB</p>
                   <label className="sr-only" htmlFor={`alt-${i}`}>Alt text for image {i + 1}</label>
                   <input id={`alt-${i}`} value={img.altText} placeholder="Alt text (required before Active)"
                     onChange={(e) => { setImages((prev) => prev.map((x, j) => (j === i ? { ...x, altText: e.target.value } : x))); markDirty(); }}
@@ -731,7 +738,7 @@ export default function ProductForm({
       {/* Options and variant grid */}
       <section className={sectionCls}>
         <h2 className="font-bold">Options and variants</h2>
-        <p className="text-sm text-[#757575]">Each variant needs its own SKU. Use Generate next to a SKU to fill the next item code for this product&apos;s type (e.g. RH-TSH-0001) — codes are sequential per type and never reused.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">Each variant needs its own SKU. Use Generate next to a SKU to fill the next item code for this product&apos;s type (e.g. RH-TSH-0001) — codes are sequential per type and never reused.</p>
         {skuGenError && <p className="text-sm text-[#D30005]" role="alert">{skuGenError}</p>}
         <div>
           <label htmlFor="pf-code" className={labelCls}>Product code (for SKU suggestions)</label>
@@ -760,11 +767,11 @@ export default function ProductForm({
             disabled={axes.length >= 3} className="btn btn--secondary !py-1.5">Add option axis</button>
           <button type="button" onClick={requestGenerate} className="btn !py-1.5">Generate variants</button>
         </div>
-        <p className="text-xs text-[#757575]">Maximum 3 axes, 100 values per axis, 250 variants per product. Adding a value generates only the new combinations — existing SKUs are kept.</p>
+        <p className="text-xs text-[var(--color-text-muted)]">Maximum 3 axes, 100 values per axis, 250 variants per product. Adding a value generates only the new combinations — existing SKUs are kept.</p>
         {pendingAxes && (
           <div role="alert" className="bg-[#FFF8EC] border border-[#FFB703] rounded p-4">
             <p className="font-semibold">This will create {pendingCount} new variant{pendingCount === 1 ? "" : "s"}. Continue?</p>
-            <p className="text-sm text-[#757575] mt-1">Existing combinations keep their SKUs and prices.</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-1">Existing combinations keep their SKUs and prices.</p>
             <div className="flex gap-3 mt-3">
               <button type="button" onClick={confirmGenerate} className="btn !py-1.5">Continue — generate {pendingCount} variant{pendingCount === 1 ? "" : "s"}</button>
               <button type="button" onClick={() => setPendingAxes(null)} className="btn btn--secondary !py-1.5">Cancel</button>
@@ -797,6 +804,9 @@ export default function ProductForm({
                     <th className="p-2 text-left">Stock</th>
                     <th className="p-2 text-left">Barcode</th>
                     <th className="p-2 text-left">Weight (g) *</th>
+                    <th className="p-2 text-left">L (cm)</th>
+                    <th className="p-2 text-left">W (cm)</th>
+                    <th className="p-2 text-left">H (cm)</th>
                     <th className="p-2" aria-label="Actions" />
                   </tr>
                 </thead>
@@ -826,13 +836,19 @@ export default function ProductForm({
                         onChange={(e) => updateRow(r.variantKey, { barcode: e.target.value || null })} className="w-28 border border-[#E5E5E5] rounded px-2 py-1 font-mono text-xs" /></td>
                       <td className="p-2"><input type="number" min={1} value={r.weightGrams} aria-label={`Weight for ${r.variantKey}`}
                         onChange={(e) => updateRow(r.variantKey, { weightGrams: Number(e.target.value) })} className="w-16 border border-[#E5E5E5] rounded px-2 py-1" /></td>
+                      <td className="p-2"><input type="number" min={0.1} max={300} step={0.1} value={r.lengthCm ?? ""} aria-label={`Length in cm for ${r.variantKey}`} placeholder="—"
+                        onChange={(e) => updateRow(r.variantKey, { lengthCm: e.target.value === "" ? null : Number(e.target.value) })} className="w-16 border border-[#E5E5E5] rounded px-2 py-1" /></td>
+                      <td className="p-2"><input type="number" min={0.1} max={300} step={0.1} value={r.widthCm ?? ""} aria-label={`Width in cm for ${r.variantKey}`} placeholder="—"
+                        onChange={(e) => updateRow(r.variantKey, { widthCm: e.target.value === "" ? null : Number(e.target.value) })} className="w-16 border border-[#E5E5E5] rounded px-2 py-1" /></td>
+                      <td className="p-2"><input type="number" min={0.1} max={300} step={0.1} value={r.heightCm ?? ""} aria-label={`Height in cm for ${r.variantKey}`} placeholder="—"
+                        onChange={(e) => updateRow(r.variantKey, { heightCm: e.target.value === "" ? null : Number(e.target.value) })} className="w-16 border border-[#E5E5E5] rounded px-2 py-1" /></td>
                       <td className="p-2"><button type="button" onClick={() => deleteRow(r.variantKey)} aria-label={`Delete variant ${r.variantKey}`} className="text-[#D30005] px-1">×</button></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="text-xs text-[#757575] mt-1">{rows.length} variant{rows.length === 1 ? "" : "s"}. Deleting a row removes it; rows already on orders are archived by the server instead.</p>
+            <p className="text-xs text-[var(--color-text-muted)] mt-1">{rows.length} variant{rows.length === 1 ? "" : "s"}. Deleting a row removes it; rows already on orders are archived by the server instead.</p>
           </div>
         )}
       </section>
@@ -885,13 +901,13 @@ export default function ProductForm({
           <div>
             <label htmlFor="pf-tags" className={labelCls}>Tags (comma-separated, max 50)</label>
             <input id="pf-tags" value={tagsText} onChange={(e) => { setTagsText(e.target.value); markDirty(); }} className={inputCls} />
-            <p className="text-xs text-[#757575] mt-1">{tags.length}/50 tags</p>
+            <p className="text-xs text-[var(--color-text-muted)] mt-1">{tags.length}/50 tags</p>
           </div>
         </div>
         <fieldset>
           <legend className={labelCls}>Collections</legend>
           {collections.length === 0 ? (
-            <p className="text-sm text-[#757575] mt-1">No collections yet — create one from the Collections page.</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-1">No collections yet — create one from the Collections page.</p>
           ) : (
             <div className="flex flex-wrap gap-3 mt-2">
               {collections.map((c) => (
@@ -901,12 +917,12 @@ export default function ProductForm({
                       setCollectionIds((prev) => e.target.checked ? [...prev, c.id] : prev.filter((id) => id !== c.id));
                       markDirty();
                     }} />
-                  {c.title} <span className="text-[#757575]">({c.kind})</span>
+                  {c.title} <span className="text-[var(--color-text-muted)]">({c.kind})</span>
                 </label>
               ))}
             </div>
           )}
-          <p className="text-xs text-[#757575] mt-1">Manual collections only — automated collections pick this product up by their rules.</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">Manual collections only — automated collections pick this product up by their rules.</p>
         </fieldset>
       </section>
 
@@ -918,7 +934,7 @@ export default function ProductForm({
             <label htmlFor="pf-hs" className={labelCls}>HS code</label>
             <input id="pf-hs" value={hsCode} onChange={(e) => { setHsCode(e.target.value); markDirty(); }} className={inputCls} placeholder="e.g. 6109.10" />
           </div>
-          <p className="text-sm text-[#757575] self-end">Weight is set per variant in the grid (required). Dimensions are set per variant in the grid&apos;s bulk edit in a later phase.</p>
+          <p className="text-sm text-[var(--color-text-muted)] self-end">Weight is set per variant in the grid (required). Dimensions are set per variant in the grid&apos;s bulk edit in a later phase.</p>
         </div>
       </section>
 
@@ -928,12 +944,12 @@ export default function ProductForm({
         <div>
           <label htmlFor="pf-seo-title" className={labelCls}>SEO title</label>
           <input id="pf-seo-title" value={seoTitle} maxLength={70} onChange={(e) => { setSeoTitle(e.target.value); markDirty(); }} className={inputCls} placeholder={title || "Product title"} />
-          <p className="text-xs text-[#757575] mt-1">{seoTitle.length}/60 characters recommended</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">{seoTitle.length}/60 characters recommended</p>
         </div>
         <div>
           <label htmlFor="pf-seo-desc" className={labelCls}>SEO description</label>
           <textarea id="pf-seo-desc" value={seoDescription} maxLength={170} rows={3} onChange={(e) => { setSeoDescription(e.target.value); markDirty(); }} className={inputCls} />
-          <p className="text-xs text-[#757575] mt-1">{seoDescription.length}/160 characters recommended</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">{seoDescription.length}/160 characters recommended</p>
         </div>
       </section>
 
@@ -974,6 +990,9 @@ function initialRows(p: InitialProduct | null): FormRow[] {
     compareAtPaisa: v.compareAtPaisa,
     barcode: v.barcode,
     weightGrams: v.weightGrams,
+    lengthCm: v.lengthCm,
+    widthCm: v.widthCm,
+    heightCm: v.heightCm,
     stock: v.stock,
     status: (v.status as "active" | "archived") ?? "active",
     position: i,

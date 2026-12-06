@@ -17,7 +17,7 @@
  * packages/core.
  *
  * Usage (run with tsx — the script imports the catalogue service):
- *   ADMIN_EMAIL=admin@store.local ADMIN_PASSWORD=<seed password> \
+ *   ADMIN_EMAIL=admin@store.local ADMIN_PASSWORD=$ADMIN_SEED_PASSWORD \
  *   npx tsx scripts/e2e-storefront.mjs [http://localhost:3000]
  */
 const BASE = process.argv[2] ?? "http://localhost:3000";

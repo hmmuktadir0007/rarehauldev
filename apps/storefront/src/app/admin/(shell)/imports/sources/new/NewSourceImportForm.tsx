@@ -130,7 +130,7 @@ export default function NewSourceImportForm({
             </option>
           ))}
         </select>
-        {meta && <p className="text-sm text-[#757575] mt-2">{meta.note}</p>}
+        {meta && <p className="text-sm text-[var(--color-text-muted)] mt-2">{meta.note}</p>}
         {cred && !cred.configured && (
           <p className="text-sm mt-2 bg-[#FFB703]/10 border border-[#FFB703]/40 rounded p-3">
             Credentials not configured — this adapter cannot fetch anything yet.{" "}
@@ -145,7 +145,7 @@ export default function NewSourceImportForm({
       {isPaste ? (
         <div>
           <label htmlFor="paste-data" className="block font-semibold text-sm mb-1">Pasted product data</label>
-          <p className="text-sm text-[#757575] mb-2">
+          <p className="text-sm text-[var(--color-text-muted)] mb-2">
             Paste one product as JSON (title, description, variants with SKU, price and stock) or as CSV using
             the bulk-upload columns. Prices in JSON are taken in the currency named on each variant
             (<code>sourceCurrency</code>, e.g. USD) and converted with the exchange rate from Import sources settings.
@@ -160,7 +160,7 @@ export default function NewSourceImportForm({
             placeholder={PASTE_EXAMPLE}
             className="w-full border border-[#E5E5E5] rounded p-3 font-mono text-sm"
           />
-          <p className="text-sm text-[#757575] mt-1">
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">
             JSON fields: <code>title</code> (required), <code>description</code>,{" "}
             <code>variants[].sku</code>, <code>variants[].optionValues</code>, <code>variants[].price</code> (major units),{" "}
             <code>variants[].sourceCurrency</code> (per variant, e.g. USD — converted with the exchange rate from
@@ -191,12 +191,12 @@ export default function NewSourceImportForm({
             <button type="button" className="btn btn--secondary !py-2" onClick={() => fileRef.current?.click()}>
               Upload a file of links (.txt / .csv)
             </button>
-            <span className="text-sm text-[#757575]">{refs.length} reference{refs.length === 1 ? "" : "s"}</span>
+            <span className="text-sm text-[var(--color-text-muted)]">{refs.length} reference{refs.length === 1 ? "" : "s"}</span>
           </div>
           {detected.length > 0 && (
             <ul className="text-sm mt-3 space-y-1">
               {detected.map((d) => (
-                <li key={d.ref} className="text-[#757575]">
+                <li key={d.ref} className="text-[var(--color-text-muted)]">
                   <span className="font-mono text-xs break-all">{d.ref.length > 80 ? `${d.ref.slice(0, 80)}…` : d.ref}</span>
                   {" → "}Detected: <strong className="text-[#111]">{adapterMeta(d.adapter)?.label ?? d.adapter}</strong>
                   {d.adapter !== adapter && (
@@ -204,7 +204,7 @@ export default function NewSourceImportForm({
                   )}
                 </li>
               ))}
-              {refs.length > 5 && <li className="text-[#757575]">…and {refs.length - 5} more</li>}
+              {refs.length > 5 && <li className="text-[var(--color-text-muted)]">…and {refs.length - 5} more</li>}
             </ul>
           )}
           {sheinRefs.length > 0 && (
@@ -237,7 +237,7 @@ export default function NewSourceImportForm({
               />
               <span>
                 <span className="font-semibold block">{onDuplicateLabel(value)}</span>
-                <span className="text-[#757575]">
+                <span className="text-[var(--color-text-muted)]">
                   {value === "prices"
                     ? "Only the price and stock change on the live product — never without your approval on the review screen."
                     : value === "everything"
@@ -256,7 +256,7 @@ export default function NewSourceImportForm({
         </button>
         <Link href="/admin/imports/sources" className="btn btn--secondary">Cancel</Link>
       </div>
-      <p className="text-sm text-[#757575]">
+      <p className="text-sm text-[var(--color-text-muted)]">
         Imports are fetched in the background (at most 1 request every 3 seconds per domain) and land as drafts
         in the review queue — nothing is published automatically.
       </p>

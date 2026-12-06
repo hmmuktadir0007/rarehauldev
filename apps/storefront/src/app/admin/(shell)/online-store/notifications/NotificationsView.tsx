@@ -106,14 +106,14 @@ export default function NotificationsView() {
       {!templates || templates.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No notification templates</p>
-          <p className="text-[#757575] mt-1">Templates are seeded automatically — try reloading the page.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Templates are seeded automatically — try reloading the page.</p>
         </div>
       ) : (
         <div className="grid lg:grid-cols-[320px_1fr] gap-4 mt-6 items-start">
           <div className="bg-white border border-[#E5E5E5] rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+                <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                   <th className="p-3">Template</th>
                   <th className="p-3">Channel</th>
                 </tr>
@@ -127,8 +127,8 @@ export default function NotificationsView() {
                   >
                     <td className="p-3">
                       <span className="font-mono text-xs font-bold">{t.key}</span>
-                      <span className="block text-[#757575] text-xs mt-0.5">{t.subject ?? "No subject"}</span>
-                      <span className="block text-[#757575] text-xs">Updated {formatDhaka(t.updatedAt)}</span>
+                      <span className="block text-[var(--color-text-muted)] text-xs mt-0.5">{t.subject ?? "No subject"}</span>
+                      <span className="block text-[var(--color-text-muted)] text-xs">Updated {formatDhaka(t.updatedAt)}</span>
                     </td>
                     <td className="p-3">{t.channel}</td>
                   </tr>
@@ -140,7 +140,7 @@ export default function NotificationsView() {
           {selected && (
             <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
               <h2 className="font-bold font-mono text-sm">{selected.key}</h2>
-              <p className="text-sm text-[#757575]">Channel: {selected.channel} · Locale: {selected.locale}</p>
+              <p className="text-sm text-[var(--color-text-muted)]">Channel: {selected.channel} · Locale: {selected.locale}</p>
 
               <label className="block text-sm font-semibold mt-4">
                 Subject
@@ -170,7 +170,7 @@ export default function NotificationsView() {
                 <button type="button" onClick={() => void testRender()} disabled={rendering} className="btn btn--secondary !py-2">
                   {rendering ? "Rendering…" : "Test render"}
                 </button>
-                {dirty && <span className="text-sm text-[#757575]">Unsaved changes</span>}
+                {dirty && <span className="text-sm text-[var(--color-text-muted)]">Unsaved changes</span>}
               </div>
 
               {rendered && (

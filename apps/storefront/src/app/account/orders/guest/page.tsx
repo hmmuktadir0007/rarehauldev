@@ -45,7 +45,7 @@ export default async function GuestOrderPage({
       {order && (
         <div className="mt-6 max-w-3xl">
           <h2 className="text-xl font-bold">Order {order.orderNumber}</h2>
-          <p className="mt-1 text-[#757575]">
+          <p className="mt-1 text-[var(--color-text-muted)]">
             {formatDhakaDate(order.createdAt, locale)} · Status: {order.status} · Payment: {order.paymentStatus} ({order.paymentMethod ?? "—"}) · Fulfilment: {order.fulfilmentStatus}
           </p>
           {order.shipments.length > 0 && (
@@ -57,7 +57,7 @@ export default async function GuestOrderPage({
             {order.lines.map((line) => (
               <li key={line.id} className="border border-[#E5E5E5] rounded px-4 py-3">
                 <p className="font-bold">{line.productTitle}</p>
-                <p className="text-sm text-[#757575]">
+                <p className="text-sm text-[var(--color-text-muted)]">
                   {[line.size, line.colour].filter(Boolean).join(" · ") || line.sku}
                 </p>
                 <p className="mt-1 text-sm">
@@ -75,7 +75,7 @@ export default async function GuestOrderPage({
             <div className="flex justify-between border-t border-[#E5E5E5] pt-2 text-base">
               <dt className="font-bold">Total</dt><dd className="font-bold">{formatBDT(order.totalPaisa)}</dd></div>
           </dl>
-          <p className="mt-4 text-sm text-[#757575]">
+          <p className="mt-4 text-sm text-[var(--color-text-muted)]">
             Sign in to download the invoice or request a return for this order.
           </p>
         </div>

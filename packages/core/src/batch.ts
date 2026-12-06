@@ -220,10 +220,13 @@ export function rowsToRecords(rows: string[][]): RecordsResult {
 
 /**
  * Parse a decimal price string to integer paisa. Returns null with a
- * reason when the value is not a valid price.
+ * reason when the value is not a valid price. Thousands separators are
+ * accepted and normalised when unambiguous ("1,250" → 125000 paisa, §15);
+ * anything else that does not parse gets a clear error instead of a guess.
  */
 export function parsePriceToPaisa(text: string): { paisa: number } | { error: string } {
-  const v = text.trim();
+  const raw = text.trim();
+  const v = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(raw) ? raw.replace(/,/g, "") : raw;
   if (!/^\d+(\.\d{1,2})?$/.test(v)) {
     return { error: "Price must be a number with at most 2 decimal places, e.g. 1250.00" };
   }

@@ -230,7 +230,7 @@ export default function ThemesLibrary() {
       {/* Upload ZIP */}
       <form onSubmit={doUpload} className="bg-white border border-[#E5E5E5] rounded-lg p-5 mt-6">
         <h2 className="font-bold">Upload a theme ZIP</h2>
-        <p className="text-sm text-[#757575] mt-1">
+        <p className="text-sm text-[var(--color-text-muted)] mt-1">
           The ZIP is validated before import (required theme files, Liquid syntax, size limits). A failed upload changes nothing.
         </p>
         <div className="flex gap-3 mt-3 flex-wrap items-end">
@@ -271,7 +271,7 @@ export default function ThemesLibrary() {
       ) : themes && themes.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No themes yet</p>
-          <p className="text-[#757575] mt-1">Upload a theme ZIP above to get started.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Upload a theme ZIP above to get started.</p>
         </div>
       ) : (
         <div className="space-y-4 mt-6">
@@ -304,10 +304,10 @@ export default function ThemesLibrary() {
                       {t.name} <StatusBadge status={t.status} />
                     </h2>
                   )}
-                  <p className="text-sm text-[#757575] mt-1">
+                  <p className="text-sm text-[var(--color-text-muted)] mt-1">
                     Last updated {formatDhaka(t.updatedAt)} · by {whoLabel(t.updatedBy)} · {t.versionCount} version{t.versionCount === 1 ? "" : "s"} · {t.fileCount} files
                   </p>
-                  <p className="text-sm text-[#757575]">Created {formatDhaka(t.createdAt)}</p>
+                  <p className="text-sm text-[var(--color-text-muted)]">Created {formatDhaka(t.createdAt)}</p>
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   <button type="button" disabled={busyId === t.id} onClick={() => void doPreview(t)} className="btn btn--secondary !py-2 !px-4">
@@ -347,7 +347,7 @@ export default function ThemesLibrary() {
                   </button>
                 )}
                 {t.status === "LIVE" ? (
-                  <span className="text-sm text-[#757575]" title="The live theme cannot be deleted. Duplicate it or publish another theme first.">
+                  <span className="text-sm text-[var(--color-text-muted)]" title="The live theme cannot be deleted. Duplicate it or publish another theme first.">
                     Delete unavailable — this theme is live
                   </span>
                 ) : (
@@ -366,7 +366,7 @@ export default function ThemesLibrary() {
         <div role="status" className="bg-white border border-[#E5E5E5] rounded-lg p-4 mt-6 text-sm">
           <p className="font-semibold">Preview link for “{previewLink.name}” (opened in a new tab)</p>
           <p className="mt-1 break-all font-mono text-xs">{previewLink.url}</p>
-          <p className="text-[#757575] mt-1">Expires {formatDhaka(previewLink.expiresAt)} (Asia/Dhaka).</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Expires {formatDhaka(previewLink.expiresAt)} (Asia/Dhaka).</p>
           <button
             type="button"
             className="underline mt-2"
@@ -383,7 +383,7 @@ export default function ThemesLibrary() {
       {/* Delete confirm */}
       {confirmDelete && (
         <Modal title={`Delete “${confirmDelete.name}”?`} onClose={() => setConfirmDelete(null)}>
-          <p className="text-sm text-[#757575] mt-2">
+          <p className="text-sm text-[var(--color-text-muted)] mt-2">
             This permanently deletes the theme and all {confirmDelete.versionCount} version{confirmDelete.versionCount === 1 ? "" : "s"}. This cannot be undone.
             {confirmDelete.status === "ARCHIVED" ? " It is archived, so it is not live on the storefront." : ""}
           </p>
@@ -409,7 +409,7 @@ export default function ThemesLibrary() {
       {/* Archive confirm */}
       {confirmArchive && (
         <Modal title={`Archive “${confirmArchive.name}”?`} onClose={() => setConfirmArchive(null)}>
-          <p className="text-sm text-[#757575] mt-2">
+          <p className="text-sm text-[var(--color-text-muted)] mt-2">
             Archived themes stay in the library but cannot be edited or published until duplicated. The live theme is not affected.
           </p>
           <div className="flex gap-3 mt-5 justify-end">
@@ -434,7 +434,7 @@ export default function ThemesLibrary() {
       {/* Publish flow */}
       {publish.kind === "checking" && (
         <Modal title={`Publish “${publish.theme.name}”`} onClose={() => setPublish({ kind: "idle" })}>
-          <p className="text-sm text-[#757575] mt-2" role="status">Working…</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-2" role="status">Working…</p>
         </Modal>
       )}
       {publish.kind === "confirm" && (
@@ -448,8 +448,8 @@ export default function ThemesLibrary() {
               <strong>Latest version:</strong> v{publish.version}
               {publish.changedFiles !== null && <> · {publish.changedFiles} file{publish.changedFiles === 1 ? "" : "s"} changed since the previous version</>}
             </p>
-            <p className="text-[#757575] break-words"><strong>Version summary:</strong> {publish.summary}</p>
-            <p className="text-[#757575]">Publishing runs the full theme check first — if it fails, nothing goes live.</p>
+            <p className="text-[var(--color-text-muted)] break-words"><strong>Version summary:</strong> {publish.summary}</p>
+            <p className="text-[var(--color-text-muted)]">Publishing runs the full theme check first — if it fails, nothing goes live.</p>
           </div>
           <div className="flex gap-3 mt-5 justify-end">
             <button type="button" onClick={() => setPublish({ kind: "idle" })} className="btn btn--secondary">Cancel</button>
@@ -459,7 +459,7 @@ export default function ThemesLibrary() {
       )}
       {publish.kind === "failed" && (
         <Modal title={`“${publish.theme.name}” did not pass the theme check`} onClose={() => setPublish({ kind: "idle" })} wide>
-          <p className="text-sm text-[#757575] mt-2">Nothing went live. Fix the errors below and try again.</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-2">Nothing went live. Fix the errors below and try again.</p>
           <CheckResults check={publish.check} />
           <div className="flex gap-3 mt-5 justify-end">
             <button type="button" onClick={() => setPublish({ kind: "idle" })} className="btn btn--secondary">Close</button>

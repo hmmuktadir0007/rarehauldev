@@ -179,16 +179,16 @@ export default function SourceItemReview({
       <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
         <div className="flex items-center gap-3 flex-wrap">
           <StatusBadge status={item.status} />
-          <span className="text-sm text-[#757575]">Adapter: {adapterLabel(item.adapterId)}</span>
+          <span className="text-sm text-[var(--color-text-muted)]">Adapter: {adapterLabel(item.adapterId)}</span>
           {item.product && (
-            <span className="text-sm text-[#757575]">
+            <span className="text-sm text-[var(--color-text-muted)]">
               Product: <Link href={`/products/${item.product.handle}`} className="underline">{item.product.handle}</Link> ({item.product.status})
             </span>
           )}
         </div>
         {item.reason && <p className="text-sm mt-3">{item.reason}</p>}
         {item.retryCount > 0 && (
-          <p className="text-sm text-[#757575] mt-1">Retries used: {item.retryCount}/3{item.nextRetryAt ? ` · next retry at ${item.nextRetryAt}` : ""}</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">Retries used: {item.retryCount}/3{item.nextRetryAt ? ` · next retry at ${item.nextRetryAt}` : ""}</p>
         )}
         {hasPriceChange && item.status === "needs_review" && (
           <div role="alert" className="bg-[#FFB703]/10 border border-[#FFB703]/40 rounded p-3 mt-3 text-sm">
@@ -216,7 +216,7 @@ export default function SourceItemReview({
           <h2 className="font-bold">What changed on re-import</h2>
           <table className="w-full text-sm mt-3">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-2">Field</th>
                 <th className="p-2">Live now</th>
                 <th className="p-2">From the source</th>
@@ -271,7 +271,7 @@ export default function SourceItemReview({
                 className="w-full border border-[#E5E5E5] rounded px-3 py-2"
               />
               {!translationConnected && (
-                <p className="text-sm text-[#757575] mt-1">
+                <p className="text-sm text-[var(--color-text-muted)] mt-1">
                   Translation is not connected — this text is shown exactly as imported. No machine translation
                   has been applied.
                 </p>
@@ -343,7 +343,7 @@ export default function SourceItemReview({
             <div className="overflow-x-auto mt-3">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+                  <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                     <th className="p-2">Variant</th>
                     <th className="p-2">Source price</th>
                     <th className="p-2">Rate</th>
@@ -359,7 +359,7 @@ export default function SourceItemReview({
                     <tr key={v.sku} className="border-b border-[#E5E5E5] last:border-0 align-top">
                       <td className="p-2">
                         <span className="font-mono text-xs block">{v.sku}</span>
-                        <span className="text-[#757575] text-xs">
+                        <span className="text-[var(--color-text-muted)] text-xs">
                           {Object.entries(v.optionValues).map(([k, val]) => `${k}: ${val}`).join(" · ") || "No options"}
                         </span>
                       </td>
@@ -388,7 +388,7 @@ export default function SourceItemReview({
                           inputMode="decimal"
                           className="w-28 border border-[#E5E5E5] rounded px-2 py-1"
                         />
-                        <span className="block text-xs text-[#757575] mt-1">Calculated: {formatBdt(v.finalPaisa)}</span>
+                        <span className="block text-xs text-[var(--color-text-muted)] mt-1">Calculated: {formatBdt(v.finalPaisa)}</span>
                       </td>
                       <td className="p-2">
                         <input
@@ -421,7 +421,7 @@ export default function SourceItemReview({
           {item.status === "needs_review" && item.product && canRun && (
             <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
               <h2 className="font-bold">Duplicate — choose what to update</h2>
-              <p className="text-sm text-[#757575] mt-1">
+              <p className="text-sm text-[var(--color-text-muted)] mt-1">
                 This product already exists in the store. The live price does not change until you choose.
               </p>
               <div className="flex gap-2 mt-3 flex-wrap">
@@ -441,7 +441,7 @@ export default function SourceItemReview({
           {item.status === "imported" && canRun && (
             <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
               <h2 className="font-bold">Publish</h2>
-              <p className="text-sm text-[#757575] mt-1">
+              <p className="text-sm text-[var(--color-text-muted)] mt-1">
                 Publishing makes the draft product live on the storefront. Imported images and descriptions are
                 only published once you confirm you have the rights to them.
               </p>
@@ -463,7 +463,7 @@ export default function SourceItemReview({
         </>
       )}
 
-      <p className="text-sm text-[#757575]">
+      <p className="text-sm text-[var(--color-text-muted)]">
         <Link href={jobId ? `/admin/imports/sources/${jobId}` : "/admin/imports/sources"} className="underline">← Back to the job</Link>
         {" · "}Source item status: {sourceItemStatusLabel(item.status)}
       </p>

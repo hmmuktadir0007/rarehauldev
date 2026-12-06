@@ -178,7 +178,7 @@ export default function SourceSettingsForm({
 
       <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
         <h2 className="font-bold">Import pricing</h2>
-        <p className="text-sm text-[#757575] mt-1">
+        <p className="text-sm text-[var(--color-text-muted)] mt-1">
           Final price = converted price × (1 + markup%) + fixed fee, then rounded. The rounding rule
           “nearest ৳10, ending in 9” means the smallest BDT amount at or above the input whose whole-BDT part
           ends in 9 — ৳1,250 becomes ৳1,259. Shipping and customs are never included automatically.
@@ -191,7 +191,7 @@ export default function SourceSettingsForm({
           <label className="block text-sm">
             <span className="font-semibold block mb-1">Fixed fee (BDT per variant)</span>
             <input value={fixedFeeBdt} onChange={(e) => setFixedFeeBdt(e.target.value)} disabled={!canEditPricing} inputMode="decimal" className="w-full border border-[#E5E5E5] rounded px-3 py-2" />
-            <span className="text-[#757575] text-xs">Currently {formatBdt(initialSettings.fixedFeePaisa)} per variant.</span>
+            <span className="text-[var(--color-text-muted)] text-xs">Currently {formatBdt(initialSettings.fixedFeePaisa)} per variant.</span>
           </label>
           <label className="block text-sm">
             <span className="font-semibold block mb-1">Rounding rule</span>
@@ -212,7 +212,7 @@ export default function SourceSettingsForm({
           <label className="block text-sm md:col-span-2">
             <span className="font-semibold block mb-1">Crawler contact email</span>
             <input value={crawlerContact} onChange={(e) => setCrawlerContact(e.target.value)} disabled={!canEditPricing} type="email" placeholder="store contact email" className="w-full border border-[#E5E5E5] rounded px-3 py-2" />
-            <span className="text-[#757575] text-xs">Shown in the crawler user-agent (RarehaulBot/1.0 +contact). Falls back to the store contact email when blank.</span>
+            <span className="text-[var(--color-text-muted)] text-xs">Shown in the crawler user-agent (RarehaulBot/1.0 +contact). Falls back to the store contact email when blank.</span>
           </label>
         </div>
         {canEditPricing && (
@@ -220,22 +220,22 @@ export default function SourceSettingsForm({
             {busy === "pricing" ? "Saving…" : "Save import pricing"}
           </button>
         )}
-        {!canEditPricing && <p className="text-sm text-[#757575] mt-4">You can view these settings but not change them — pricing is edited by the store Owner or Admin.</p>}
+        {!canEditPricing && <p className="text-sm text-[var(--color-text-muted)] mt-4">You can view these settings but not change them — pricing is edited by the store Owner or Admin.</p>}
       </div>
 
       <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
         <h2 className="font-bold">Exchange rates (manual)</h2>
-        <p className="text-sm text-[#757575] mt-1">
+        <p className="text-sm text-[var(--color-text-muted)] mt-1">
           Rates are set by hand — there is no rate-provider integration. Each rate is the number of BDT per
           1 unit of the currency, with the date it was set. An import in a currency with no rate stops in
           the review queue with “Exchange rate not set for …” until a rate is added.
         </p>
         {rates.length === 0 ? (
-          <p className="text-sm text-[#757575] mt-3">No exchange rates set yet.</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-3">No exchange rates set yet.</p>
         ) : (
           <table className="w-full text-sm mt-3">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-2">Currency</th>
                 <th className="p-2">Rate (BDT per 1)</th>
                 <th className="p-2">Date</th>
@@ -292,14 +292,14 @@ export default function SourceSettingsForm({
               <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} className="border border-[#E5E5E5] rounded px-3 py-2" />
             </label>
             <button type="button" className="btn btn--secondary !py-2" onClick={addRate}>Add rate</button>
-            <span className="text-sm text-[#757575]">Remember to save the import pricing above after adding or changing rates.</span>
+            <span className="text-sm text-[var(--color-text-muted)]">Remember to save the import pricing above after adding or changing rates.</span>
           </div>
         )}
       </div>
 
       <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
         <h2 className="font-bold">Source API credentials</h2>
-        <p className="text-sm text-[#757575] mt-1">
+        <p className="text-sm text-[var(--color-text-muted)] mt-1">
           Credentials are encrypted at rest (AES-256-GCM) and never shown in full after saving. Only the store
           Owner can change them.
         </p>
@@ -340,7 +340,7 @@ export default function SourceSettingsForm({
                     </div>
                   </>
                 ) : (
-                  <p className="text-sm text-[#757575] mt-2">Only the store Owner can change credentials.</p>
+                  <p className="text-sm text-[var(--color-text-muted)] mt-2">Only the store Owner can change credentials.</p>
                 )}
               </div>
             );

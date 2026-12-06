@@ -103,7 +103,7 @@ function GatewayForm({ id, view, canEdit }: { id: string; view: PaymentSettings[
     <div className="border border-[#E5E5E5] rounded p-4">
       <div className="flex flex-wrap justify-between gap-2">
         <h3 className="font-bold">{GATEWAY_LABELS[id] ?? id}</h3>
-        <span className="text-sm text-[#757575]">
+        <span className="text-sm text-[var(--color-text-muted)]">
           {view.hasCredentials ? "Credentials stored" : "No credentials stored — simulation mode"}
         </span>
       </div>
@@ -173,7 +173,7 @@ function GatewayForm({ id, view, canEdit }: { id: string; view: PaymentSettings[
       )}
       <Feedback message={message} error={error} />
       {id !== "cod" && !view.hasCredentials && (
-        <p className="text-xs text-[#757575] mt-2">
+        <p className="text-xs text-[var(--color-text-muted)] mt-2">
           No credentials yet: this gateway runs in labelled sandbox simulation. Live sandbox verification needs the gateway credentials above — the Nagad request-signing field order is confirmed against the live sandbox once credentials exist.
         </p>
       )}
@@ -188,7 +188,7 @@ export function PaymentsSection({ payment, canEditPayments }: { payment: Payment
         <GatewayForm key={id} id={id} view={view} canEdit={canEditPayments} />
       ))}
       {!canEditPayments && (
-        <p className="text-sm text-[#757575]">Payment settings are Owner-only (the settings.payments permission). Your role can view them here.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">Payment settings are Owner-only (the settings.payments permission). Your role can view them here.</p>
       )}
     </div>
   );
@@ -211,7 +211,7 @@ function RateForm({ zoneId, rate, canEdit }: { zoneId: string; rate: ShippingZon
     <div className="border border-[#E5E5E5] rounded p-3 text-sm">
       <div className="flex justify-between gap-2">
         <span className="font-bold">{rate.method}</span>
-        <span className="text-[#757575]">{rate.isActive ? "Active" : "Inactive"}</span>
+        <span className="text-[var(--color-text-muted)]">{rate.isActive ? "Active" : "Inactive"}</span>
       </div>
       <div className="grid sm:grid-cols-3 gap-2 mt-2">
         <label className="block">
@@ -296,7 +296,7 @@ export function ShippingSection({ zones, canEdit }: { zones: ShippingZoneView[];
         <div key={zone.id} className="border border-[#E5E5E5] rounded p-4">
           <div className="flex flex-wrap justify-between gap-2">
             <h3 className="font-bold">{zone.name}</h3>
-            <span className="text-sm text-[#757575]">
+            <span className="text-sm text-[var(--color-text-muted)]">
               {zone.districts.length} districts · {zone.isActive ? "Active" : "Inactive"}
               {canEdit && (
                 <button type="button" className="underline ml-3" disabled={zoneActive.busy} onClick={() => void zoneActive.save({ zoneId: zone.id, isActive: !zone.isActive })}>
@@ -514,7 +514,7 @@ export function NotificationSettingsSection({ settings, canEdit }: { settings: N
         </button>
       )}
       <Feedback message={message} error={error} />
-      <p className="text-xs text-[#757575] mt-3">
+      <p className="text-xs text-[var(--color-text-muted)] mt-3">
         Email/SMS sending is not connected yet — every notification is rendered and recorded as not sent, with the reason shown. A test send reports the same: nothing is faked as delivered.
       </p>
     </div>
@@ -552,7 +552,7 @@ export function TemplateTestRender({ templateKey }: { templateKey: string }) {
       </button>
       {error && <p role="alert" className="text-sm text-[#D30005] mt-2">{error}</p>}
       {rendered && <pre className="mt-2 text-xs bg-[#F5F5F5] border border-[#E5E5E5] rounded p-3 whitespace-pre-wrap">{rendered}</pre>}
-      <p className="text-xs text-[#757575] mt-2">Test send: sending is not connected — a test send would be recorded as not sent, so only the rendered preview is offered here.</p>
+      <p className="text-xs text-[var(--color-text-muted)] mt-2">Test send: sending is not connected — a test send would be recorded as not sent, so only the rendered preview is offered here.</p>
     </div>
   );
 }

@@ -37,7 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="max-w-md text-center">
           <h1 className="text-2xl font-bold">Access denied</h1>
-          <p className="mt-2 text-[#757575]">Your account does not have access to the admin panel.</p>
+          <p className="mt-2 text-[var(--color-text-muted)]">Your account does not have access to the admin panel.</p>
           <Link href="/" className="btn mt-6">Back to store</Link>
         </div>
       </div>
@@ -47,7 +47,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex">
       <aside className="w-60 bg-[#111] text-white flex flex-col shrink-0">
-        <Link href="/admin" className="px-5 py-5 text-xl font-extrabold uppercase tracking-tight">Rarehaul <span className="text-[#757575] text-sm normal-case font-semibold">Admin</span></Link>
+        <Link href="/admin" className="px-5 py-5 text-xl font-extrabold uppercase tracking-tight">Rarehaul <span className="text-[var(--color-text-muted)] text-sm normal-case font-semibold">Admin</span></Link>
         <nav aria-label="Admin" className="flex-1 px-3 pb-4 space-y-1 text-[15px]">
           {NAV.map((item) => (
             <Link key={item.href} href={item.href} className="block px-3 py-2 rounded hover:bg-white/10">

@@ -342,7 +342,7 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-extrabold">Code editor — {theme.name}</h1>
-          <p className="text-[#757575] mt-1">
+          <p className="text-[var(--color-text-muted)] mt-1">
             {theme.status} theme · {Object.keys(files).length} files · {dirty ? "Unsaved changes" : "All changes saved"}
           </p>
         </div>
@@ -362,7 +362,7 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
           <Link href="/admin/online-store" className="underline font-semibold">Duplicate it from the theme library</Link> to edit a draft copy.
         </Notice>
       )}
-      <p className="text-xs text-[#757575] mt-3">
+      <p className="text-xs text-[var(--color-text-muted)] mt-3">
         Plain text editor with line numbers — syntax highlighting is not included, and format on save is not included.
       </p>
 
@@ -414,7 +414,7 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
           <h2 className="font-bold text-sm">Files</h2>
           {grouped.map(([group, paths]) => (
             <div key={group} className="mt-3">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-[#757575]">{group}/</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">{group}/</h3>
               <ul className="mt-1 space-y-0.5">
                 {paths.map((path) => (
                   <li key={path} className="group flex items-center gap-1">
@@ -466,7 +466,7 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
             <input id="replace-text" value={replaceText} onChange={(e) => setReplaceText(e.target.value)} placeholder="Replace with" className="border border-[#E5E5E5] rounded px-3 py-1.5 bg-white text-sm w-44" />
             <button type="button" onClick={findNext} disabled={!findText || !activeTab} className="btn btn--secondary !py-1.5 !px-3 text-sm">Find next</button>
             <button type="button" onClick={replaceAll} disabled={!findText || !activeTab || readOnly} className="btn btn--secondary !py-1.5 !px-3 text-sm">Replace all</button>
-            {findNotice && <span role="status" className="text-sm text-[#757575]">{findNotice}</span>}
+            {findNotice && <span role="status" className="text-sm text-[var(--color-text-muted)]">{findNotice}</span>}
           </div>
 
           {activeTab ? (
@@ -474,7 +474,7 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
               <div
                 ref={gutterRef}
                 aria-hidden
-                className="w-12 shrink-0 bg-[#F5F5F5] border-r border-[#E5E5E5] overflow-hidden py-3 text-right pr-2 font-mono text-sm leading-6 text-[#757575] select-none"
+                className="w-12 shrink-0 bg-[#F5F5F5] border-r border-[#E5E5E5] overflow-hidden py-3 text-right pr-2 font-mono text-sm leading-6 text-[var(--color-text-muted)] select-none"
               >
                 {Array.from({ length: lineCount }, (_, i) => (
                   <div key={i + 1}>{i + 1}</div>
@@ -495,10 +495,10 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
               />
             </div>
           ) : (
-            <p className="p-10 text-center text-[#757575]">Open a file from the tree to start editing.</p>
+            <p className="p-10 text-center text-[var(--color-text-muted)]">Open a file from the tree to start editing.</p>
           )}
           {activeTab && (
-            <p className="text-xs text-[#757575] px-3 py-2 border-t border-[#E5E5E5]">
+            <p className="text-xs text-[var(--color-text-muted)] px-3 py-2 border-t border-[#E5E5E5]">
               {activeTab} · {lineCount} line{lineCount === 1 ? "" : "s"} · {new Blob([activeContent]).size.toLocaleString()} bytes
               {dirty ? " · unsaved changes" : ""}
             </p>
@@ -519,7 +519,7 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
               New path
               <input value={renameValue} onChange={(e) => setRenameValue(e.target.value)} className="border border-[#E5E5E5] rounded px-3 py-2 bg-white w-full mt-1 font-mono text-sm" />
             </label>
-            <p className="text-xs text-[#757575] mt-2">References to this file in other files are not updated automatically — check them after renaming.</p>
+            <p className="text-xs text-[var(--color-text-muted)] mt-2">References to this file in other files are not updated automatically — check them after renaming.</p>
             <div className="flex gap-3 mt-5 justify-end">
               <button type="button" onClick={() => setRenameTarget(null)} className="btn btn--secondary">Cancel</button>
               <button type="submit" className="btn">Rename</button>
@@ -531,7 +531,7 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
       {/* Delete confirm */}
       {confirmDelete && (
         <Modal title={`Delete “${confirmDelete}”?`} onClose={() => setConfirmDelete(null)}>
-          <p className="text-sm text-[#757575] mt-2">
+          <p className="text-sm text-[var(--color-text-muted)] mt-2">
             The file is removed from the theme on save. No template or snippet references this file, but the theme check will fail if a required file is missing — run “Run theme check” after saving.
           </p>
           <div className="flex gap-3 mt-5 justify-end">
@@ -544,7 +544,7 @@ export default function CodeEditor({ themeId }: { themeId: string }) {
       {/* Blocked delete */}
       {blockedDelete && (
         <Modal title={`Cannot delete “${blockedDelete.path}”`} onClose={() => setBlockedDelete(null)}>
-          <p className="text-sm text-[#757575] mt-2">This file is still referenced:</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-2">This file is still referenced:</p>
           <ul className="list-disc pl-5 mt-2 text-sm space-y-1">
             {blockedDelete.refs.map((r) => (
               <li key={r} className="font-mono text-xs break-all">{r}</li>

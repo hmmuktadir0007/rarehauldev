@@ -49,14 +49,14 @@ export default function SkuCodesEditor({
         <label htmlFor="sku-store-short" className="block text-sm font-bold mb-1">Store short</label>
         <input id="sku-store-short" value={storeShort} maxLength={4}
           onChange={(e) => setStoreShort(e.target.value.toUpperCase())} className={`${inputCls} font-mono uppercase`} />
-        <p className="text-xs text-[#757575] mt-1">2–4 uppercase letters. Used in every generated code (e.g. RH in RH-TSH-0001).</p>
+        <p className="text-xs text-[var(--color-text-muted)] mt-1">2–4 uppercase letters. Used in every generated code (e.g. RH in RH-TSH-0001).</p>
       </div>
 
       <div>
         <p className="text-sm font-bold mb-2">Type codes</p>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-[#757575] border-b border-[#E5E5E5]">
+            <tr className="text-left text-[var(--color-text-muted)] border-b border-[#E5E5E5]">
               <th className="py-2 pr-2 font-semibold">Product type</th>
               <th className="py-2 pr-2 font-semibold">Code</th>
               <th className="py-2 pr-2 font-semibold">Next code</th>
@@ -99,7 +99,7 @@ export default function SkuCodesEditor({
         <button type="button"
           onClick={() => setRows((prev) => [...prev, { name: "", code: "" }])}
           className="btn btn--secondary !py-1.5 mt-3">Add type</button>
-        <p className="text-xs text-[#757575] mt-2">
+        <p className="text-xs text-[var(--color-text-muted)] mt-2">
           Codes are uppercase letters only, 2–4 characters, and must be unique. A type with no code here yet gets an
           auto-suggested one (first consonants of its name) the first time a code is generated for it — edit it here to override.
         </p>

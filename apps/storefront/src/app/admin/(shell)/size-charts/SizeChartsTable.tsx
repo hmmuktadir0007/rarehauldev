@@ -80,7 +80,7 @@ export default function SizeChartsTable({ charts }: { charts: SizeChartRow[] }) 
             <h2 className="font-bold text-lg">
               {confirm.action === "delete" ? `Delete “${confirm.row.name}”?` : `Duplicate “${confirm.row.name}”?`}
             </h2>
-            <p className="text-sm text-[#757575] mt-2">
+            <p className="text-sm text-[var(--color-text-muted)] mt-2">
               {confirm.action === "delete"
                 ? confirm.row.productCount > 0
                   ? `This chart is used by ${confirm.row.productCount} product${confirm.row.productCount === 1 ? "" : "s"}. Delete is blocked until you reassign those products — the editor shows the list.`

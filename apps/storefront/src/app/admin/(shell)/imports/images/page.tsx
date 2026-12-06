@@ -22,7 +22,7 @@ export default async function AdminImportImagesPage() {
   return (
     <div>
       <h1 className="text-2xl font-extrabold">Batch images</h1>
-      <p className="text-[#757575] mt-1 text-sm">Upload many product images at once — they are matched by file name and attached after your review.</p>
+      <p className="text-[var(--color-text-muted)] mt-1 text-sm">Upload many product images at once — they are matched by file name and attached after your review.</p>
       <ImageBatchForm />
     </div>
   );

@@ -103,9 +103,10 @@ function header(doc: PDFKit.PDFDocument, title: string, store: Awaited<ReturnTyp
 }
 
 function totalsBlock(doc: PDFKit.PDFDocument, order: OrderView) {
+  const discountLabel = order.discountCode ? `Discount (${order.discountCode})` : "Discount";
   const rows: Array<[string, number]> = [
     ["Subtotal", order.subtotalPaisa],
-    ...(order.discountPaisa > 0 ? ([["Discount", -order.discountPaisa]] as Array<[string, number]>) : []),
+    ...(order.discountPaisa > 0 ? ([[discountLabel, -order.discountPaisa]] as Array<[string, number]>) : []),
     ["Shipping", order.shippingPaisa],
     ["VAT", order.taxPaisa],
     ...(order.codFeePaisa > 0 ? ([["Cash on delivery fee", order.codFeePaisa]] as Array<[string, number]>) : []),

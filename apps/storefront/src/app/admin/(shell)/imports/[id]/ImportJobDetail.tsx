@@ -151,7 +151,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
       <div className="bg-white border border-[#E5E5E5] rounded-lg p-5 mt-6 text-sm space-y-2">
         <div className="flex items-center gap-3 flex-wrap">
           <StatusBadge status={job.status} />
-          <span className="text-[#757575]">{kindLabel(job.kind)}</span>
+          <span className="text-[var(--color-text-muted)]">{kindLabel(job.kind)}</span>
           {job.duplicateOfFile && (
             <span className="text-[#7A5B00] bg-[#FFB703]/15 rounded-full px-2 py-1 text-xs font-semibold">Same file imported before</span>
           )}
@@ -166,13 +166,13 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
           {job.status === "rolled_back" && "This batch was rolled back."}
         </p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 max-w-lg">
-          <dt className="text-[#757575]">Created</dt><dd>{formatDhakaDateTime(job.createdAt)}</dd>
-          {job.startedAt && <><dt className="text-[#757575]">Started</dt><dd>{formatDhakaDateTime(job.startedAt)}</dd></>}
-          {job.completedAt && <><dt className="text-[#757575]">Completed</dt><dd>{formatDhakaDateTime(job.completedAt)}</dd></>}
-          {job.rolledBackAt && <><dt className="text-[#757575]">Rolled back</dt><dd>{formatDhakaDateTime(job.rolledBackAt)}</dd></>}
-          <dt className="text-[#757575]">When a product exists</dt><dd>{job.onExisting}</dd>
-          <dt className="text-[#757575]">Create missing categories</dt><dd>{job.createCategories ? "Yes" : "No"}</dd>
-          {job.fileSizeBytes > 0 && <><dt className="text-[#757575]">File size</dt><dd>{(job.fileSizeBytes / 1024).toFixed(1)} KB</dd></>}
+          <dt className="text-[var(--color-text-muted)]">Created</dt><dd>{formatDhakaDateTime(job.createdAt)}</dd>
+          {job.startedAt && <><dt className="text-[var(--color-text-muted)]">Started</dt><dd>{formatDhakaDateTime(job.startedAt)}</dd></>}
+          {job.completedAt && <><dt className="text-[var(--color-text-muted)]">Completed</dt><dd>{formatDhakaDateTime(job.completedAt)}</dd></>}
+          {job.rolledBackAt && <><dt className="text-[var(--color-text-muted)]">Rolled back</dt><dd>{formatDhakaDateTime(job.rolledBackAt)}</dd></>}
+          <dt className="text-[var(--color-text-muted)]">When a product exists</dt><dd>{job.onExisting}</dd>
+          <dt className="text-[var(--color-text-muted)]">Create missing categories</dt><dd>{job.createCategories ? "Yes" : "No"}</dd>
+          {job.fileSizeBytes > 0 && <><dt className="text-[var(--color-text-muted)]">File size</dt><dd>{(job.fileSizeBytes / 1024).toFixed(1)} KB</dd></>}
         </dl>
       </div>
 
@@ -180,13 +180,13 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
       {preview?.generatedSkus && preview.generatedSkus.length > 0 && (
         <div className="mt-6">
           <h2 className="text-lg font-bold">Generated item codes</h2>
-          <p className="text-sm text-[#757575] mt-1">
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">
             These rows had no SKU in the file, so an item code was generated for each variant. These are the codes that will be — or were — committed.
           </p>
           <div className="bg-white border border-[#E5E5E5] rounded-lg mt-2 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+                <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                   <th className="p-3">Product</th><th className="p-3">Variant</th><th className="p-3">Item code</th>
                 </tr>
               </thead>
@@ -211,7 +211,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
           <button type="button" disabled={busy} onClick={() => run(() => retryParseJobAction(job.id))} className="btn !py-2.5 mt-4">
             Retry parse
           </button>
-          <p className="text-sm text-[#757575] mt-2">Re-parses the file you already uploaded — no need to upload it again.</p>
+          <p className="text-sm text-[var(--color-text-muted)] mt-2">Re-parses the file you already uploaded — no need to upload it again.</p>
         </div>
       )}
 
@@ -235,14 +235,14 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
                 <div className="bg-white border border-[#E5E5E5] rounded-lg mt-4 overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+                      <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                         <th className="p-3">Product</th><th className="p-3">Action</th><th className="p-3">Variants</th><th className="p-3">Rows</th><th className="p-3">Errors</th>
                       </tr>
                     </thead>
                     <tbody>
                       {preview.products.map((p) => (
                         <tr key={p.handle} className="border-b border-[#E5E5E5] last:border-0">
-                          <td className="p-3"><span className="font-semibold">{p.title || p.handle}</span><span className="block text-[#757575] text-xs">{p.handle}</span></td>
+                          <td className="p-3"><span className="font-semibold">{p.title || p.handle}</span><span className="block text-[var(--color-text-muted)] text-xs">{p.handle}</span></td>
                           <td className="p-3">{p.action}</td>
                           <td className="p-3">{p.variants}</td>
                           <td className="p-3">{p.rows.join(", ")}</td>
@@ -282,7 +282,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={validOnly} onChange={(e) => setValidOnly(e.target.checked)} className="mt-0.5" />
               <span><span className="font-semibold">Import valid rows only</span>
-                <span className="block text-[#757575]">Skip the rows with errors and import the rest.</span>
+                <span className="block text-[var(--color-text-muted)]">Skip the rows with errors and import the rest.</span>
               </span>
             </label>
             <button
@@ -313,7 +313,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
               <div className="bg-white border border-[#E5E5E5] rounded-lg mt-4 overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+                    <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                       <th className="p-3">File</th><th className="p-3">Matched to</th><th className="p-3">Note</th>
                     </tr>
                   </thead>
@@ -332,13 +332,13 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
                             <span className="text-[#D30005] font-semibold">Unmatched</span>
                           )}
                         </td>
-                        <td className="p-3 text-[#757575]">{f.rejected ?? f.reason ?? "—"}</td>
+                        <td className="p-3 text-[var(--color-text-muted)]">{f.rejected ?? f.reason ?? "—"}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <p className="text-sm text-[#757575] mt-3">
+              <p className="text-sm text-[var(--color-text-muted)] mt-3">
                 File names are matched against variant SKUs first, then product handles (case-insensitive).
                 Unmatched and rejected files are skipped — nothing is attached for them.
               </p>
@@ -367,7 +367,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
             <Stat label="Duration" value={formatDuration(report.durationMs)} />
           </div>
           {report.validOnly && (
-            <p className="text-sm text-[#757575] mt-3">Committed with “Import valid rows only” — rows with errors were skipped.</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-3">Committed with “Import valid rows only” — rows with errors were skipped.</p>
           )}
           <ReportList title="Created" entries={report.created ?? []} tone="ok" />
           <ReportList title="Updated" entries={report.updated ?? []} tone="ok" />
@@ -379,7 +379,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
               <div className="bg-white border border-[#E5E5E5] rounded-lg mt-2 overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+                    <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                       <th className="p-3">File</th><th className="p-3">Matched to</th><th className="p-3">Result</th>
                     </tr>
                   </thead>
@@ -415,7 +415,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
                 {report.images.map((img, i) => (
                   <li key={`${img.handle}-${i}`} className="p-3">
                     {img.ok ? <span className="text-[#007D48] font-semibold">Downloaded</span> : <span className="text-[#D30005] font-semibold">Failed</span>}
-                    {" — "}{img.handle} · <span className="text-[#757575] break-all">{img.url}</span>
+                    {" — "}{img.handle} · <span className="text-[var(--color-text-muted)] break-all">{img.url}</span>
                     {img.error && <span className="block text-[#D30005]">{img.error}</span>}
                   </li>
                 ))}
@@ -434,7 +434,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
               <h2 className="font-bold text-base">Roll back this batch</h2>
               {rollbackOpen ? (
                 <>
-                  <p className="text-[#757575]">
+                  <p className="text-[var(--color-text-muted)]">
                     Created products are deleted and updated products are restored to how they were before the import.
                     Rollback is blocked if an order has been placed for any variant in this batch — in that case the
                     rollback fails with that reason and nothing is changed.
@@ -452,7 +452,7 @@ export default function ImportJobDetail({ initialJob }: { initialJob: ImportJobV
                   )}
                 </>
               ) : (
-                <p className="text-[#757575]">
+                <p className="text-[var(--color-text-muted)]">
                   Batches can only be rolled back within 24 hours of completion — that window has passed for this batch.
                 </p>
               )}
@@ -473,7 +473,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="bg-white border border-[#E5E5E5] rounded-lg p-3">
       <p className="text-2xl font-extrabold">{value}</p>
-      <p className="text-[#757575]">{label}</p>
+      <p className="text-[var(--color-text-muted)]">{label}</p>
     </div>
   );
 }
@@ -483,7 +483,7 @@ function ErrorTable({ errors, jobId }: { errors: ImportJobView["errors"]; jobId?
     return (
       <div className="bg-white border border-[#E5E5E5] rounded-lg p-5 text-sm">
         <p className="font-semibold">No row errors</p>
-        <p className="text-[#757575] mt-1">Every row passed validation.</p>
+        <p className="text-[var(--color-text-muted)] mt-1">Every row passed validation.</p>
       </div>
     );
   }
@@ -498,7 +498,7 @@ function ErrorTable({ errors, jobId }: { errors: ImportJobView["errors"]; jobId?
       <div className="bg-white border border-[#E5E5E5] rounded-lg mt-2 overflow-x-auto max-h-96 overflow-y-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[#E5E5E5] text-left text-[#757575] sticky top-0 bg-white">
+            <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)] sticky top-0 bg-white">
               <th className="p-3">Row</th><th className="p-3">Column</th><th className="p-3">Value</th><th className="p-3">Rule broken</th><th className="p-3">How to fix</th>
             </tr>
           </thead>
@@ -521,7 +521,7 @@ function ErrorTable({ errors, jobId }: { errors: ImportJobView["errors"]; jobId?
 
 function ReportList({ title, entries, tone }: { title: string; entries: ReportEntry[]; tone: "ok" | "muted" | "bad" }) {
   if (entries.length === 0) return null;
-  const color = tone === "ok" ? "text-[#007D48]" : tone === "bad" ? "text-[#D30005]" : "text-[#757575]";
+  const color = tone === "ok" ? "text-[#007D48]" : tone === "bad" ? "text-[#D30005]" : "text-[var(--color-text-muted)]";
   return (
     <div className="mt-6">
       <h3 className={`font-bold ${color}`}>{title} ({entries.length})</h3>
@@ -533,9 +533,9 @@ function ReportList({ title, entries, tone }: { title: string; entries: ReportEn
             ) : (
               <span className="font-semibold">{e.title}</span>
             )}
-            <span className="text-[#757575]"> · {e.handle}</span>
+            <span className="text-[var(--color-text-muted)]"> · {e.handle}</span>
             {e.generatedSkus && e.generatedSkus.length > 0 && (
-              <span className="block text-[#757575]">Item codes: <code className="font-semibold text-[#111]">{e.generatedSkus.join(", ")}</code></span>
+              <span className="block text-[var(--color-text-muted)]">Item codes: <code className="font-semibold text-[#111]">{e.generatedSkus.join(", ")}</code></span>
             )}
             {e.reason && <span className="block text-[#D30005]">{e.reason}</span>}
           </li>

@@ -39,7 +39,7 @@ export default async function AdminSourceJobsPage({
     <div>
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <Link href="/admin/imports" className="text-sm underline text-[#757575]">← All imports</Link>
+          <Link href="/admin/imports" className="text-sm underline text-[var(--color-text-muted)]">← All imports</Link>
           <h1 className="text-2xl font-extrabold">Import sources</h1>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -51,7 +51,7 @@ export default async function AdminSourceJobsPage({
 
       <form method="get" className="flex gap-3 mt-6 flex-wrap items-end text-sm">
         <label className="flex flex-col gap-1">
-          <span className="text-[#757575]">Status</span>
+          <span className="text-[var(--color-text-muted)]">Status</span>
           <select name="status" defaultValue={params.status ?? ""} className="border border-[#E5E5E5] rounded px-3 py-2 bg-white">
             <option value="">All statuses</option>
             {statuses.map((s) => (
@@ -60,7 +60,7 @@ export default async function AdminSourceJobsPage({
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[#757575]">Adapter</span>
+          <span className="text-[var(--color-text-muted)]">Adapter</span>
           <select name="adapter" defaultValue={params.adapter ?? ""} className="border border-[#E5E5E5] rounded px-3 py-2 bg-white">
             <option value="">All adapters</option>
             {adapters.map((a) => (
@@ -81,14 +81,14 @@ export default async function AdminSourceJobsPage({
       {jobs.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No source imports yet</p>
-          <p className="text-[#757575] mt-1">Import a product from another website, or paste product data you already have.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Import a product from another website, or paste product data you already have.</p>
           <Link href="/admin/imports/sources/new" className="btn mt-4 inline-block">Start your first source import</Link>
         </div>
       ) : (
         <div className="bg-white border border-[#E5E5E5] rounded-lg mt-6 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-3">Job</th>
                 <th className="p-3">Adapter</th>
                 <th className="p-3">Duplicate rule</th>
@@ -105,7 +105,7 @@ export default async function AdminSourceJobsPage({
                     <Link href={`/admin/imports/sources/${job.id}`} className="font-semibold hover:underline">
                       {job.totalRows} ref{job.totalRows === 1 ? "" : "s"} · {job.id.slice(0, 8)}
                     </Link>
-                    <span className="block text-[#757575] text-xs">{job.id}</span>
+                    <span className="block text-[var(--color-text-muted)] text-xs">{job.id}</span>
                   </td>
                   <td className="p-3">{adapterLabel(job.adapterId)}</td>
                   <td className="p-3">{job.onDuplicate === "prices" ? "Prices + stock" : job.onDuplicate === "everything" ? "Everything" : "Skip"}</td>
@@ -122,7 +122,7 @@ export default async function AdminSourceJobsPage({
         </div>
       )}
 
-      <p className="text-sm text-[#757575] mt-6">
+      <p className="text-sm text-[var(--color-text-muted)] mt-6">
         Spec §8: only import from sources that allow it, using their official APIs with the store&apos;s own
         credentials. The server never scrapes Amazon, 1688 or Shein, never bypasses login walls, CAPTCHAs
         or rate limits, and never auto-publishes imported content.

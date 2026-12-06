@@ -42,6 +42,13 @@ describe("variant validation", () => {
     expect(variantInputSchema.safeParse({ ...valid, compareAtPaisa: 100000 }).success).toBe(false);
     expect(variantInputSchema.safeParse({ ...valid, compareAtPaisa: 150000 }).success).toBe(true);
   });
+  it("per-variant dimensions are optional, 0.1–300 cm (Phase 8)", () => {
+    expect(variantInputSchema.safeParse({ ...valid, lengthCm: 30, widthCm: 22.5, heightCm: 2 }).success).toBe(true);
+    expect(variantInputSchema.safeParse({ ...valid, lengthCm: null }).success).toBe(true);
+    expect(variantInputSchema.safeParse({ ...valid, lengthCm: 0 }).success).toBe(false);
+    expect(variantInputSchema.safeParse({ ...valid, widthCm: 301 }).success).toBe(false);
+    expect(variantInputSchema.safeParse({ ...valid, heightCm: -5 }).success).toBe(false);
+  });
 });
 
 describe("publishable check", () => {

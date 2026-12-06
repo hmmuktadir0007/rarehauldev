@@ -119,7 +119,7 @@ export default function VersionsView({ themeId }: { themeId: string }) {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-extrabold">Versions — {theme.name}</h1>
-          <p className="text-[#757575] mt-1">{theme.status} theme · {versions.length} version{versions.length === 1 ? "" : "s"}</p>
+          <p className="text-[var(--color-text-muted)] mt-1">{theme.status} theme · {versions.length} version{versions.length === 1 ? "" : "s"}</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Link href="/admin/online-store" className="btn btn--secondary !py-2">← Themes</Link>
@@ -134,7 +134,7 @@ export default function VersionsView({ themeId }: { themeId: string }) {
       {versions.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No versions yet</p>
-          <p className="text-[#757575] mt-1">Versions are created whenever the theme is saved.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Versions are created whenever the theme is saved.</p>
         </div>
       ) : (
         <>
@@ -176,7 +176,7 @@ export default function VersionsView({ themeId }: { themeId: string }) {
                 {diffs.length === 0 ? (
                   <p className="text-sm text-[#007D48] font-semibold" role="status">No differences — the two versions are identical.</p>
                 ) : (
-                  <p className="text-sm text-[#757575]">{diffs.length} file{diffs.length === 1 ? "" : "s"} differ between v{fromVersion} and v{toVersion}.</p>
+                  <p className="text-sm text-[var(--color-text-muted)]">{diffs.length} file{diffs.length === 1 ? "" : "s"} differ between v{fromVersion} and v{toVersion}.</p>
                 )}
                 {diffs.map((d) => {
                   const lines = [
@@ -195,7 +195,7 @@ export default function VersionsView({ themeId }: { themeId: string }) {
                           {d.status}
                         </span>
                         {d.path}
-                        <span className="text-[#757575]">+{d.added.length} −{d.removed.length}</span>
+                        <span className="text-[var(--color-text-muted)]">+{d.added.length} −{d.removed.length}</span>
                       </summary>
                       <div className="font-mono text-xs overflow-x-auto">
                         {shown.map((l, i) => (
@@ -207,7 +207,7 @@ export default function VersionsView({ themeId }: { themeId: string }) {
                           </div>
                         ))}
                         {lines.length > MAX_DIFF_LINES && (
-                          <p className="px-3 py-1 text-[#757575]">Showing the first {MAX_DIFF_LINES} of {lines.length} changed lines.</p>
+                          <p className="px-3 py-1 text-[var(--color-text-muted)]">Showing the first {MAX_DIFF_LINES} of {lines.length} changed lines.</p>
                         )}
                       </div>
                     </details>
@@ -221,7 +221,7 @@ export default function VersionsView({ themeId }: { themeId: string }) {
           <div className="bg-white border border-[#E5E5E5] rounded-lg mt-6 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+                <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                   <th className="p-3">Version</th>
                   <th className="p-3">Summary</th>
                   <th className="p-3">By</th>
@@ -268,7 +268,7 @@ export default function VersionsView({ themeId }: { themeId: string }) {
 
       {confirmRollback && (
         <Modal title={`Roll back to version ${confirmRollback.version}?`} onClose={() => setConfirmRollback(null)}>
-          <p className="text-sm text-[#757575] mt-2">
+          <p className="text-sm text-[var(--color-text-muted)] mt-2">
             The files from version {confirmRollback.version} (“{confirmRollback.summary || "no summary"}”) are restored as a <strong>new version</strong> — history is preserved and
             nothing is deleted. {theme.status === "LIVE" ? "This theme is live, so the storefront changes immediately." : ""}
           </p>

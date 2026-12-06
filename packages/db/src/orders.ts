@@ -45,8 +45,17 @@ import {
   checkLowStock,
 } from "./inventory";
 import { triggerNotification, type NotificationOrderContext } from "./notifications";
+import { moveStoreCreditTx } from "./store-credit";
 import { ensureInvoice } from "./invoice";
 import { applyScheduledPublishes, type Actor } from "./catalogue";
+import {
+  evaluateDiscountsForOrder,
+  recordDiscountUsage,
+  DiscountValidationError,
+  DiscountLimitError,
+  type EvaluateDiscountsResult,
+} from "./discounts";
+import { INVALID_CODE_MESSAGE } from "@ecommerce/core/discounts";
 
 export class OrderValidationError extends Error {
   readonly errors: string[];
@@ -83,6 +92,8 @@ export interface CheckoutInput {
   paymentMethod: string;
   orderNote?: string;
   customerId?: string;
+  /** Discount code the customer entered (validated server-side). */
+  discountCode?: string;
   idempotencyKey: string;
 }
 
@@ -318,12 +329,51 @@ export async function createOrder(input: CheckoutInput, actor?: Actor): Promise<
 
   const codFeePaisa = data.paymentMethod === "cod" ? (gateway.codFeePaisa ?? 0) : 0;
   const taxSettings = await getTaxSettings();
+
+  // Discounts (spec §11, Phase 8): the code is re-validated server-side
+  // here — never trust the client's total. Automatic discounts apply
+  // without a code. An invalid code fails the order with the spec's
+  // exact message (§15), no hints.
+  let discountEval: EvaluateDiscountsResult | null = null;
+  try {
+    discountEval = await evaluateDiscountsForOrder({
+      lines: resolvedLines.map((l) => ({
+        variantId: l.variant.id,
+        productId: l.variant.productId,
+        unitPricePaisa: l.variant.pricePaisa,
+        quantity: l.quantity,
+      })),
+      shippingPaisa: quote.ratePaisa,
+      customerId: data.customerId ?? null,
+      customerEmail: data.customer.email,
+      code: data.discountCode ?? null,
+    });
+  } catch (e) {
+    if (e instanceof DiscountValidationError) {
+      throw new OrderValidationError([INVALID_CODE_MESSAGE]);
+    }
+    throw e;
+  }
+  const discountPaisa = discountEval.result.discountPaisa;
+  const freeShipping = discountEval.result.freeShipping;
+  const lineDiscounts = new Map(
+    discountEval.result.lineAmounts.map((la) => [la.variantId, la.amountPaisa])
+  );
+  // The order's discount link: the code discount when one was used,
+  // else the largest automatic discount (usage rows record every
+  // discount applied — see DECISIONS.md).
+  const primaryDiscount =
+    discountEval.result.codeDiscount ??
+    [...discountEval.result.applied].sort((a, b) => b.amountPaisa - a.amountPaisa)[0] ??
+    null;
+
   const totals = calcTotals({
     lines: resolvedLines.map((l) => ({ unitPricePaisa: l.variant.pricePaisa, quantity: l.quantity })),
-    shippingPaisa: quote.ratePaisa,
+    shippingPaisa: freeShipping ? 0 : quote.ratePaisa,
     taxRateBps: taxSettings.vatRateBps,
     priceIncludesTax: taxSettings.priceIncludesTax,
     codFeePaisa,
+    discountPaisa,
   });
   if (totals.totalPaisa < checkoutSettings.minOrderPaisa) {
     throw new OrderValidationError([`Minimum order value is ${totals.totalPaisa} paisa`]);
@@ -386,6 +436,8 @@ export async function createOrder(input: CheckoutInput, actor?: Actor): Promise<
         channel: "web",
         subtotalPaisa: totals.subtotalPaisa,
         discountPaisa: totals.discountPaisa,
+        discountId: primaryDiscount?.discountId ?? null,
+        discountCode: discountEval.result.codeDiscount?.code ?? null,
         shippingPaisa: totals.shippingPaisa,
         taxPaisa: totals.taxPaisa,
         codFeePaisa: totals.codFeePaisa,
@@ -406,7 +458,7 @@ export async function createOrder(input: CheckoutInput, actor?: Actor): Promise<
             colour: l.colour,
             quantity: l.quantity,
             unitPricePaisa: l.variant.pricePaisa,
-            discountPaisa: 0,
+            discountPaisa: lineDiscounts.get(l.variant.id) ?? 0,
             taxPaisa: 0,
             // Phase 4 handoff: the chart version at order time, so past
             // orders keep the version they were placed with.
@@ -415,6 +467,18 @@ export async function createOrder(input: CheckoutInput, actor?: Actor): Promise<
         },
       },
     });
+    // Record every applied discount's usage inside this transaction, under
+    // a row lock on each discount — the authoritative limit check (§11).
+    // A limit hit by a concurrent checkout fails the whole order here.
+    for (const applied of discountEval.result.applied) {
+      await recordDiscountUsage(tx, {
+        discountId: applied.discountId,
+        orderId: order.id,
+        customerId,
+        customerEmail: data.customer.email,
+        amountPaisa: applied.amountPaisa,
+      });
+    }
     await tx.paymentTransaction.create({
       data: {
         orderId: order.id,
@@ -429,8 +493,14 @@ export async function createOrder(input: CheckoutInput, actor?: Actor): Promise<
       orderNumber,
       totalPaisa: totals.totalPaisa,
       paymentMethod: data.paymentMethod,
+      ...(discountEval.result.codeDiscount ? { discountCode: discountEval.result.codeDiscount.code } : {}),
     });
     return order;
+  }).catch((e) => {
+    // A usage limit hit inside the transaction (concurrent checkout used
+    // the last slot) fails the order with the spec's exact message.
+    if (e instanceof DiscountLimitError) throw new OrderValidationError([INVALID_CODE_MESSAGE]);
+    throw e;
   });
 
   const view = await loadOrderView(created.id);
@@ -516,7 +586,7 @@ function csvCell(value: unknown): string {
 /** CSV export of the filtered order list (spec §10). */
 export async function exportOrdersCsv(filters: ListOrdersFilters = {}): Promise<string> {
   const { items } = await listOrders({ ...filters, page: 1, pageSize: 10000 });
-  const header = ["order_number", "date_dhaka", "customer_email", "status", "payment_status", "payment_method", "channel", "subtotal_paisa", "shipping_paisa", "tax_paisa", "cod_fee_paisa", "total_paisa"];
+  const header = ["order_number", "date_dhaka", "customer_email", "status", "payment_status", "payment_method", "channel", "subtotal_paisa", "discount_paisa", "discount_code", "shipping_paisa", "tax_paisa", "cod_fee_paisa", "total_paisa"];
   const rows = items.map((o) =>
     [
       o.orderNumber,
@@ -527,6 +597,8 @@ export async function exportOrdersCsv(filters: ListOrdersFilters = {}): Promise<
       o.paymentMethod ?? "",
       o.channel,
       o.subtotalPaisa,
+      o.discountPaisa,
+      o.discountCode ?? "",
       o.shippingPaisa,
       o.taxPaisa,
       o.codFeePaisa,
@@ -1072,6 +1144,18 @@ export async function receiveReturn(
         storeCreditPaisa,
       },
     });
+    // Phase 8: store credit is a real ledger now (store-credit.ts).
+    // The credit lands in the same transaction as the return, so the
+    // return and the ledger can never disagree. Guest orders have no
+    // customer record, so credit for them is not issuable.
+    if (storeCreditPaisa > 0 && ret.order.customerId) {
+      await moveStoreCreditTx(tx, ret.order.customerId, "issue", storeCreditPaisa, {
+        orderId: ret.orderId,
+        returnId,
+        note: `Store credit from return on order ${ret.order.orderNumber}`,
+        actor,
+      });
+    }
     if (refundPaisa > 0) {
       await tx.paymentTransaction.create({
         data: {
@@ -1095,7 +1179,7 @@ export async function receiveReturn(
       });
     }
     await tx.order.update({ where: { id: ret.orderId }, data: { status: "returned" } });
-    await writeHistory(tx, ret.orderId, ret.order.status, "returned", actor, `Return received${opts.restock ? "; stock restocked" : ""}${storeCreditPaisa > 0 ? `; store credit ৳${(storeCreditPaisa / 100).toFixed(0)} recorded (no credit ledger in Phase 6)` : ""}`);
+    await writeHistory(tx, ret.orderId, ret.order.status, "returned", actor, `Return received${opts.restock ? "; stock restocked" : ""}${storeCreditPaisa > 0 ? `; store credit ৳${(storeCreditPaisa / 100).toFixed(0)} issued to the customer's credit ledger` : ""}`);
     await writeAudit(tx, actor, "order.return", "ReturnRequest", returnId, { status: "requested" }, { status: refundPaisa > 0 ? "refunded" : "received", restocked: opts.restock });
     return updatedReturn;
   });

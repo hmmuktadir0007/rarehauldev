@@ -19,7 +19,7 @@
  *   and the leaf category name in batch import (no type column there);
  *   with neither, the fallback type is "General" (code GNR).
  */
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import {
   DEFAULT_STORE_SHORT,
   DEFAULT_TYPE_CODES,
@@ -228,4 +228,93 @@ export async function generateSkus(
     out.push(g);
   }
   return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Generate missing SKUs — Phase 8 bulk action (Phase 5 bonus)         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A variant is "missing" its SKU when the stored SKU is blank. The
+ * single-product form and batch import both require a SKU, so blank
+ * SKUs can only come from legacy rows or direct imports — but when
+ * they exist, this fills them with the Phase 5 generator (per variant,
+ * atomic per-type counters, collision-safe). The type is the product's
+ * productType, else its category name, else "General" — the same rule
+ * as the form's Generate button.
+ */
+export interface MissingSkuItem {
+  variantId: string;
+  productId: string;
+  productTitle: string;
+  typeName: string;
+}
+
+export async function listMissingSkus(productIds?: string[]): Promise<MissingSkuItem[]> {
+  const rows = await prisma.variant.findMany({
+    where: {
+      sku: "",
+      product: { isDeleted: false, ...(productIds ? { id: { in: productIds } } : {}) },
+    },
+    include: { product: { select: { id: true, title: true, productType: true, category: { select: { name: true } } } } },
+    orderBy: [{ productId: "asc" }, { position: "asc" }],
+  });
+  return rows.map((r) => ({
+    variantId: r.id,
+    productId: r.productId,
+    productTitle: r.product.title,
+    typeName: r.product.productType ?? r.product.category?.name ?? FALLBACK_TYPE_NAME,
+  }));
+}
+
+export async function countMissingSkus(productIds?: string[]): Promise<number> {
+  return (await listMissingSkus(productIds)).length;
+}
+
+export interface GeneratedMissingSku {
+  variantId: string;
+  productId: string;
+  productTitle: string;
+  sku: string;
+}
+
+/**
+ * Generate SKUs for every blank-SKU variant (optionally limited to a
+ * set of products). Returns the generated codes; each product touched
+ * gets one audit entry naming the SKUs generated.
+ */
+export async function generateMissingSkus(
+  actor: Actor,
+  productIds?: string[],
+): Promise<{ generated: number; items: GeneratedMissingSku[] }> {
+  const missing = await listMissingSkus(productIds);
+  if (missing.length === 0) return { generated: 0, items: [] };
+  const taken = new Set<string>();
+  const items: GeneratedMissingSku[] = [];
+  for (const m of missing) {
+    const g = await generateSku(m.typeName, { taken });
+    taken.add(g.sku);
+    await prisma.variant.update({ where: { id: m.variantId }, data: { sku: g.sku } });
+    items.push({ variantId: m.variantId, productId: m.productId, productTitle: m.productTitle, sku: g.sku });
+  }
+  // One audit entry per product touched.
+  const byProduct = new Map<string, GeneratedMissingSku[]>();
+  for (const item of items) {
+    const list = byProduct.get(item.productId) ?? [];
+    list.push(item);
+    byProduct.set(item.productId, list);
+  }
+  for (const [productId, list] of byProduct) {
+    await prisma.auditLog.create({
+      data: {
+        userId: actor.id,
+        action: "product.generate_skus",
+        entity: "Product",
+        entityId: productId,
+        before: null as unknown as Prisma.InputJsonValue,
+        after: { generatedSkus: list.map((i) => i.sku) } as unknown as Prisma.InputJsonValue,
+      },
+    });
+  }
+  return { generated: items.length, items };
 }

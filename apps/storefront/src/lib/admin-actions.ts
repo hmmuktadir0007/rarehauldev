@@ -8,6 +8,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { hasPermission, type Permission, type Role } from "@ecommerce/core/rbac";
+import { getEffectivePermissions } from "@ecommerce/db/staff";
 import { type StockAdjustReason } from "@ecommerce/core/inventory";
 import {
   adjustInventory,
@@ -52,7 +53,12 @@ export async function actor(permission: Permission): Promise<{ actor: Actor; rol
   if (!session?.user || !role || !userId) {
     return { error: { ok: false, errors: ["You must be signed in to do that."] } };
   }
-  if (!hasPermission(role, permission)) {
+  // Built-in role first; a custom role assigned in Settings → Staff can
+  // add permissions on top (Phase 8, spec §4.2).
+  const allowed =
+    hasPermission(role, permission) ||
+    (await getEffectivePermissions(userId).catch(() => [] as never[])).includes(permission as never);
+  if (!allowed) {
     return { error: { ok: false, errors: ["You do not have permission to do that."] } };
   }
   return { actor: { id: userId, email: email ?? "", role }, role };

@@ -272,16 +272,16 @@ describe("search", () => {
 });
 
 describe("validateCouponFormat", () => {
-  it("accepts 4–20 letters/digits, trimming and uppercasing first", () => {
+  it("accepts 4–30 letters/digits, trimming and uppercasing first", () => {
     expect(validateCouponFormat("SAVE10")).toEqual({ ok: true });
     expect(validateCouponFormat("  ab12  ")).toEqual({ ok: true });
     expect(validateCouponFormat("A".repeat(20))).toEqual({ ok: true });
     expect(validateCouponFormat("abcd")).toEqual({ ok: true });
   });
   it("rejects too short, too long, and non-alphanumeric codes", () => {
-    const err = { ok: false, error: "Coupon codes are 4–20 letters or numbers." };
+    const err = { ok: false, error: "Coupon codes are 4–30 letters or numbers." };
     expect(validateCouponFormat("ABC")).toEqual(err);
-    expect(validateCouponFormat("A".repeat(21))).toEqual(err);
+    expect(validateCouponFormat("A".repeat(31))).toEqual(err);
     expect(validateCouponFormat("SAVE-10")).toEqual(err);
     expect(validateCouponFormat("SAVE 10")).toEqual(err);
     expect(validateCouponFormat("")).toEqual(err);

@@ -8,7 +8,7 @@ export default function AdminOnlineStorePage() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-extrabold">Online Store</h1>
-          <p className="text-[#757575] mt-1">Themes, theme editor, code editor, versions and notification templates.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Themes, theme editor, code editor, versions and notification templates.</p>
         </div>
         <Link href="/admin/online-store/notifications" className="btn btn--secondary !py-2.5">
           Notification templates

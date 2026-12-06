@@ -50,13 +50,13 @@ export default async function AdminOrderDetailPage({
       <Link href="/admin/orders" className="text-sm underline">← All orders</Link>
       <div className="flex flex-wrap items-center justify-between gap-3 mt-2">
         <h1 className="text-2xl font-extrabold">{order.orderNumber}</h1>
-        <span className="text-sm text-[#757575]">Placed {order.createdAtDhaka} · Channel: {order.channel}</span>
+        <span className="text-sm text-[var(--color-text-muted)]">Placed {order.createdAtDhaka} · Channel: {order.channel}</span>
       </div>
       <dl className="mt-4 grid sm:grid-cols-4 gap-3 text-sm">
-        <div className="bg-white border border-[#E5E5E5] rounded-lg p-4"><dt className="text-[#757575]">Status</dt><dd className="font-bold mt-1">{order.status}</dd></div>
-        <div className="bg-white border border-[#E5E5E5] rounded-lg p-4"><dt className="text-[#757575]">Payment</dt><dd className="font-bold mt-1">{order.paymentStatus}</dd><dd className="text-[#757575]">{order.paymentMethod ?? "—"}</dd></div>
-        <div className="bg-white border border-[#E5E5E5] rounded-lg p-4"><dt className="text-[#757575]">Fulfilment</dt><dd className="font-bold mt-1">{order.fulfilmentStatus}</dd></div>
-        <div className="bg-white border border-[#E5E5E5] rounded-lg p-4"><dt className="text-[#757575]">Total</dt><dd className="font-bold mt-1">{formatBDT(order.totalPaisa)}</dd></div>
+        <div className="bg-white border border-[#E5E5E5] rounded-lg p-4"><dt className="text-[var(--color-text-muted)]">Status</dt><dd className="font-bold mt-1">{order.status}</dd></div>
+        <div className="bg-white border border-[#E5E5E5] rounded-lg p-4"><dt className="text-[var(--color-text-muted)]">Payment</dt><dd className="font-bold mt-1">{order.paymentStatus}</dd><dd className="text-[var(--color-text-muted)]">{order.paymentMethod ?? "—"}</dd></div>
+        <div className="bg-white border border-[#E5E5E5] rounded-lg p-4"><dt className="text-[var(--color-text-muted)]">Fulfilment</dt><dd className="font-bold mt-1">{order.fulfilmentStatus}</dd></div>
+        <div className="bg-white border border-[#E5E5E5] rounded-lg p-4"><dt className="text-[var(--color-text-muted)]">Total</dt><dd className="font-bold mt-1">{formatBDT(order.totalPaisa)}</dd></div>
       </dl>
 
       <div className="grid lg:grid-cols-2 gap-6 mt-6">
@@ -66,7 +66,7 @@ export default async function AdminOrderDetailPage({
             {order.lines.map((line) => (
               <li key={line.id} className="border-b border-[#E5E5E5] pb-3 last:border-0">
                 <p className="font-semibold">{line.productTitle}</p>
-                <p className="text-[#757575]">
+                <p className="text-[var(--color-text-muted)]">
                   SKU {line.sku}
                   {[line.size, line.colour].filter(Boolean).join(" · ")}
                   {line.sizeChartVersion != null && ` · Size chart v${line.sizeChartVersion}`}
@@ -77,7 +77,7 @@ export default async function AdminOrderDetailPage({
           </ul>
           <dl className="mt-4 space-y-1 border-t border-[#E5E5E5] pt-3">
             <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatBDT(order.subtotalPaisa)}</dd></div>
-            {order.discountPaisa > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>−{formatBDT(order.discountPaisa)}</dd></div>}
+            {order.discountPaisa > 0 && <div className="flex justify-between"><dt>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</dt><dd>−{formatBDT(order.discountPaisa)}</dd></div>}
             <div className="flex justify-between"><dt>Shipping</dt><dd>{formatBDT(order.shippingPaisa)}</dd></div>
             <div className="flex justify-between"><dt>Tax</dt><dd>{formatBDT(order.taxPaisa)}</dd></div>
             {order.codFeePaisa > 0 && <div className="flex justify-between"><dt>COD fee</dt><dd>{formatBDT(order.codFeePaisa)}</dd></div>}
@@ -115,7 +115,7 @@ export default async function AdminOrderDetailPage({
           <section className="bg-white border border-[#E5E5E5] rounded-lg p-5 text-sm">
             <h2 className="font-bold">Payment transactions</h2>
             {order.transactions.length === 0 ? (
-              <p className="mt-2 text-[#757575]">No transactions yet.</p>
+              <p className="mt-2 text-[var(--color-text-muted)]">No transactions yet.</p>
             ) : (
               <ul className="mt-2 space-y-1">
                 {order.transactions.map((tx) => (
@@ -131,7 +131,7 @@ export default async function AdminOrderDetailPage({
           <section className="bg-white border border-[#E5E5E5] rounded-lg p-5 text-sm">
             <h2 className="font-bold">Shipments</h2>
             {order.shipments.length === 0 ? (
-              <p className="mt-2 text-[#757575]">Nothing shipped yet.</p>
+              <p className="mt-2 text-[var(--color-text-muted)]">Nothing shipped yet.</p>
             ) : (
               <ul className="mt-2 space-y-1">
                 {order.shipments.map((s) => (

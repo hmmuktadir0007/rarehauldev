@@ -8,6 +8,7 @@
  * or an unknown order — the route never throws, so a gateway retry
  * cannot create a second confirmation.
  */
+import { logError } from "@/lib/log";
 import { NextResponse } from "next/server";
 import { getAdapterForMethod } from "@ecommerce/payments";
 import { getGatewayConfigs } from "@/lib/checkout-server";
@@ -56,7 +57,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ gateway: strin
     // Signature failure / malformed payload: tell the gateway, do not
     // touch the order. (A duplicate is handled inside the adapter and
     // returns the stored result instead of throwing.)
-    console.error(`Webhook ${gateway} rejected:`, e instanceof Error ? e.message : e);
+    logError(`Webhook ${gateway} rejected:`, e);
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Webhook verification failed" },
       { status: 400 }
@@ -74,7 +75,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ gateway: strin
     // Payment succeeded at the gateway but the order update failed
     // (§15): the transaction row is recorded as received and staff
     // complete or refund it manually — never create a second order.
-    console.error(`Webhook ${gateway} outcome could not be applied to order ${result.orderId}:`, e);
+    logError(`Webhook ${gateway} outcome could not be applied to order ${result.orderId}:`, e);
     return NextResponse.json(
       {
         ok: false,

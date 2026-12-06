@@ -65,7 +65,7 @@ export default function PaymentSimulatePage() {
     <div className="max-w-[640px] mx-auto px-4 md:px-6 py-16 text-center">
       <h1 className="text-3xl font-extrabold uppercase">Sandbox payment</h1>
       <p className="mt-4 text-lg font-semibold">Sandbox simulation — no real payment was processed</p>
-      <p className="mt-2 text-[#757575]">
+      <p className="mt-2 text-[var(--color-text-muted)]">
         The payment gateway has no credentials configured, so this checkout runs as a labelled simulation.
         No card, bKash or Nagad account is charged.
       </p>
@@ -91,7 +91,7 @@ export default function PaymentSimulatePage() {
           </div>
         </div>
       )}
-      <p className="mt-6 text-sm text-[#757575]">
+      <p className="mt-6 text-sm text-[var(--color-text-muted)]">
         A successful simulation confirms the order and converts the stock reservation into a sale; a failed one releases the reservation so the items return to stock.
       </p>
     </div>

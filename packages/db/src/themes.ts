@@ -12,15 +12,23 @@
  * render (live + preview). After a failed render, checkAutoRollback()
  * counts the live theme's renders in the last 5 minutes; if at least
  * 10 renders happened and the error rate is above the threshold
- * (default 2%, env RAREHAUL_AUTO_ROLLBACK_THRESHOLD_PCT, disable with
- * RAREHAUL_AUTO_ROLLBACK_ENABLED=0), the theme's files revert to the
- * version before the published snapshot and an audit entry is written.
+ * (default 2%), the theme's files revert to the version before the
+ * published snapshot and an audit entry is written.
  * Measurement is therefore: error rate = failed theme renders / all
  * theme renders for the live theme in the 5 minutes after publishing
  * (the window is rolling; the check runs on every failed render).
+ *
+ * Where the threshold comes from (precedence):
+ * 1. Env override `RAREHAUL_AUTO_ROLLBACK_THRESHOLD_PCT` (and
+ *    `RAREHAUL_AUTO_ROLLBACK_ENABLED=0` to disable) — for ops/CI.
+ * 2. The `security` settings key (`autoRollbackEnabled`,
+ *    `autoRollbackThresholdPct`), editable in Settings → Security.
+ * An unset env falls through to the DB setting; the DB default is
+ * enabled at 2%.
  */
 import { randomBytes } from "node:crypto";
 import { prisma } from "../prisma/client";
+import { getSecuritySettings } from "./settings";
 import {
   createThemeEngine,
   lintTheme,
@@ -49,13 +57,23 @@ const PREVIEW_TOKEN_TTL_DAYS = 7;
 const AUTO_ROLLBACK_WINDOW_MINUTES = 5;
 const AUTO_ROLLBACK_MIN_RENDERS = 10;
 
-function autoRollbackEnabled(): boolean {
-  return process.env.RAREHAUL_AUTO_ROLLBACK_ENABLED !== "0";
+async function autoRollbackEnabled(): Promise<boolean> {
+  const env = process.env.RAREHAUL_AUTO_ROLLBACK_ENABLED;
+  if (env === "0") return false;
+  if (env === "1") return true;
+  const settings = await getSecuritySettings().catch(() => null);
+  return settings?.autoRollbackEnabled ?? true;
 }
 
-function autoRollbackThreshold(): number {
-  const raw = Number(process.env.RAREHAUL_AUTO_ROLLBACK_THRESHOLD_PCT ?? "2");
-  return Number.isFinite(raw) && raw > 0 && raw < 100 ? raw / 100 : 0.02;
+async function autoRollbackThreshold(): Promise<number> {
+  const envRaw = process.env.RAREHAUL_AUTO_ROLLBACK_THRESHOLD_PCT;
+  if (envRaw !== undefined) {
+    const parsed = Number(envRaw);
+    return Number.isFinite(parsed) && parsed > 0 && parsed < 100 ? parsed / 100 : 0.02;
+  }
+  const settings = await getSecuritySettings().catch(() => null);
+  const pct = settings?.autoRollbackThresholdPct ?? 2;
+  return pct > 0 && pct < 100 ? pct / 100 : 0.02;
 }
 
 function filesOf(theme: { files: unknown }): ThemeFiles {
@@ -457,14 +475,14 @@ export async function logRender(themeId: string | null, template: string, succes
  * happened; the caller surfaces it (audit log + admin alert surface).
  */
 export async function checkAutoRollback(liveThemeId: string, actor: ThemeActor) {
-  if (!autoRollbackEnabled()) return { enabled: false, rolledBack: false };
+  if (!(await autoRollbackEnabled())) return { enabled: false, rolledBack: false };
   const since = new Date(Date.now() - AUTO_ROLLBACK_WINDOW_MINUTES * 60 * 1000);
   const [total, failed] = await Promise.all([
     prisma.themeRenderLog.count({ where: { themeId: liveThemeId, createdAt: { gte: since } } }),
     prisma.themeRenderLog.count({ where: { themeId: liveThemeId, success: false, createdAt: { gte: since } } }),
   ]);
   const rate = total > 0 ? failed / total : 0;
-  const threshold = autoRollbackThreshold();
+  const threshold = await autoRollbackThreshold();
   if (total < AUTO_ROLLBACK_MIN_RENDERS || rate <= threshold) {
     return { enabled: true, rolledBack: false, total, failed, rate, threshold };
   }

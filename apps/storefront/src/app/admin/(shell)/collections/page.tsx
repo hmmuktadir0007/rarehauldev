@@ -23,7 +23,7 @@ export default async function AdminCollectionsPage() {
         <h1 className="text-2xl font-extrabold">Collections</h1>
         <Link href="/collections/new" className="btn btn--secondary !py-2">View storefront</Link>
       </div>
-      <p className="text-[#757575] mt-1">Manual collections are hand-picked. Automated collections match products by rules — e.g. tag equals “sale” AND price less than ৳2,000.</p>
+      <p className="text-[var(--color-text-muted)] mt-1">Manual collections are hand-picked. Automated collections match products by rules — e.g. tag equals “sale” AND price less than ৳2,000.</p>
       <CollectionManager
         collections={collections.map((c) => ({
           id: c.id,

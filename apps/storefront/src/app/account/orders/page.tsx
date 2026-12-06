@@ -15,7 +15,7 @@ export default async function OrdersPage() {
     return (
       <div>
         <h1 className="text-3xl font-extrabold uppercase">Your orders</h1>
-        <p className="mt-2 text-[#757575]">
+        <p className="mt-2 text-[var(--color-text-muted)]">
           Sign in to see your order history, or look up a guest order with its order number and the email you ordered with.
         </p>
         <div className="mt-6 flex gap-3">
@@ -53,7 +53,7 @@ export default async function OrdersPage() {
                   </span>
                   <span className="font-bold">{formatBDT(order.totalPaisa)}</span>
                 </span>
-                <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#757575]">
+                <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--color-text-muted)]">
                   <span>{t(account.locale, "account.order_date", { date: formatDhakaDate(order.createdAt, account.locale) })}</span>
                   <span>
                     {t(account.locale, "account.order_status")}: {order.status}
@@ -79,7 +79,7 @@ function GuestLookup() {
   return (
     <form action="/account/orders/guest" method="get" className="mt-10 border border-[#E5E5E5] rounded p-5 max-w-3xl">
       <h2 className="font-bold">Look up a guest order</h2>
-      <p className="text-sm text-[#757575] mt-1">
+      <p className="text-sm text-[var(--color-text-muted)] mt-1">
         Ordered without an account? Enter the order number and the email you ordered with.
       </p>
       <div className="grid sm:grid-cols-2 gap-4 mt-4">

@@ -152,6 +152,19 @@ export default function CheckoutForm({
   const [stockNotes, setStockNotes] = useState<string[]>([]);
   const [checkingStock, setCheckingStock] = useState(false);
   const [failedOrder, setFailedOrder] = useState<string | null>(null);
+  // Discounts (spec §11): a code the customer applied, and the
+  // server-side preview (amount + free shipping) for the current bag.
+  // The preview is advisory — createOrder re-validates everything.
+  const [coupon, setCoupon] = useState("");
+  const [appliedCode, setAppliedCode] = useState<string | null>(null);
+  const [discountPreview, setDiscountPreview] = useState<{
+    discountPaisa: number;
+    freeShipping: boolean;
+    applied: Array<{ name: string; type: string; code: string | null; amountPaisa: number; freeShipping: boolean }>;
+  } | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponChecking, setCouponChecking] = useState(false);
+  const [couponNote, setCouponNote] = useState<string | null>(null);
 
   // Load the saved form (or the signed-in customer's details) once.
   useEffect(() => {
@@ -206,6 +219,107 @@ export default function CheckoutForm({
 
   const subtotalPaisa = detailedLines.reduce((n, d) => n + d.variant.pricePaisa * d.line.quantity, 0);
   const weightGrams = detailedLines.reduce((n, d) => n + (d.variant.weightGrams ?? 0) * d.line.quantity, 0);
+  const bagSignature = lines.map((l) => `${l.variantId}:${l.quantity}`).join(",");
+
+  /** Ask the server what discounts apply to the current bag (code + automatic). */
+  async function refreshDiscount(code: string | null, email?: string): Promise<boolean> {
+    if (lines.length === 0) {
+      setDiscountPreview(null);
+      return true;
+    }
+    setCouponChecking(true);
+    try {
+      const res = await fetch("/api/checkout/validate-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(code ? { code } : {}),
+          lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
+          ...(email && email.includes("@") ? { customerEmail: email } : {}),
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        discountPaisa?: number;
+        freeShipping?: boolean;
+        applied?: Array<{ name: string; type: string; code: string | null; amountPaisa: number; freeShipping: boolean }>;
+      };
+      if (!res.ok || !json.ok) {
+        // Invalid code: the server's message is the spec's exact string.
+        setCouponError(json.message ?? "This code is not valid for your order.");
+        setCouponNote(null);
+        return false;
+      }
+      setCouponError(null);
+      setDiscountPreview({
+        discountPaisa: json.discountPaisa ?? 0,
+        freeShipping: json.freeShipping ?? false,
+        applied: json.applied ?? [],
+      });
+      const names = (json.applied ?? []).filter((a) => a.code == null).map((a) => a.name);
+      setCouponNote(names.length > 0 ? `Automatic discount applied: ${names.join(", ")}` : null);
+      return true;
+    } catch {
+      // Preview failure never blocks checkout — the server re-validates
+      // at order time and the totals fall back to no discount.
+      setDiscountPreview(null);
+      return true;
+    } finally {
+      setCouponChecking(false);
+    }
+  }
+
+  // Restore a code the customer applied on the bag page, then refresh
+  // the discount preview whenever the bag changes.
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      const stored = localStorage.getItem("rarehaul-discount-code");
+      if (stored && !appliedCode) {
+        setCoupon(stored);
+        setAppliedCode(stored);
+      }
+    } catch { /* no stored code */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+  useEffect(() => {
+    if (!loaded || lines.length === 0) return;
+    void refreshDiscount(appliedCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, bagSignature, appliedCode]);
+
+  async function applyCoupon(e: React.FormEvent) {
+    e.preventDefault();
+    const code = coupon.trim().toUpperCase();
+    if (!code) {
+      setCouponError("Enter a discount code.");
+      return;
+    }
+    const ok = await refreshDiscount(code, form.email);
+    if (ok) {
+      setAppliedCode(code);
+      setCoupon(code);
+      try {
+        localStorage.setItem("rarehaul-discount-code", code);
+      } catch { /* storage unavailable */ }
+    } else {
+      setAppliedCode(null);
+      try {
+        localStorage.removeItem("rarehaul-discount-code");
+      } catch { /* storage unavailable */ }
+    }
+  }
+
+  function removeCoupon() {
+    setAppliedCode(null);
+    setCoupon("");
+    setCouponError(null);
+    try {
+      localStorage.removeItem("rarehaul-discount-code");
+    } catch { /* storage unavailable */ }
+    void refreshDiscount(null);
+  }
 
   const zone = data.shipping[0] ?? null;
   const rates: ShippingRateInput[] = useMemo(
@@ -235,27 +349,31 @@ export default function CheckoutForm({
   );
 
   // Payment methods available for the current total (enabled + min/max).
+  // The total here is the discounted total — a discount can bring an
+  // order under a method's minimum, and the server enforces it too.
   const methodsForTotal = useMemo(() => {
     const preview = calcTotals({
       lines: detailedLines.map((d) => ({ unitPricePaisa: d.variant.pricePaisa, quantity: d.line.quantity })),
-      shippingPaisa: quote?.ratePaisa ?? 0,
+      shippingPaisa: discountPreview?.freeShipping ? 0 : (quote?.ratePaisa ?? 0),
       taxRateBps: data.tax.vatRateBps,
       priceIncludesTax: data.tax.priceIncludesTax,
       codFeePaisa: 0,
+      discountPaisa: discountPreview?.discountPaisa ?? 0,
     });
     return { methods: availableMethods(preview.totalPaisa, data.payment), previewTotal: preview.totalPaisa };
-  }, [data.payment, data.tax, detailedLines, quote]);
+  }, [data.payment, data.tax, detailedLines, quote, discountPreview]);
 
   const totals = useMemo(() => {
     const codFee = form.paymentMethod === "cod" ? (data.payment.cod?.codFeePaisa ?? 0) : 0;
     return calcTotals({
       lines: detailedLines.map((d) => ({ unitPricePaisa: d.variant.pricePaisa, quantity: d.line.quantity })),
-      shippingPaisa: quote?.ratePaisa ?? 0,
+      shippingPaisa: discountPreview?.freeShipping ? 0 : (quote?.ratePaisa ?? 0),
       taxRateBps: data.tax.vatRateBps,
       priceIncludesTax: data.tax.priceIncludesTax,
       codFeePaisa: codFee,
+      discountPaisa: discountPreview?.discountPaisa ?? 0,
     });
-  }, [detailedLines, quote, data.tax, data.payment, form.paymentMethod]);
+  }, [detailedLines, quote, data.tax, data.payment, form.paymentMethod, discountPreview]);
 
   const set = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -367,6 +485,7 @@ export default function CheckoutForm({
           shippingMethod: form.shippingMethod,
           paymentMethod: form.paymentMethod,
           orderNote: data.checkout.orderNoteEnabled && form.orderNote ? form.orderNote : undefined,
+          ...(appliedCode ? { discountCode: appliedCode } : {}),
           idempotencyKey: getOrCreateIdempotencyKey(),
         }),
       });
@@ -381,6 +500,12 @@ export default function CheckoutForm({
         // bag, and name the change instead of failing silently.
         if (/only \d+ left|no longer available/i.test(json.error ?? "")) {
           await recheckStock();
+        }
+        // The server re-validated the code and rejected it (expired,
+        // used up, or no longer valid for this order): drop it so the
+        // customer can try another code instead of resubmitting the same one.
+        if (/not valid for your order/i.test(json.error ?? "")) {
+          removeCoupon();
         }
         setError(json.error ?? "Could not place the order. Please try again.");
         if (json.orderNumber) setFailedOrder(json.orderNumber);
@@ -434,7 +559,7 @@ export default function CheckoutForm({
   return (
     <div className="max-w-[1600px] mx-auto px-4 md:px-6 lg:px-12 py-6">
       <h1 className="text-3xl font-extrabold uppercase">Checkout</h1>
-      {checkingStock && <p className="mt-2 text-sm text-[#757575]">Re-checking stock…</p>}
+      {checkingStock && <p className="mt-2 text-sm text-[var(--color-text-muted)]">Re-checking stock…</p>}
       {stockNotes.length > 0 && (
         <div role="alert" className="mt-4 border border-[#E5E5E5] bg-[#FFF7E6] p-4 text-sm">
           {stockNotes.map((n, i) => (
@@ -468,7 +593,7 @@ export default function CheckoutForm({
                   className="mt-1 w-full border border-[#E5E5E5] rounded px-3 py-2"
                   autoComplete="tel"
                 />
-                <span className="text-xs text-[#757575]">Bangladesh mobile — 01XXXXXXXXX or +8801XXXXXXXXX.</span>
+                <span className="text-xs text-[var(--color-text-muted)]">Bangladesh mobile — 01XXXXXXXXX or +8801XXXXXXXXX.</span>
               </label>
               <label className="block text-sm">
                 First name
@@ -559,7 +684,7 @@ export default function CheckoutForm({
                       <input type="radio" name="shippingMethod" checked={form.shippingMethod === method} onChange={() => set({ shippingMethod: method })} />
                       <span>
                         <span className="block font-semibold">{METHOD_LABELS[method]}</span>
-                        <span className="block text-sm text-[#757575]">{days}</span>
+                        <span className="block text-sm text-[var(--color-text-muted)]">{days}</span>
                       </span>
                     </span>
                     <span className="font-semibold">{q.ratePaisa === 0 ? "Free" : formatBDT(q.ratePaisa)}</span>
@@ -582,15 +707,15 @@ export default function CheckoutForm({
                       <input type="radio" name="paymentMethod" checked={form.paymentMethod === m.id} onChange={() => set({ paymentMethod: m.id })} />
                       <span className="font-semibold">
                         {m.displayName}
-                        {m.id === "cod" && (m.codFeePaisa ?? 0) > 0 && <span className="block text-sm font-normal text-[#757575]">Cash on delivery fee {formatBDT(m.codFeePaisa ?? 0)}</span>}
-                        {m.id !== "cod" && data.gatewayModes[m.id]?.simulation && <span className="block text-sm font-normal text-[#757575]">Sandbox simulation — no real payment is processed</span>}
+                        {m.id === "cod" && (m.codFeePaisa ?? 0) > 0 && <span className="block text-sm font-normal text-[var(--color-text-muted)]">Cash on delivery fee {formatBDT(m.codFeePaisa ?? 0)}</span>}
+                        {m.id !== "cod" && data.gatewayModes[m.id]?.simulation && <span className="block text-sm font-normal text-[var(--color-text-muted)]">Sandbox simulation — no real payment is processed</span>}
                       </span>
                     </span>
                   </label>
                 ))}
               </div>
             )}
-            <p className="mt-3 text-sm text-[#757575]">
+            <p className="mt-3 text-sm text-[var(--color-text-muted)]">
               Online payments run in sandbox simulation until the store connects its gateway accounts — no real payment is ever processed in simulation mode.
             </p>
           </section>
@@ -605,12 +730,43 @@ export default function CheckoutForm({
 
         <aside className="border border-[#E5E5E5] rounded p-5 h-fit lg:sticky lg:top-20">
           <h2 className="font-bold text-lg">Order summary</h2>
+          <form onSubmit={applyCoupon} className="mt-4">
+            <label htmlFor="discount-code" className="block text-sm font-semibold">Discount code</label>
+            <div className="flex gap-2 mt-1">
+              <input
+                id="discount-code"
+                type="text"
+                value={coupon}
+                onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setCouponError(null); }}
+                placeholder="e.g. SAVE10"
+                disabled={appliedCode != null || couponChecking}
+                className="flex-1 min-w-0 border border-[#E5E5E5] rounded px-3 py-2 text-sm uppercase disabled:bg-[#F5F5F5]"
+                aria-describedby={couponError ? "discount-code-error" : couponNote ? "discount-code-note" : undefined}
+              />
+              {appliedCode ? (
+                <button type="button" onClick={removeCoupon} className="btn btn--secondary !py-2">Remove</button>
+              ) : (
+                <button type="submit" disabled={couponChecking || !coupon.trim()} className="btn !py-2 disabled:opacity-50">
+                  {couponChecking ? "Checking…" : "Apply"}
+                </button>
+              )}
+            </div>
+            {couponError && (
+              <p id="discount-code-error" role="alert" className="mt-1 text-sm text-[#D30005]">{couponError}</p>
+            )}
+            {appliedCode && !couponError && (
+              <p className="mt-1 text-sm text-[#007D48]">Code {appliedCode} applied.</p>
+            )}
+            {couponNote && !couponError && (
+              <p id="discount-code-note" className="mt-1 text-sm text-[var(--color-text-muted)]">{couponNote}</p>
+            )}
+          </form>
           <ul className="mt-4 space-y-3">
             {detailedLines.map(({ line, product, variant }) => (
               <li key={line.variantId} className="flex justify-between gap-3 text-sm">
                 <span>
                   {product.title}
-                  <span className="block text-[#757575]">
+                  <span className="block text-[var(--color-text-muted)]">
                     {[Object.values(variant.optionValues as Record<string, string>).join(" / "), variant.sku].filter(Boolean).join(" · ")} × {line.quantity}
                   </span>
                 </span>
@@ -620,6 +776,12 @@ export default function CheckoutForm({
           </ul>
           <dl className="mt-4 space-y-1 border-t border-[#E5E5E5] pt-4 text-sm">
             <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatBDT(totals.subtotalPaisa)}</dd></div>
+            {totals.discountPaisa > 0 && (
+              <div className="flex justify-between text-[#007D48]">
+                <dt>Discount{appliedCode ? ` (${appliedCode})` : ""}</dt>
+                <dd>−{formatBDT(totals.discountPaisa)}</dd>
+              </div>
+            )}
             <div className="flex justify-between"><dt>Delivery ({METHOD_LABELS[form.shippingMethod] ?? form.shippingMethod})</dt><dd>{totals.shippingPaisa === 0 ? "Free" : formatBDT(totals.shippingPaisa)}</dd></div>
             {totals.taxPaisa > 0 && <div className="flex justify-between"><dt>VAT</dt><dd>{formatBDT(totals.taxPaisa)}</dd></div>}
             {totals.codFeePaisa > 0 && <div className="flex justify-between"><dt>Cash on delivery fee</dt><dd>{formatBDT(totals.codFeePaisa)}</dd></div>}
@@ -631,7 +793,7 @@ export default function CheckoutForm({
           <button type="submit" disabled={submitting || !quote || belowMinimum || !paymentAvailable} className="btn w-full mt-5 disabled:opacity-50">
             {submitting ? "Placing your order…" : `Place order — ${formatBDT(totals.totalPaisa)}`}
           </button>
-          <p className="mt-3 text-xs text-[#757575]">
+          <p className="mt-3 text-xs text-[var(--color-text-muted)]">
             Stock is reserved when you place the order. Online payments must complete within {data.checkout.reservationMinutes} minutes, or the reservation is released.
           </p>
           <Link href="/bag" className="block text-center text-sm mt-3 underline">Back to your bag</Link>

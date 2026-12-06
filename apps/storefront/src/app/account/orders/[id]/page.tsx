@@ -47,7 +47,7 @@ export default async function OrderDetailPage({
       <h1 className="text-3xl font-extrabold uppercase">
         {t(account.locale, "account.order_number", { number: order.orderNumber })}
       </h1>
-      <p className="mt-2 text-[#757575]">
+      <p className="mt-2 text-[var(--color-text-muted)]">
         {t(account.locale, "account.order_date", {
           date: formatDhakaDate(order.createdAt, account.locale),
         })}
@@ -56,16 +56,16 @@ export default async function OrderDetailPage({
       </p>
       <dl className="mt-4 grid sm:grid-cols-3 gap-3 max-w-3xl text-sm">
         <div className="border border-[#E5E5E5] rounded p-3">
-          <dt className="text-[#757575]">Payment status</dt>
+          <dt className="text-[var(--color-text-muted)]">Payment status</dt>
           <dd className="font-semibold mt-1">{order.paymentStatus}</dd>
-          <dd className="text-[#757575]">{order.paymentMethod ?? "—"}</dd>
+          <dd className="text-[var(--color-text-muted)]">{order.paymentMethod ?? "—"}</dd>
         </div>
         <div className="border border-[#E5E5E5] rounded p-3">
-          <dt className="text-[#757575]">Fulfilment</dt>
+          <dt className="text-[var(--color-text-muted)]">Fulfilment</dt>
           <dd className="font-semibold mt-1">{order.fulfilmentStatus}</dd>
         </div>
         <div className="border border-[#E5E5E5] rounded p-3">
-          <dt className="text-[#757575]">Tracking</dt>
+          <dt className="text-[var(--color-text-muted)]">Tracking</dt>
           <dd className="font-semibold mt-1">
             {order.shipments.length === 0
               ? "Not shipped yet"
@@ -78,7 +78,7 @@ export default async function OrderDetailPage({
         {order.lines.map((line) => (
           <li key={line.id} className="border border-[#E5E5E5] rounded px-4 py-3">
             <p className="font-bold">{line.productTitle}</p>
-            <p className="text-sm text-[#757575]">
+            <p className="text-sm text-[var(--color-text-muted)]">
               {[line.size, line.colour].filter(Boolean).join(" · ") || line.sku}
               {" · "}SKU {line.sku}
               {line.sizeChartVersion != null && ` · Size chart v${line.sizeChartVersion}`}

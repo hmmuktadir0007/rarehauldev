@@ -95,7 +95,7 @@ export default function MappingsEditor({
       {canRun && (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
           <h2 className="font-bold">Add a mapping</h2>
-          <p className="text-sm text-[#757575] mt-1">
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">
             Uniqueness rule: one store value per adapter + source attribute + source value. Saving the same
             triple again updates the store value. An adapter-specific mapping beats the global one for that adapter.
           </p>
@@ -140,11 +140,11 @@ export default function MappingsEditor({
           </select>
         </div>
         {shown.length === 0 ? (
-          <p className="p-5 text-sm text-[#757575]">No mappings yet. Add one above — or from the review screen when an unmapped value is flagged.</p>
+          <p className="p-5 text-sm text-[var(--color-text-muted)]">No mappings yet. Add one above — or from the review screen when an unmapped value is flagged.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-3">Adapter</th>
                 <th className="p-3">Source attribute</th>
                 <th className="p-3">Source value</th>

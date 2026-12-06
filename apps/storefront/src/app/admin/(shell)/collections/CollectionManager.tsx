@@ -178,7 +178,7 @@ export default function CollectionManager({ collections, products }: { collectio
           <fieldset>
             <legend className="font-semibold text-sm">Products ({picked.length} picked)</legend>
             {products.length === 0 ? (
-              <p className="text-sm text-[#757575] mt-1">No products yet.</p>
+              <p className="text-sm text-[var(--color-text-muted)] mt-1">No products yet.</p>
             ) : (
               <div className="grid sm:grid-cols-2 gap-2 mt-2 max-h-64 overflow-y-auto">
                 {products.map((p) => (
@@ -260,13 +260,13 @@ export default function CollectionManager({ collections, products }: { collectio
       {collections.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 text-center">
           <p className="font-semibold text-lg">No collections yet</p>
-          <p className="text-[#757575] mt-1">Add your first collection above.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Add your first collection above.</p>
         </div>
       ) : (
         <div className="bg-white border border-[#E5E5E5] rounded-lg overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-3">Collection</th><th className="p-3">Type</th><th className="p-3">Rules</th><th className="p-3">Products</th><th className="p-3">Actions</th>
               </tr>
             </thead>
@@ -275,7 +275,7 @@ export default function CollectionManager({ collections, products }: { collectio
                 <tr key={c.id} className="border-b border-[#E5E5E5] last:border-0">
                   <td className="p-3">
                     <Link href={`/collections/${c.handle}`} className="font-semibold hover:underline">{c.title}</Link>
-                    <span className="block text-[#757575]">{c.handle}</span>
+                    <span className="block text-[var(--color-text-muted)]">{c.handle}</span>
                   </td>
                   <td className="p-3">{c.kind}</td>
                   <td className="p-3 font-mono text-xs">{c.kind === "automated" ? JSON.stringify(c.rules) : "—"}</td>
@@ -296,7 +296,7 @@ export default function CollectionManager({ collections, products }: { collectio
           <div className="absolute inset-0 bg-black/40" onClick={() => setConfirmDelete(null)} />
           <div className="relative bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
             <h2 className="text-lg font-bold">Delete “{confirmDelete.title}”?</h2>
-            <p className="text-sm text-[#757575] mt-2">The collection is removed. Products in it are not deleted.</p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-2">The collection is removed. Products in it are not deleted.</p>
             <div className="flex gap-3 mt-5 justify-end">
               <button type="button" onClick={() => setConfirmDelete(null)} className="btn btn--secondary">Cancel</button>
               <button type="button" onClick={doDelete} className="btn">Delete</button>

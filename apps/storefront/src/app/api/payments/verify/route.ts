@@ -7,6 +7,7 @@
  * store via the adapter; for live gateways it asks the gateway.
  * A confirmed payment is applied exactly once (idempotent confirm).
  */
+import { logError } from "@/lib/log";
 import { NextResponse } from "next/server";
 import { getOrderByNumber } from "@ecommerce/db/orders";
 import { getAdapterForMethod } from "@ecommerce/payments";
@@ -56,7 +57,7 @@ export async function GET(req: Request) {
   try {
     verified = await adapter.verifyPayment(reference);
   } catch (e) {
-    console.error(`Verify ${gateway} for ${orderNumber} failed:`, e);
+    logError(`Verify ${gateway} for ${orderNumber} failed:`, e);
     return NextResponse.json({ orderNumber, status: "pending", paymentStatus: order.paymentStatus, totalPaisa: order.totalPaisa });
   }
   if (verified.status === "paid" || verified.status === "failed") {
@@ -69,7 +70,7 @@ export async function GET(req: Request) {
         totalPaisa: order.totalPaisa,
       });
     } catch (e) {
-      console.error(`Verify ${gateway} outcome could not be applied to ${orderNumber}:`, e);
+      logError(`Verify ${gateway} outcome could not be applied to ${orderNumber}:`, e);
       return NextResponse.json({ orderNumber, status: verified.status, paymentStatus: order.paymentStatus, note: "Payment recorded; the order update needs staff attention." });
     }
   }

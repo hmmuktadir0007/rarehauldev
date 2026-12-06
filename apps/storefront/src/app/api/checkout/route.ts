@@ -10,6 +10,7 @@
  * for 15 minutes) and the client shows the alternatives — the cart
  * and form data are never lost.
  */
+import { logError } from "@/lib/log";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import {
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
     if (e instanceof OrderValidationError) {
       return NextResponse.json({ error: e.errors.join(" ") , errors: e.errors }, { status: 400 });
     }
-    console.error("POST /api/checkout createOrder failed:", e);
+    logError("POST /api/checkout createOrder failed:", e);
     return NextResponse.json({ error: "Could not place the order. Please try again." }, { status: 500 });
   }
 
@@ -111,7 +112,7 @@ export async function POST(req: Request) {
   } catch (e) {
     // Gateway down (§15): the order exists and the reservation is held,
     // so the customer can retry or pick another method — nothing is lost.
-    console.error(`POST /api/checkout initiatePayment failed (${order.paymentMethod}):`, e);
+    logError(`POST /api/checkout initiatePayment failed (${order.paymentMethod}):`, e);
     return NextResponse.json(
       {
         orderNumber: order.orderNumber,

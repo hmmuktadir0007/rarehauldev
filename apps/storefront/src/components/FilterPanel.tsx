@@ -53,7 +53,7 @@ export default function FilterPanel({
               <Link
                 key={v.value}
                 href={toggleUrl(base, sp, param, v.value)}
-                aria-pressed={isActive}
+                aria-current={isActive ? true : undefined}
                 className={
                   pill
                     ? `size-pill !min-w-0 !px-3 !py-1.5 text-sm ${isActive ? "!bg-[var(--color-primary)] !text-white" : ""}`
@@ -87,11 +87,11 @@ export default function FilterPanel({
       <details open className="border-b border-[var(--color-border)] pb-4">
         <summary className="font-bold uppercase text-sm cursor-pointer py-1">{t(locale, "collection.availability")}</summary>
         <div className="space-y-2 text-sm mt-3">
-          <Link href={setUrl(base, sp, { in_stock: filters.inStockOnly ? undefined : "1" })} aria-pressed={filters.inStockOnly} className="flex items-center gap-2">
+          <Link href={setUrl(base, sp, { in_stock: filters.inStockOnly ? undefined : "1" })} aria-current={filters.inStockOnly ? true : undefined} className="flex items-center gap-2">
             <span aria-hidden="true" className={`inline-flex w-4 h-4 items-center justify-center border ${filters.inStockOnly ? "bg-[var(--color-primary)] text-white border-[var(--color-primary)]" : "border-[var(--color-text-muted)]"}`}>{filters.inStockOnly ? "✓" : ""}</span>
             {t(locale, "collection.in_stock_only")}
           </Link>
-          <Link href={setUrl(base, sp, { sale: filters.onSaleOnly ? undefined : "1" })} aria-pressed={filters.onSaleOnly} className="flex items-center gap-2">
+          <Link href={setUrl(base, sp, { sale: filters.onSaleOnly ? undefined : "1" })} aria-current={filters.onSaleOnly ? true : undefined} className="flex items-center gap-2">
             <span aria-hidden="true" className={`inline-flex w-4 h-4 items-center justify-center border ${filters.onSaleOnly ? "bg-[var(--color-primary)] text-white border-[var(--color-primary)]" : "border-[var(--color-text-muted)]"}`}>{filters.onSaleOnly ? "✓" : ""}</span>
             {t(locale, "collection.on_sale")}
           </Link>

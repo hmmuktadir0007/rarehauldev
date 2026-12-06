@@ -147,7 +147,7 @@ export default async function DetailsPage({
               className="mt-1 w-full border border-[#E5E5E5] rounded px-3 py-2"
             />
           </div>
-          <p className="text-sm text-[#757575]">
+          <p className="text-sm text-[var(--color-text-muted)]">
             {t(account.locale, "account.email")}: {account.email}
           </p>
           <button type="submit" className="btn">

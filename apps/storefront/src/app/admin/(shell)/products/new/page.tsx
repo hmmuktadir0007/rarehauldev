@@ -17,7 +17,7 @@ export default async function NewProductPage() {
   return (
     <div>
       <h1 className="text-2xl font-extrabold">Add product</h1>
-      <p className="text-[#757575] mt-1">Title, media, pricing, options and variants — validated on the client and again on the server, saved to Postgres.</p>
+      <p className="text-[var(--color-text-muted)] mt-1">Title, media, pricing, options and variants — validated on the client and again on the server, saved to Postgres.</p>
       <ProductForm
         mode="create"
         initial={null}

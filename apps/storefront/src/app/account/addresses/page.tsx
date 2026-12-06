@@ -140,7 +140,7 @@ export default async function AddressesPage({
       )}
 
       {addresses.length === 0 ? (
-        <p className="mt-4 text-[#757575]">{t(account.locale, "account.no_addresses")}</p>
+        <p className="mt-4 text-[var(--color-text-muted)]">{t(account.locale, "account.no_addresses")}</p>
       ) : (
         <ul className="mt-6 space-y-3 max-w-3xl">
           {addresses.map((a) => (
@@ -153,7 +153,7 @@ export default async function AddressesPage({
                   </span>
                 )}
               </p>
-              <address className="not-italic text-sm text-[#757575] mt-1">
+              <address className="not-italic text-sm text-[var(--color-text-muted)] mt-1">
                 {[a.fullName, a.addressLine, a.area, a.district, a.division, a.postcode]
                   .filter(Boolean)
                   .join(", ")}

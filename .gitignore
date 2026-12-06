@@ -11,3 +11,6 @@ coverage/
 # E2E/service artifacts written to the repo-root public/ tree
 # (uploads belong under apps/storefront/public/uploads, never in git).
 /public/
+
+# Database dumps (scripts/backup-db.sh output) — never in git.
+/backups/

@@ -54,14 +54,14 @@ export default async function AdminImportsPage() {
       {jobs.length === 0 ? (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-10 mt-6 text-center">
           <p className="font-semibold text-lg">No imports yet</p>
-          <p className="text-[#757575] mt-1">Upload your first CSV or XLSX file to create products in bulk.</p>
+          <p className="text-[var(--color-text-muted)] mt-1">Upload your first CSV or XLSX file to create products in bulk.</p>
           <Link href="/admin/imports/new" className="btn mt-4 inline-block">Upload your first file</Link>
         </div>
       ) : (
         <div className="bg-white border border-[#E5E5E5] rounded-lg mt-6 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+              <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                 <th className="p-3">File</th>
                 <th className="p-3">Kind</th>
                 <th className="p-3">Status</th>
@@ -75,7 +75,7 @@ export default async function AdminImportsPage() {
                 <tr key={job.id} className="border-b border-[#E5E5E5] last:border-0">
                   <td className="p-3">
                     <Link href={job.kind === "source-import" ? `/admin/imports/sources/${job.id}` : `/admin/imports/${job.id}`} className="font-semibold hover:underline">{job.fileName}</Link>
-                    <span className="block text-[#757575] text-xs">{(job.fileSizeBytes / 1024).toFixed(1)} KB · {job.totalRows > 0 ? `${job.totalRows} rows` : "—"}</span>
+                    <span className="block text-[var(--color-text-muted)] text-xs">{(job.fileSizeBytes / 1024).toFixed(1)} KB · {job.totalRows > 0 ? `${job.totalRows} rows` : "—"}</span>
                   </td>
                   <td className="p-3">{kindLabel(job.kind)}</td>
                   <td className="p-3"><StatusBadge status={job.status} /></td>
@@ -91,7 +91,7 @@ export default async function AdminImportsPage() {
         </div>
       )}
 
-      <p className="text-sm text-[#757575] mt-6">
+      <p className="text-sm text-[var(--color-text-muted)] mt-6">
         Spec §8: only import from sources that allow it, using their official APIs with the store&apos;s own
         credentials. The server never scrapes a site, never bypasses login walls, CAPTCHAs or rate limits.
         Import from a website or paste product data at{" "}

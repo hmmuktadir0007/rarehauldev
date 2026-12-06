@@ -23,6 +23,7 @@ import {
   previewBulkPriceChangeAction,
   updateVariantInlineAction,
 } from "@/lib/admin-products";
+import { generateMissingSkusAction } from "@/lib/admin-settings";
 import type { BulkOp } from "@ecommerce/db/catalogue";
 
 export interface ProductRow {
@@ -81,6 +82,30 @@ export default function ProductsTable({
   const [bulkTags, setBulkTags] = useState("");
   const [bulkCollection, setBulkCollection] = useState("");
   const [bulkSizeChart, setBulkSizeChart] = useState("");
+
+  // Generate missing SKUs (Phase 8, Phase 5 bonus): preview the count
+  // of blank-SKU variants in the selection, then generate with audit.
+  const [skuPreview, setSkuPreview] = useState<number | null>(null);
+  const [skuBusy, setSkuBusy] = useState(false);
+  const previewMissingSkus = async () => {
+    setSkuBusy(true);
+    setError(null);
+    try {
+      const ids = [...selected].join(",");
+      const res = await fetch(`/api/admin/products/generate-skus?productIds=${encodeURIComponent(ids)}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Could not count missing SKUs.");
+      setSkuPreview(json.missing as number);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not count missing SKUs.");
+    } finally {
+      setSkuBusy(false);
+    }
+  };
+  const generateSkus = async () => {
+    await run(() => generateMissingSkusAction([...selected]));
+    setSkuPreview(null);
+  };
 
   // Inline price/stock drafts, keyed by product id.
   const [inlineEdits, setInlineEdits] = useState<Record<string, { price: string; stock: string }>>({});
@@ -299,13 +324,31 @@ export default function ProductsTable({
             </button>
             <span className="text-white/60 text-xs">Preview shows every new price before anything is applied.</span>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={busy || skuBusy} onClick={previewMissingSkus} className="px-3 py-1.5 rounded-full border border-white/40">
+              {skuBusy ? "Counting…" : "Generate missing SKUs"}
+            </button>
+            {skuPreview !== null && (
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-white/80">
+                  {skuPreview === 0
+                    ? "No variants in the selection are missing SKUs."
+                    : `${skuPreview} variant${skuPreview === 1 ? " is" : "s are"} missing SKUs — generate them with the item-code generator?`}
+                </span>
+                {skuPreview > 0 && (
+                  <button type="button" disabled={busy} onClick={generateSkus} className="px-3 py-1.5 rounded-full bg-white text-[#111] font-semibold">Generate {skuPreview} SKU{skuPreview === 1 ? "" : "s"}</button>
+                )}
+                <button type="button" onClick={() => setSkuPreview(null)} className="underline">Cancel</button>
+              </span>
+            )}
+          </div>
         </div>
       )}
 
       <div className="bg-white border border-[#E5E5E5] rounded-lg mt-6 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+            <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
               <th className="p-3"><input type="checkbox" aria-label="Select all products"
                 checked={rows.length > 0 && rows.every((r) => selected.has(r.id))}
                 onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /></th>
@@ -328,7 +371,7 @@ export default function ProductsTable({
                 <td className="p-3"><input type="checkbox" aria-label={`Select ${p.title}`} checked={selected.has(p.id)} onChange={() => toggle(p.id)} /></td>
                 <td className="p-3">
                   <Link href={`/admin/products/${p.id}`} className="font-semibold hover:underline">{p.title}</Link>
-                  <span className="block text-[#757575]">{p.handle} · {p.productType}</span>
+                  <span className="block text-[var(--color-text-muted)]">{p.handle} · {p.productType}</span>
                   {p.deleted && <span className="text-[#D30005] text-xs font-semibold">Deleted — restorable for 30 days</span>}
                 </td>
                 <td className="p-3">
@@ -358,13 +401,13 @@ export default function ProductsTable({
                       onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                     />
                   ) : (
-                    <>{p.stock}{p.variantCount > 1 && <span className="block text-[#757575] text-xs">edit on product page</span>}</>
+                    <>{p.stock}{p.variantCount > 1 && <span className="block text-[var(--color-text-muted)] text-xs">edit on product page</span>}</>
                   )}
                 </td>
                 <td className="p-3">
                   {p.singleVariant && !p.deleted ? (
                     <span className="flex items-center gap-1">
-                      <span className="text-[#757575]">৳</span>
+                      <span className="text-[var(--color-text-muted)]">৳</span>
                       <input
                         value={draft.price}
                         disabled={inlineBusy === p.id}
@@ -377,7 +420,7 @@ export default function ProductsTable({
                       />
                     </span>
                   ) : (
-                    <>{formatBDT(p.priceFrom)}{p.variantCount > 1 && <span className="block text-[#757575] text-xs">from {p.variantCount} variants</span>}</>
+                    <>{formatBDT(p.priceFrom)}{p.variantCount > 1 && <span className="block text-[var(--color-text-muted)] text-xs">from {p.variantCount} variants</span>}</>
                   )}
                 </td>
                 <td className="p-3 whitespace-nowrap">
@@ -403,7 +446,7 @@ export default function ProductsTable({
           <div className="absolute inset-0 bg-black/40" onClick={() => setPricePreview(null)} />
           <div className="relative bg-white rounded-lg p-6 max-w-lg w-full mx-4 shadow-xl max-h-[80vh] overflow-y-auto">
             <h2 className="text-lg font-bold">Preview price change</h2>
-            <p className="text-sm text-[#757575] mt-1">
+            <p className="text-sm text-[var(--color-text-muted)] mt-1">
               {pricePreview.op.mode === "percent"
                 ? `${pricePreview.op.direction === "increase" ? "+" : "−"}${pricePreview.op.value}% on every variant`
                 : `${pricePreview.op.direction === "increase" ? "+" : "−"}৳${pricePreview.op.value} on every variant`}
@@ -413,7 +456,7 @@ export default function ProductsTable({
             <div className="mt-4 max-h-64 overflow-y-auto border border-[#E5E5E5] rounded-lg">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+                  <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
                     <th className="p-2">SKU</th><th className="p-2">Now</th><th className="p-2">New</th>
                   </tr>
                 </thead>
@@ -445,7 +488,7 @@ export default function ProductsTable({
               {confirm.action === "restore" && `Restore “${confirm.row.title}”?`}
               {confirm.action === "duplicate" && `Duplicate “${confirm.row.title}”?`}
             </h2>
-            <p className="text-sm text-[#757575] mt-2">
+            <p className="text-sm text-[var(--color-text-muted)] mt-2">
               {confirm.action === "delete" && "The product is soft-deleted and hidden from the storefront. You can restore it within 30 days."}
               {confirm.action === "restore" && "The product returns to its previous status and shows in the storefront again."}
               {confirm.action === "duplicate" && "A draft copy is created with “-copy” SKUs and a new handle."}

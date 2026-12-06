@@ -59,7 +59,7 @@ export function CheckResults({ check }: { check: CheckResult }) {
       {check.warnings.length > 0 && (
         <div>
           <p className="font-semibold">Warnings ({check.warnings.length})</p>
-          <ul className="list-disc pl-5 mt-1 space-y-1 text-[#757575]">
+          <ul className="list-disc pl-5 mt-1 space-y-1 text-[var(--color-text-muted)]">
             {check.warnings.map((w, i) => (
               <li key={i} className="break-words">{w}</li>
             ))}
@@ -76,7 +76,7 @@ export function CheckResults({ check }: { check: CheckResult }) {
                   {r.ok ? "✓" : "✗"}
                 </span>
                 <span className="font-mono text-xs">{r.template}</span>
-                <span className="text-[#757575] text-xs">{r.durationMs} ms</span>
+                <span className="text-[var(--color-text-muted)] text-xs">{r.durationMs} ms</span>
                 {!r.ok && r.error && <span className="text-[#D30005] text-xs break-words">{r.error}</span>}
               </li>
             ))}
@@ -95,7 +95,7 @@ export function StatusBadge({ status }: { status: string }) {
     status === "LIVE"
       ? "bg-[#007D48]/10 text-[#007D48]"
       : status === "ARCHIVED"
-        ? "bg-[#757575]/10 text-[#757575]"
+        ? "bg-[#757575]/10 text-[var(--color-text-muted)]"
         : "bg-[#FFB703]/15 text-[#7a5b00]";
   return <span className={`px-2 py-1 rounded-full text-xs font-bold ${cls}`}>{status}</span>;
 }

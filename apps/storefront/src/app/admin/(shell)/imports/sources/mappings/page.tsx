@@ -28,7 +28,7 @@ export default async function AdminMappingsPage({
   const canRun = hasPermission(role as never, "imports.run");
   return (
     <div>
-      <Link href="/admin/imports/sources" className="text-sm underline text-[#757575]">← Import sources</Link>
+      <Link href="/admin/imports/sources" className="text-sm underline text-[var(--color-text-muted)]">← Import sources</Link>
       <h1 className="text-2xl font-extrabold mt-1">Mapping dictionary</h1>
       <div className="mt-6">
         <MappingsEditor

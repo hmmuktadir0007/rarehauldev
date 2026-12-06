@@ -26,7 +26,7 @@ export default async function AdminSourceItemPage({ params }: { params: Promise<
   return (
     <div>
       <div>
-        <Link href="/admin/imports/sources" className="text-sm underline text-[#757575]">← Import sources</Link>
+        <Link href="/admin/imports/sources" className="text-sm underline text-[var(--color-text-muted)]">← Import sources</Link>
         <h1 className="text-2xl font-extrabold mt-1 break-words">{result.item.draft?.title ?? result.item.ref}</h1>
       </div>
       <div className="mt-6">

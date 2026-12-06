@@ -1,5 +1,435 @@
 # CHANGELOG.md
 
+## 0.9.0 — Phase 8: Polish/launch (2026-12-06 → 2026-12-07)
+
+> Phase 8 complete and verified by the coordinator: 648 tests passing;
+> all 10 E2E suites green on freshly started production servers (440
+> checks); CHECKLIST.md records 25 of 26 §17 items DONE with evidence
+> and one item PARTIAL (33 of 43 edge-case rows have a passing test;
+> the 10 open rows are named there). Honest open items: load-test p95
+> target not met on this 1.5-CPU VM (74 s at 500 concurrent; needs VPS
+> cores + a separate load client), npm audit blocked by VM registry
+> policy, real-browser keyboard/mobile pass and Lighthouse still need a
+> machine with a working browser. Nothing is deployed.
+
+### Discounts (§11)
+
+- **Schema (§11.1)** — migration
+  `20261207000000_phase8_discounts` (additive, applied to both
+  `ecommerce` and `ecommerce_test`): new `Discount` (code +
+  `codeNormalized` unique, name, description, type
+  percentage|fixed|free_shipping|buy_x_get_y, `valueBps` /
+  `valuePaisa` / `buyQty`+`getQty`, scope order|products|collections|
+  variants with `productIds`/`collectionIds`/`variantIds`, `minSubtotalPaisa`,
+  `minQuantity`, `customerGroup` default `"all"`, `firstOrderOnly`,
+  `usageLimitTotal`, `usageLimitPerCustomer`, `startsAt`/`endsAt`,
+  `isAutomatic`, `isActive`, `createdById`) and `DiscountUsage`
+  (discountId, orderId, customerId, customerEmail, amountPaisa;
+  unique on discountId + orderId). `Order` gained `discountCode`
+  (the code as entered, uppercased) and `discountId` (FK, SetNull).
+- **Engine (`packages/core/src/discounts.ts`, §11.2)** — pure
+  integer-paisa functions: `validateDiscountCode` (4–30 chars,
+  letters and digits only, uppercased),
+  `validateDiscount` (inactive / not started / expired / min
+  subtotal / min quantity / first-order-only / customer group /
+  usage limits / no eligible lines / zero amount — internal
+  reasons only), `computeDiscountAmount`,
+  `applyDiscounts`, `eligibleLines`, `orderSubtotal`. Percentage
+  uses integer half-up rounding, capped at the eligible subtotal;
+  fixed capped at the eligible subtotal; free shipping zeroes
+  shipping only; buy-X-get-Y frees the cheapest qualifying items
+  (see DECISIONS.md). Per-line allocation is proportional by line
+  value (percentage/fixed) or cheapest-first (buy-X-get-Y) with an
+  exact integer sum. Stacking: each discount is computed
+  independently against pre-discount prices, then combined and
+  clamped at the order subtotal — never negative. The invalid-code
+  message is exactly `"This code is not valid for your order."`
+  (§15), with no hints, at preview and at order time.
+  `validateCouponFormat` in `storefront.ts` widened 4–20 → 4–30
+  chars per §11; `dhakaToLocalInput` added to `time.ts` (UTC →
+  `YYYY-MM-DDTHH:mm` in Asia/Dhaka).
+- **Stacking setting (§11.2)** — new `"discounts"` settings key:
+  `maxCodesPerOrder` (1–5, default 1). Default behaviour: one code
+  per order plus automatic discounts.
+- **Service (`packages/db/src/discounts.ts`)** — zod-validated
+  CRUD (`createDiscount`, `updateDiscount`, `listDiscounts` with
+  usage/order counts, `getDiscount`, `findDiscountByCode`,
+  `setDiscountActive`, `deleteDiscount`, `listDiscountUsage`) and
+  `evaluateDiscountsForOrder` (server-side, never trusts the
+  client: normalises the code, loads the code discount + active
+  automatic discounts, resolves collection membership incl.
+  automated rules, checks first-order by customerId/email and
+  usage counts). `deleteDiscount` is blocked while any usage
+  exists (the message names the count and says to disable
+  instead); never-used discounts delete cleanly.
+  `recordDiscountUsage` re-checks total/per-customer limits and
+  first-order-only under a `SELECT … FOR UPDATE` row lock inside
+  the order transaction, so a usage limit cannot be exceeded under
+  concurrency — a limit hit by a concurrent checkout fails the
+  whole order with the exact invalid-code message.
+- **Checkout wiring (§11.4, §10)** — `checkoutInputSchema` and
+  `CheckoutInput` accept an optional `discountCode`; `createOrder`
+  re-validates the code server-side at order creation, applies
+  free shipping, stores `discountCode`/`discountId` (code discount
+  if one was used, else the largest automatic discount) and
+  per-line `discountPaisa`, and records a `DiscountUsage` row for
+  every applied discount inside the same transaction. The CSV
+  export gained `discount_paisa` + `discount_code` columns; the
+  PDF invoice totals block shows `Discount (CODE)` when a code is
+  present; the admin order detail page shows the code. New preview
+  endpoint `POST /api/checkout/validate-code` returns
+  `{ok, code, discountPaisa, freeShipping, applied[]}` (invalid
+  code → HTTP 200 with `{ok:false, message}` — a validation
+  result, not an error); nothing is recorded until order creation.
+- **Admin UI (§11.3)** — the Phase 8 placeholder page is replaced:
+  discounts list (status, type, usage, Dhaka dates, empty state),
+  create/edit form with every §11 field (type-specific inputs,
+  scope pickers for products/collections/variants, conditions,
+  usage limits, Dhaka date range, automatic + active toggles),
+  enable/disable inline, delete with a confirmation dialog that
+  repeats the discount name and explains the blocked-when-used
+  rule, usage view (order number, customer, amount, Dhaka date,
+  total discounted). Server actions + API routes
+  (`/api/admin/discounts`, `/api/admin/discounts/[id]`,
+  `/api/admin/discounts/[id]/usage`) gated on
+  `discounts.manage`, with audit-log entries, validation, error,
+  empty and loading states.
+- **Storefront (§11.4)** — coupon input on the checkout page and
+  the bag page, both server-validated via the preview endpoint
+  (the bag previously validated format only); the applied code is
+  remembered in localStorage (`rarehaul-discount-code`), shown as
+  its own line in the live totals with the free-shipping line
+  zeroed, automatic discounts noted without a code, and the code
+  cleared if the server rejects it at order time. The
+  free-delivery threshold uses the pre-discount subtotal.
+- **Sale display (§11)** — verified, no new code: the sale badge
+  already renders when `compareAt > price` (`ProductCard.tsx` and
+  the default theme's `product-card.liquid`), and the automated
+  "Sale" collection (`col-sale`, rule `compare_at_present`) already
+  exists in the seed with compare-at products (Classic Cotton Tee,
+  Oxford Shirt, Floral Summer Dress, Kids Party Frock); covered
+  by the discounts E2E.
+- **Tests** — 607 total (was 549): core 275 (+28 discounts),
+  db 139 (+21 discounts, incl. the usage-limit concurrency test:
+  10 simultaneous checkouts with limit 1 → exactly 1 succeeds,
+  9 fail with the exact message, 1 usage row), storefront 48 (+9
+  discounts). Importers 82, payments 10, theme-engine 53
+  unchanged. Production build passes; `npm run lint` + core/db
+  typechecks clean.
+- **Scripted E2E (`scripts/e2e-discounts.mjs`, 34/34)** — against a
+  freshly started production server: admin API create (201) +
+  case-insensitive duplicate rejected (422); code + automatic
+  discount preview and stack (10% + 5% of ৳2,000 = ৳300);
+  checkout with the code (total ৳1,700, code + per-line discounts
+  stored); automatic-only checkout; usage limits total (1) and
+  per-customer (1) enforced with the exact message; first-order-only
+  enforced on the second order; expired and unknown codes rejected
+  with the exact message; a fixed discount larger than the order
+  clamped at total ৳0 with a free-shipping automatic discount;
+  free-shipping code zeroes shipping; buy 2 get 1 frees one
+  ৳1,000 unit; usage view lists the order; delete blocked for a
+  used discount (422) and works for an unused one; disable works
+  and the disabled code is rejected; the invoice PDF contains the
+  code; `/collections/sale` lists a compare-at product with the
+  badge; admin discounts page renders. Regression E2E on the same
+  server: checkout 57/57, catalogue 15/15, storefront 36/36, theme
+  28/28, sizecharts 36/36, batch 40/41 + 7/7 serve checks after
+  restart (the 1 is the known pre-restart local-disk serving
+  limitation), import 59/59. The E2E purges everything it creates
+  (orders, customers, products, discounts) and restores the COD
+  gateway setting.
+
+### Settings panel (§13)
+
+- **Schema (§13)** — migration
+  `20261207010000_phase8_settings_reporting` (additive, applied to
+  both `ecommerce` and `ecommerce_test`): new `CustomerGroup`
+  (name unique, description, isActive) + `Customer.groupId` (FK,
+  SetNull) + `Customer.storeCreditBalancePaisa`; `StoreCreditLedger`
+  (customerId, kind `issue|use|refund`, amountPaisa always
+  positive, balanceAfterPaisa, orderId, returnId, note, createdById;
+  index on customerId+createdAt); `LegalPage` (key PK
+  privacy|terms|refund|shipping, title, bodyHtml, version,
+  updatedBy) + `LegalPageVersion` (unique pageKey+version);
+  `Redirect` (fromPath unique, toPath, isActive); `CustomRole`
+  (name unique, permissions Json string[], isActive) +
+  `User.customRoleId` (FK, SetNull). Back-relations on
+  `Order.creditLedger` and `ReturnRequest.creditLedger`.
+- **Service (`packages/db/src/settings.ts`, extended)** — typed
+  getters + merge-updaters (validated, audit-logged) for the new
+  sections: `store_details` (logoUrl, faviconUrl, socialLinks,
+  timezone default `Asia/Dhaka`, defaultLanguage `en|bn`;
+  contact email is now format-validated, blank allowed),
+  `currency` (baseCurrency BDT, displayFormat symbol|code|tk,
+  decimalPlaces 0|2, numberFormat en-IN|en-US, dateFormat),
+  `catalogue` (defaultVariantLimit 1–1000, maxImagesPerProduct,
+  maxImageSizeMb, allowedFormats, defaultProductStatus,
+  skuFormat, importOnExisting update|skip|fail), `size_charts`
+  (defaultUnit, defaultHowToMeasure, showFitGuide,
+  contactChannel), `seo` (defaultMetaTitle/Description, Search
+  Console verification, analyticsId, trackingPixels), `privacy`
+  (cookieBannerText, cookieCategories, dataRetentionDays),
+  `staff` (enforce2faOwnerAdmin), `backups` (schedule text,
+  retentionDays), `domains` (primaryDomain `rarehaul.store`,
+  httpsEnforced). Locations CRUD with guards (cannot deactivate
+  the default location or the last active one; the default
+  "Main Warehouse" is seeded on first read). New merge-updaters
+  for the Phase 6 keys (`updateCheckoutSettings`,
+  `updateTaxSettings`, `updateNotificationSettings`) so the
+  settings API can save them with the same validation + audit.
+  New services: `reporting.ts` (`getSalesReport`,
+  `salesReportCsv`, `getDashboardStats`), `store-credit.ts`
+  (issue/use/refund + ledger, balance moved only by conditional
+  updates so "use" can never exceed the balance, even under
+  concurrency), `customer-groups.ts` (groups CRUD + assign +
+  `listAdminCustomers`/`getAdminCustomerDetail`),
+  `legal.ts` (legal pages + versions + redirects),
+  `staff.ts` (invite, deactivate, custom roles, effective
+  permissions), `customer-data.ts` (export + anonymise-in-place
+  delete), `skucodes.ts` (`listMissingSkus`/`countMissingSkus`/
+  `generateMissingSkus`). `receiveReturn` now writes store credit
+  to the ledger when `storeCreditPaisa > 0` on an order with a
+  customer (guest orders cannot receive credit). Subpath exports
+  added to `packages/db/package.json` for the new modules.
+- **Admin UI (§13)** — `/admin/settings` with a left sub-menu and
+  18 sections, each its own page, all actually saving (validated,
+  confirmation message, audit-log entry): Store details, Currency
+  & formats, Locations, Shipping & delivery, Taxes, Payments
+  (Owner-only `settings.payments`), Checkout, Notifications,
+  Staff & permissions, Products & catalogue, Size charts, Import
+  sources, Online Store (links to Themes / Notification templates /
+  Content only — no theme changes from settings), Legal pages
+  (rich text + version history, restore writes a NEW version),
+  SEO & analytics, Domains (primary domain + 301 redirects table
+  + HTTPS enforcement), Data & privacy (export/delete explainer),
+  Backups & audit (schedule display + audit-log link + pg_dump
+  procedure note). Generic `SettingsSectionForm` client component
+  (text/email/url/number/textarea/checkbox/select/lines/
+  multicheck/moneyBdt, saving/success/error states). Staff page
+  is honest about 2FA: `User.twoFactorEnabled` exists but no
+  authenticator/TOTP flow is built, so the setting records the
+  policy only and login does NOT block on it — enforcing it
+  without an authenticator would lock staff out. Staff invites
+  use a temporary password (min 10 chars, Argon2id) shared out of
+  band; no invite email is sent. Custom roles: effective
+  permissions = built-in role permissions PLUS the active custom
+  role's, enforced server-side in `actor()` and the API gates.
+  New admin API routes: `settings/[key]` (GET/PATCH incl.
+  checkout/tax/notifications/discounts merge),
+  `settings/payments/[gateway]` (PATCH),
+  `settings/shipping/rates/[id]` (PATCH), locations, legal,
+  redirects, customer-groups, customers `[id]/group|credit|export`,
+  reports `sales` + `sales.csv`, `products/generate-skus`.
+  `GET /api/redirects/lookup` (public) backs the Edge middleware
+  (`apps/storefront/src/middleware.ts`): active redirects 301,
+  production-only HTTPS enforcement, lookup failure never blocks
+  the request.
+- **Customer groups (§13, needed by discounts)** — minimal
+  management: create/rename/deactivate groups on the admin
+  customers page, assign a customer to a group from the customer
+  detail page (assignment requires an active group). The discount
+  `customerGroup` condition is now usable.
+- **Customers admin** — the Phase 1 placeholder is replaced: real
+  list (search, group filter, pagination, order counts, lifetime
+  spend) and a customer detail page (group assignment, store-credit
+  balance + full ledger, orders, data export, delete-data action
+  with confirmation). Data deletion anonymises the customer row
+  in place (email becomes `deleted-<id>@deleted.invalid`, name/
+  phone/addresses cleared, group removed, credit forfeited with a
+  ledger entry); orders are KEPT as financial records but unlinked
+  (`customerId: null`).
+
+### Reporting + dashboard (§10)
+
+- **Sales reports** — `getSalesReport({from, to})` from real
+  orders in Postgres (Asia/Dhaka calendar dates → UTC bounds):
+  revenue, orders, average order value, top 10 products by
+  revenue, sales by channel, by payment method, and by day.
+  Revenue counts orders that were not cancelled; refunded amounts
+  are NOT subtracted — a refunded order still shows its original
+  total (see DECISIONS.md). CSV export
+  (`salesReportCsv`) with summary + daily + top products +
+  channel + payment method sections. Admin Analytics page
+  rewired to it (`?from&to` Dhaka date inputs, CSV download link);
+  admin dashboard rewired to `getDashboardStats()` (orders,
+  revenue, active products, total variants, low-stock, sold-out,
+  customers, recent orders/products). The stale "arrives in
+  Phase 6" text is removed.
+
+### Carried fixes (Phase 8-owned)
+
+- **Local-disk image serving (Phase 5 finding)** — new
+  disk-streaming route handler `GET /uploads/[...path]`
+  (`apps/storefront/src/app/uploads/[...path]/route.ts`): serves
+  files from the local-disk backend with an image-extension
+  allow-list + MIME map, path-traversal guard (resolved path must
+  stay under the uploads dir), 404 otherwise, `Cache-Control:
+  public, max-age=86400`. On S3/R2 the existing path stays.
+  Uploaded files now serve 200 without a server restart — the
+  batch E2E went from 40/41 to 41/41.
+- **Scheduled-publish scheduler** — verified end-to-end: a draft
+  with a past `scheduledPublishAt` flips to active via
+  `POST /api/jobs/tick` (already wired through
+  `runPendingOrderJobs()` → `applyScheduledPublishes`).
+  `scripts/tick-cron.sh` + a per-minute crontab entry on this VM
+  call the tick endpoint with `JOB_TICK_KEY` (cron installed and
+  the daemon started 2026-12-07; the daemon does NOT auto-start
+  after a VM restart — re-run `/usr/sbin/cron` — and the crontab
+  lives outside `~`, so it is not durable across a VM
+  replacement; the production cron is documented in README).
+- **"Generate missing SKUs" bulk action (Phase 5 bonus)** — on
+  the product list: preview/count of blank-SKU variants in the
+  selection, then generate via the Phase 5 item-code generator
+  (per variant, atomic per-type counters, collision-safe), with
+  one audit entry per product touched. "Missing" = blank SKU
+  (`sku: ""`); the single-product form and batch import both
+  require a SKU, so blanks can only come from legacy/imported
+  rows. API: `GET/POST /api/admin/products/generate-skus`.
+- **Store-credit ledger (Phase 6)** — real ledger (see Schema
+  above): issue/use/refund per customer with a running balance,
+  visible on the customer record and the order/return it came
+  from; "use" can never exceed the balance (conditional update,
+  verified in the E2E: over-use 422, balance unchanged). Amounts
+  are always positive; `kind` gives the direction. Credit is
+  forfeited on data deletion.
+- **Per-variant dimensions (Phase 2 gap)** — length/width/height
+  per variant (cm, optional, 0.1–300) in the product form
+  (L/W/H columns after Weight, validated client + server via
+  `variantInputSchema`), stored on `Variant`, shown on the
+  product edit page. Shipping rates use weight only
+  (`weightGrams`); dimensions are NOT used by shipping — no
+  volumetric pricing in §12 (see DECISIONS.md).
+- **Tests** — 619 total (was 607): core 276 (+1 dimension
+  validation), db 150 (+11 settings/reporting: settings
+  defaults/validation/merge/audit + unknown-key rejection,
+  locations guards, sales report vs DB + CSV + bad-date rejection,
+  dashboard stats, customer groups, store-credit issue/use/
+  refund + over-use blocked, return-with-credit ledger write,
+  legal version/restore + script stripping, redirects, staff
+  invite/custom roles/effective permissions + self-deactivation
+  guard, customer export/delete, generate-missing-SKUs).
+  Production build passes; `npm run lint` + core/db typechecks
+  clean. Fixed along the way: currency settings page passed an
+  inline wrapper to a Client Component (Next.js cannot serialise
+  it) — the server action now coerces `decimalPlaces` itself;
+  `updateDiscountSettings`/`updateNotificationSettings` already
+  existed (duplicate declarations removed); store-details email
+  is now format-validated (the E2E caught a silently-stripped
+  `contactEmail` field name).
+- **Scripted E2E (`scripts/e2e-settings.mjs`, 87/87)** — against a
+  freshly started production server: unauthenticated settings API
+  rejects (401); every settings section saves + validates (422 on
+  bad input) + reads back, and every save appears in the audit
+  log (incl. legal-page version history + restore-as-new-version);
+  all 18 settings pages + dashboard + analytics + customers
+  render (200); sales report revenue + order count match the DB
+  with CSV export; dashboard shows the real order numbers and
+  analytics the real revenue; an image uploaded while the server
+  runs serves 200 WITHOUT a restart and path traversal is blocked
+  (404); a scheduled publish flips via tick (tick without a key
+  → 401); generate-missing-SKUs preview counts 1 and fills the
+  blank SKU with an audit entry; store-credit issue ৳500 → use
+  ৳200 → balance ৳300 → over-use ৳300.01 rejected (422, balance
+  unchanged) → refund ৳100 → balance ৳400, ledger lists all
+  three, and a return with ৳250 credit issues to the ledger;
+  per-variant dimensions (30 × 22.5 × 2 cm) stored and shown on
+  the edit page. The E2E purges everything it creates and
+  restores every setting to its prior value. Regression E2E on
+  the same server: discounts 34/34, checkout 57/57, catalogue
+  15/15, storefront 36/36, theme 28/28, sizecharts 36/36, batch
+  41/41 (the known pre-restart serving limitation is fixed),
+  import 59/59.
+
+### Hardening (§14, §16) — 2026-12-07
+
+- **CSP** — middleware sets a per-request nonce + strict
+  Content-Security-Policy (`script-src 'self' 'nonce-…'`, never
+  `unsafe-inline`; `object-src 'none'`, `frame-ancestors 'none'`,
+  `form-action 'self'`), plus `Referrer-Policy`,
+  `X-Content-Type-Options`, `Permissions-Policy`; allow-list from
+  `RAREHAUL_CSP_ALLOWED_DOMAINS` (connect/img/font only, never
+  script-src). Verified live (home/PDP/admin login).
+- **Login rate limiting** — 5 failures / 15 min per account AND per
+  IP, enforced before the password check; a blocked attempt is
+  distinguishable from a wrong password. In-memory per process
+  (multi-instance needs a shared store — see DECISIONS.md).
+- **Sessions** — staff 60 min, customer 30 days, enforced by a
+  custom Auth.js `jwt.encode` that honours `token.exp` (the stock
+  encoder overwrote it — caught by the hardening E2E, which decodes
+  the real cookie: staff `exp-iat` 3600, customer 2592000).
+- **CAPTCHA** — no provider connected; the Security settings page
+  shows "Not configured" honestly and the setting accepts only
+  `"none"`.
+- **CSRF** — origin/referer check on mutating `/api/*` requests
+  (cross-origin → 403; Auth.js + payment webhooks exempt for their
+  own verification). Verified live.
+- **Security audit** — `scripts/audit-security.mjs`, 122/122 checks
+  (RBAC gates, input validation, CSP/CSRF/rate-limit controls).
+- **Secret scanner** — `.gitleaks.toml` + `scripts/secret-scan.mjs`
+  + `.githooks/pre-commit`; clean (437 files). It found a real
+  issue: the literal dev seed password in README + all 10 E2E
+  usage comments — replaced with `$ADMIN_SEED_PASSWORD` references.
+- **PII in logs** — `logError` redacts phones/emails; audit entries
+  contain no customer PII by design.
+- **Auto-rollback threshold wiring (bug found by audit)** — the
+  service read the threshold only from env vars, so the Security
+  settings field would have silently done nothing; it now reads
+  the DB `security` settings (env override keeps precedence).
+- **§15 fixes** — comma prices accepted/normalised ("1,250" →
+  125000 paisa, ambiguous forms rejected); XLSX `raw: false` keeps
+  leading zeros; formula + merged cells flagged as warnings; new
+  db test: a 5,001-row file is rejected before processing.
+- **Accessibility** — axe-core + jsdom: 8/8 pages 0 violations,
+  13/13 keyboard/mobile/i18n checks, contrast 10/10 AA. Fixed:
+  muted text `#757575` → `#6E6E6E` (failed AA on the `#F5F5F5`
+  surface; a deliberate deviation from the spec §3.1 token) and
+  `aria-pressed` on filter `<Link>`s → `aria-current`.
+- **Backup** — `scripts/backup-db.sh` (pg_dump custom format +
+  sha256) + `docs/BACKUP.md` runbook. Verified twice, including a
+  real restore after a VM restart wiped the Postgres cluster.
+- **Load test** — `scripts/load-test.mjs`: 500 concurrent users,
+  0 errors, 7.3 req/s, p50 68 s / p95 74 s — **target p95 < 800 ms
+  NOT met on this VM** (1.5 shared CPUs saturate; single-user p95
+  388 ms meets the target). Needs dedicated VPS cores + a separate
+  load client; see CHECKLIST.md.
+- **npm audit** — blocked on this VM (registry 403); not a pass,
+  must run on VPS/CI.
+- **Tests** — 648 total (was 619): core 300 (+24: rate-limit,
+  session, log-mask, CSP, pinned 6×27 RBAC matrix, comma prices),
+  db 155 (+5: security settings, XLSX, 5,001-row rejection,
+  auto-rollback threshold), others unchanged. New
+  `scripts/e2e-hardening.mjs` **47/47** on a freshly started
+  production server.
+
+### Final checklist (§17) — 2026-12-07
+
+- **`CHECKLIST.md`** at the repo root: every §17 item with its
+  evidence (test, script run, or recorded check), plus §3A.14 and
+  §15 row-by-row tables and the §18 deliverables list.
+- **DONE with evidence:** 25 of 26 §17 items (the 26th — "every edge
+  case has a passing test" — is partial: 33 of 43 rows have a passing
+  test; the 10 gaps are named in CHECKLIST.md with the exact
+  behaviour: theme optimistic locking/merge view, contrast
+  confirmation on save, alt-text save block, per-section timeout
+  placeholder, publish-while-import/checkout test, "Developer role
+  required", image-in-use delete, compare-at auto-clear on import,
+  gateway-down alternatives, network-drop retry, bag removal and
+  size-chart mismatch warning tests).
+- **Missing docs (§18) written from the actual engine code:**
+  `THEME-GUIDE.md` (staff: editor, versions, publish, ZIP,
+  preview) and `THEME-DEVELOPER.md` (Liquid objects, filters,
+  tags, schema reference, linter, ZIP, versioning/rollback).
+- **README/DECISIONS updated:** README tests section (648 tests,
+  hardening E2E, security/a11y/load/backup scripts), backups
+  section (script + runbook + the second DB wipe/restore);
+  `.env.example` gains `RAREHAUL_CSP_ALLOWED_DOMAINS` and the
+  auto-rollback env overrides; DECISIONS.md gains the full
+  Phase 8 hardening section.
+- **Open (not hidden):** load-test target at 500 concurrent users;
+  npm audit; real-browser keyboard/mobile pass; Lighthouse mobile
+  PDP score; live gateway sandbox verification (needs the user's
+  credentials); CAPTCHA (no provider connected).
+
 ## 0.8.0 — Phase 7: Import from other websites (2026-12-06)
 
 > Backend (schema, adapters, pricing, service, tests) and admin UI

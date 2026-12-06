@@ -132,13 +132,13 @@ export default function SourceJobDetail({ initial, canRun }: { initial: JobData;
       <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-sm text-[#757575]">Adapter: <strong className="text-[#111]">{adapterLabel(job.adapterId)}</strong> · Duplicate rule: <strong className="text-[#111]">{job.onDuplicate === "prices" ? "Update prices and stock only" : job.onDuplicate === "everything" ? "Update everything" : "Skip duplicates"}</strong></p>
-            <p className="text-sm text-[#757575] mt-1">Created {formatDhakaDateTime(job.createdAt)}{job.startedAt ? ` · started ${formatDhakaDateTime(job.startedAt)}` : ""}{job.completedAt ? ` · finished ${formatDhakaDateTime(job.completedAt)}` : ""}</p>
+            <p className="text-sm text-[var(--color-text-muted)]">Adapter: <strong className="text-[#111]">{adapterLabel(job.adapterId)}</strong> · Duplicate rule: <strong className="text-[#111]">{job.onDuplicate === "prices" ? "Update prices and stock only" : job.onDuplicate === "everything" ? "Update everything" : "Skip duplicates"}</strong></p>
+            <p className="text-sm text-[var(--color-text-muted)] mt-1">Created {formatDhakaDateTime(job.createdAt)}{job.startedAt ? ` · started ${formatDhakaDateTime(job.startedAt)}` : ""}{job.completedAt ? ` · finished ${formatDhakaDateTime(job.completedAt)}` : ""}</p>
           </div>
           <StatusBadge status={job.status} />
         </div>
         <div className="mt-4"><ProgressBar pct={job.progressPct} /></div>
-        <p className="text-sm text-[#757575] mt-2">
+        <p className="text-sm text-[var(--color-text-muted)] mt-2">
           {job.processedRows} of {job.totalRows} refs processed
           {report.durationMs !== null ? ` · took ${formatDuration(report.durationMs)}` : ""}
           {active ? " · updating live" : ""}
@@ -159,7 +159,7 @@ export default function SourceJobDetail({ initial, canRun }: { initial: JobData;
           )}
         </div>
         {failedItems.length > 0 && (
-          <p className="text-sm text-[#757575] mt-3">
+          <p className="text-sm text-[var(--color-text-muted)] mt-3">
             Retry limit: 3 per item, with a delay between tries (60s, then 120s, then 240s).{" "}
             {maxRetryUsed
               ? "Every failed item has reached the retry limit — they stay failed with “retry limit reached”."
@@ -186,7 +186,7 @@ export default function SourceJobDetail({ initial, canRun }: { initial: JobData;
       {publishable.length > 0 && canRun && (
         <div className="bg-white border border-[#E5E5E5] rounded-lg p-5">
           <h2 className="font-bold">Publish imported items</h2>
-          <p className="text-sm text-[#757575] mt-1">
+          <p className="text-sm text-[var(--color-text-muted)] mt-1">
             {selected.size} of {publishable.length} imported item{publishable.length === 1 ? "" : "s"} selected.
             Publishing makes the draft product live on the storefront.
           </p>
@@ -203,7 +203,7 @@ export default function SourceJobDetail({ initial, canRun }: { initial: JobData;
       <div className="bg-white border border-[#E5E5E5] rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[#E5E5E5] text-left text-[#757575]">
+            <tr className="border-b border-[#E5E5E5] text-left text-[var(--color-text-muted)]">
               {publishable.length > 0 && canRun && <th className="p-3"><span className="sr-only">Select</span></th>}
               <th className="p-3">Reference</th>
               <th className="p-3">Status</th>
@@ -226,9 +226,9 @@ export default function SourceJobDetail({ initial, canRun }: { initial: JobData;
                   <Link href={`/admin/imports/sources/items/${item.id}`} className="font-semibold hover:underline break-all">
                     {item.draft?.title ?? item.ref}
                   </Link>
-                  <span className="block text-[#757575] text-xs break-all">{item.ref.length > 120 ? `${item.ref.slice(0, 120)}…` : item.ref}</span>
+                  <span className="block text-[var(--color-text-muted)] text-xs break-all">{item.ref.length > 120 ? `${item.ref.slice(0, 120)}…` : item.ref}</span>
                   {item.draft && (
-                    <span className="block text-[#757575] text-xs mt-1">
+                    <span className="block text-[var(--color-text-muted)] text-xs mt-1">
                       {item.draft.variants.length} variant{item.draft.variants.length === 1 ? "" : "s"}
                       {item.draft.variants[0] ? ` · from ${formatBdt(item.draft.variants[0].finalPaisa)}` : ""}
                     </span>
@@ -250,7 +250,7 @@ export default function SourceJobDetail({ initial, canRun }: { initial: JobData;
             ))}
           </tbody>
         </table>
-        {items.length === 0 && <p className="p-5 text-sm text-[#757575]">No items in this job yet.</p>}
+        {items.length === 0 && <p className="p-5 text-sm text-[var(--color-text-muted)]">No items in this job yet.</p>}
       </div>
     </div>
   );
