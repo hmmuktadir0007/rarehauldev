@@ -165,6 +165,10 @@ model Product {
   seoDescription String?
   isDeleted    Boolean       @default(false)
   deletedAt    DateTime?
+  /// Set when an image download for this product failed (spec §6.2):
+  /// the product stays sellable but is flagged in admin until an image
+  /// succeeds. Cleared automatically when an image download succeeds.
+  imageMissing Boolean       @default(false)
   variants     Variant[]
   images       Image[]
   createdAt    DateTime      @default(now())
@@ -350,6 +354,73 @@ model OrderLine {
   @@map("order_lines")
 }
 
+/// Bulk product import job — spec §6.2. One row per uploaded file; image
+/// downloads are child jobs of kind "bulk-upload-images" (one per product).
+/// The file itself is stored via the image storage backend (LocalDisk in
+/// dev, S3/R2 in production) under `imports/<jobId>/...`. Preview, report
+/// and rollback data are JSON snapshots so the job page can render without
+/// re-reading the file. Jobs and reports are kept for 90 days (expiresAt);
+/// a batch can be rolled back within 24 hours of completion if no orders
+/// reference its variants (Phase 6 writes OrderLine rows; until then the
+/// check is trivially true).
+model ImportJob {
+  id               String   @id @default(uuid())
+  /// "bulk-upload" (parse + commit) or "bulk-upload-images" (per product).
+  kind             String   @default("bulk-upload")
+  parentId         String?
+  parent           ImportJob? @relation("ImportJobChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children         ImportJob[] @relation("ImportJobChildren")
+  fileName         String
+  fileKey          String
+  fileSizeBytes    Int
+  /// SHA-256 of the uploaded bytes — re-uploads of the same file are
+  /// detected and reported (idempotency itself is by handle/SKU).
+  fileHash         String
+  mimeType         String   @default("")
+  status           String   @default("uploaded")
+  /// uploaded | parsing | awaiting_review | committing | completed | failed | rolled_back
+  onExisting       String   @default("update")
+  /// update | skip | fail — what to do when product_handle already exists.
+  createCategories Boolean  @default(true)
+  /// Commit option chosen by the admin (import valid rows only).
+  commitValidOnly  Boolean  @default(false)
+  /// Claim timestamp for the worker: a job is processed by exactly one
+  /// worker pass. Claims older than 5 minutes are treated as stale (the
+  /// worker crashed) and may be re-claimed.
+  claimedAt        DateTime?
+  totalRows        Int      @default(0)
+  processedRows    Int      @default(0)
+  progressPct      Int      @default(0)
+  currentRow       Int      @default(0)
+  /// Preview counts + per-product plan (see core/batch.ts).
+  preview          Json?
+  /// Row errors: { row, column, value, rule, fix }[].
+  errors           Json?
+  /// Commit report: totals, duration, created/updated/skipped/failed.
+  report           Json?
+  /// Validated product drafts from the parse step (for the commit step).
+  parsedData       Json?
+  /// Rollback data: per-product created ids / before-snapshots.
+  rollbackData     Json?
+  /// Key of the downloadable error-report CSV (in storage), if any.
+  errorReportKey   String?
+  productId        String?
+  /// For image jobs: the product the images belong to.
+  productHandle    String?
+  createdById      String
+  startedAt        DateTime?
+  completedAt      DateTime?
+  expiresAt        DateTime
+  rolledBackAt     DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status])
+  @@index([parentId])
+  @@index([createdAt])
+  @@map("import_jobs")
+}
+
 model AuditLog {
   id        String   @id @default(uuid())
   userId    String
@@ -447,4 +518,35 @@ model NotificationTemplate {
   createdAt  DateTime @default(now())
 
   @@map("notification_templates")
+}
+
+/**
+ * Generic store settings (key → JSON value). Phase 5 uses key
+ * "sku_codes": { storeShort, typeCodes: [{name, code}] }. Phase 8
+ * settings can reuse this table for other keys instead of adding a
+ * model per setting.
+ */
+model StoreSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@map("store_settings")
+}
+
+/**
+ * Atomic per-prefix counter for generated item codes (Phase 5).
+ * One row per prefix, e.g. "RH-TSH". `nextNumber` is incremented with
+ * a single UPDATE (Prisma `increment`) so two simultaneous generations
+ * never return the same number; the row is created on first use via
+ * upsert (INSERT ... ON CONFLICT DO UPDATE).
+ */
+model SkuCounter {
+  prefix     String   @id
+  nextNumber Int      @default(1)
+  updatedAt  DateTime @updatedAt
+
+  @@map("sku_counters")
 }

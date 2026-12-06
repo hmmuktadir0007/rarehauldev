@@ -70,6 +70,9 @@ export interface VariantRowInput {
   requiresShipping?: boolean;
   taxable?: boolean;
   stock: number;
+  /** Inventory location for this row's stock (batch import, §6.2). When
+   *  absent the default location is used. */
+  locationId?: string | null;
   status?: "active" | "archived";
   imageIds?: string[];
   position?: number;
@@ -198,7 +201,7 @@ export async function getProductByHandle(handle: string) {
 /* Validation                                                          */
 /* ------------------------------------------------------------------ */
 
-function validateSaveInput(input: ProductSaveInput): string[] {
+function validateSaveInput(input: ProductSaveInput, opts: { allowActiveWithoutImages?: boolean } = {}): string[] {
   const errors: string[] = [];
   const productResult = productInputSchema.safeParse({
     title: input.title,
@@ -269,14 +272,16 @@ function validateSaveInput(input: ProductSaveInput): string[] {
     if (skuSeen.has(norm)) errors.push(`Duplicate SKU in this product: ${v.sku}`);
     skuSeen.set(norm, v.sku);
   }
-  // Publish rules.
+  // Publish rules. Batch imports (§6.2) may commit an Active product
+  // before its images are downloaded (the image job runs after the
+  // commit); the image job flips such a product back to draft and flags
+  // it "image missing" when no image succeeds.
   if (input.status === "active") {
-    errors.push(
-      ...validatePublishable({
-        imageCount: input.images.length,
-        variants: input.variants.map((v) => ({ status: v.status ?? "active", sku: v.sku, pricePaisa: v.pricePaisa, weightGrams: v.weightGrams })),
-      })
-    );
+    const publishable = validatePublishable({
+      imageCount: input.images.length,
+      variants: input.variants.map((v) => ({ status: v.status ?? "active", sku: v.sku, pricePaisa: v.pricePaisa, weightGrams: v.weightGrams })),
+    });
+    errors.push(...(opts.allowActiveWithoutImages ? publishable.filter((e) => !e.startsWith("At least one image")) : publishable));
   }
   return errors;
 }
@@ -368,8 +373,12 @@ async function writeAudit(
 /* Products                                                            */
 /* ------------------------------------------------------------------ */
 
-export async function createProduct(input: ProductSaveInput, actor: Actor) {
-  const errors = validateSaveInput(input);
+export async function createProduct(
+  input: ProductSaveInput,
+  actor: Actor,
+  opts: { allowActiveWithoutImages?: boolean } = {},
+) {
+  const errors = validateSaveInput(input, opts);
   if (errors.length > 0) throw new CatalogueValidationError(errors);
   const scheduledPublishAt =
     input.scheduledPublishAt && input.status !== "active" ? new Date(input.scheduledPublishAt) : null;
@@ -395,8 +404,14 @@ export async function createProduct(input: ProductSaveInput, actor: Actor) {
   });
 }
 
-export async function updateProduct(id: string, input: ProductSaveInput, actor: Actor, expectedVersion: number) {
-  const errors = validateSaveInput(input);
+export async function updateProduct(
+  id: string,
+  input: ProductSaveInput,
+  actor: Actor,
+  expectedVersion: number,
+  opts: { allowActiveWithoutImages?: boolean } = {},
+) {
+  const errors = validateSaveInput(input, opts);
   if (errors.length > 0) throw new CatalogueValidationError(errors);
   const scheduledPublishAt =
     input.scheduledPublishAt && input.status !== "active" ? new Date(input.scheduledPublishAt) : null;
@@ -526,10 +541,13 @@ async function syncVariants(
       variantId = created.id;
     }
     keepIds.add(variantId);
+    // Batch imports (§6.2) carry per-variant locations; the product form
+    // uses the default location for every row.
+    const rowLocationId = row.locationId ?? locationId;
     await tx.inventoryLevel.upsert({
-      where: { variantId_locationId: { variantId, locationId } },
+      where: { variantId_locationId: { variantId, locationId: rowLocationId } },
       update: { onHand: row.stock },
-      create: { variantId, locationId, onHand: row.stock, reserved: 0, lowStockThreshold: 2, trackInventory: true, allowBackorder: false },
+      create: { variantId, locationId: rowLocationId, onHand: row.stock, reserved: 0, lowStockThreshold: 2, trackInventory: true, allowBackorder: false },
     });
   }
   // Rows removed from the grid: delete only when no orders reference them,
@@ -1035,6 +1053,119 @@ export async function collectionProducts(collectionId: string): Promise<Collecti
 /* ------------------------------------------------------------------ */
 /* Inventory (§9)                                                      */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Inline variant edit for the products list (§6.3): change a single
+ * variant's price and/or total stock and/or status. Stock is set on the
+ * default location (the list shows total stock). Writes price.change /
+ * stock.adjust audit entries and bumps the product version. Returns the
+ * previous values so the UI can offer undo.
+ */
+export async function updateVariantInline(
+  productId: string,
+  variantId: string,
+  patch: { pricePaisa?: number; stock?: number; status?: "active" | "archived" },
+  actor: Actor,
+): Promise<{ pricePaisa: number; stock: number; status: string }> {
+  if (patch.pricePaisa !== undefined) {
+    const priceError = validatePrice(patch.pricePaisa);
+    if (priceError) throw new CatalogueValidationError([priceError]);
+  }
+  if (patch.stock !== undefined && (!Number.isInteger(patch.stock) || patch.stock < 0 || patch.stock > 1_000_000)) {
+    throw new CatalogueValidationError(["Stock must be a whole number from 0 to 1,000,000"]);
+  }
+  return prisma.$transaction(async (tx) => {
+    const variant = await tx.variant.findUnique({
+      where: { id: variantId },
+      include: { inventory: true, product: { select: { id: true, version: true } } },
+    });
+    if (!variant || variant.productId !== productId) {
+      throw new CatalogueValidationError(["Variant not found"]);
+    }
+    const before = {
+      pricePaisa: variant.pricePaisa,
+      stock: variant.inventory.reduce((n, l) => n + l.onHand, 0),
+      status: variant.status,
+    };
+    const data: { pricePaisa?: number; status?: "active" | "archived" } = {};
+    if (patch.pricePaisa !== undefined) data.pricePaisa = patch.pricePaisa;
+    if (patch.status !== undefined) data.status = patch.status;
+    if (Object.keys(data).length > 0) {
+      await tx.variant.update({ where: { id: variantId }, data });
+    }
+    if (patch.stock !== undefined) {
+      const location = await getDefaultLocationTx(tx);
+      await tx.inventoryLevel.upsert({
+        where: { variantId_locationId: { variantId, locationId: location.id } },
+        update: { onHand: patch.stock },
+        create: { variantId, locationId: location.id, onHand: patch.stock, reserved: 0, lowStockThreshold: 2, trackInventory: true, allowBackorder: false },
+      });
+    }
+    await tx.product.update({ where: { id: productId }, data: { version: { increment: 1 } } });
+    if (patch.pricePaisa !== undefined && patch.pricePaisa !== before.pricePaisa) {
+      await writeAudit(tx, actor, "price.change", "Variant", variant.sku, { pricePaisa: before.pricePaisa }, { pricePaisa: patch.pricePaisa });
+    }
+    if (patch.stock !== undefined && patch.stock !== before.stock) {
+      await writeAudit(tx, actor, "stock.adjust", "Variant", variant.sku, { onHand: before.stock }, { onHand: patch.stock, reason: "correction", source: "products list" });
+    }
+    return before;
+  });
+}
+
+/**
+ * Attach one downloaded image to a product (batch image job, §6.2).
+ * Clears the "image missing" flag — a successful download proves the
+ * product has images again.
+ */
+export async function attachImageToProduct(
+  productId: string,
+  image: ImageRowInput,
+  actor: Actor,
+): Promise<string> {
+  return prisma.$transaction(async (tx) => {
+    const product = await tx.product.findUnique({ where: { id: productId }, select: { id: true, images: true } });
+    if (!product) throw new CatalogueValidationError([`Product not found: ${productId}`]);
+    const created = await tx.image.create({
+      data: {
+        productId,
+        url: image.url,
+        altText: image.altText,
+        width: image.width,
+        height: image.height,
+        fileSize: image.fileSize,
+        sortOrder: product.images.length,
+        variantIds: image.variantIds ?? [],
+      },
+    });
+    if (product.images.length === 0) {
+      await tx.product.update({ where: { id: productId }, data: { imageMissing: false } });
+    }
+    await writeAudit(tx, actor, "import.images", "Product", productId, null, { imageId: created.id, url: image.url });
+    return created.id;
+  });
+}
+
+/** Set (or clear) the "image missing" flag; optionally flip Active → draft. */
+export async function setProductImageMissing(
+  productId: string,
+  missing: boolean,
+  actor: Actor,
+  opts: { draftWhenMissing?: boolean } = {},
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const product = await tx.product.findUnique({
+      where: { id: productId },
+      select: { id: true, status: true, images: true },
+    });
+    if (!product) throw new CatalogueValidationError([`Product not found: ${productId}`]);
+    const data: { imageMissing: boolean; status?: "draft" } = { imageMissing: missing };
+    if (missing && opts.draftWhenMissing && product.status === "active" && product.images.length === 0) {
+      data.status = "draft";
+    }
+    await tx.product.update({ where: { id: productId }, data });
+    await writeAudit(tx, actor, "import.images", "Product", productId, { imageMissing: !missing }, { imageMissing: missing, ...(data.status ? { status: data.status } : {}) });
+  });
+}
 
 export async function listInventory(locationId?: string) {
   const location = locationId

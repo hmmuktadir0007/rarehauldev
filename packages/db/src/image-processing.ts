@@ -43,6 +43,12 @@ export interface ProcessImageInput {
   existingCount: number;
   /** Storage prefix, e.g. `products/<productId>` or `tmp/<uploadId>`. */
   prefix: string;
+  /**
+   * Batch image upload (§6.2): the stored canonical file must be WebP.
+   * The original is converted to WebP (quality 85, dimensions kept)
+   * before storing; derived WebP/AVIF variants are generated from it.
+   */
+  canonicalWebp?: boolean;
 }
 
 /** Validate + resize + store one image. Throws an Error with a user-facing message. */
@@ -52,22 +58,29 @@ export async function processImage(
 ): Promise<ProcessedImage> {
   const inspected = inspectImageFile({ buffer: input.buffer, bytes: input.buffer.length, existingCount: input.existingCount });
   if ("error" in inspected) throw new Error(inspected.error);
-  const { mime, width, height } = inspected;
+  let { mime } = inspected;
+  const { width, height } = inspected;
 
   const { default: sharp } = await import("sharp");
+
+  let buffer = input.buffer;
+  if (input.canonicalWebp && mime !== "image/webp") {
+    buffer = await sharp(input.buffer).webp({ quality: 85 }).toBuffer();
+    mime = "image/webp";
+  }
 
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "avif";
   const base = `${input.prefix}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const originalKey = `${base}.${ext}`;
-  const stored = await storage.put(originalKey, input.buffer, mime);
+  const stored = await storage.put(originalKey, buffer, mime);
 
   const derived: ProcessedImage["derived"] = [];
-  const pipeline = sharp(input.buffer);
+  const pipeline = sharp(buffer);
   const meta = await pipeline.metadata();
   for (const w of IMAGE_TARGET_WIDTHS) {
     if (w >= (meta.width ?? width)) continue; // never upscale
     for (const format of IMAGE_DERIVED_FORMATS) {
-      const buf = await sharp(input.buffer)
+      const buf = await sharp(buffer)
         .resize({ width: w, withoutEnlargement: true })
         .toFormat(format, { quality: 80 })
         .toBuffer();
@@ -83,7 +96,7 @@ export async function processImage(
     mime,
     width,
     height,
-    bytes: input.buffer.length,
+    bytes: buffer.length,
     derived,
     warning: Math.max(width, height) < 1200
       ? "Image resolution is below 1200 px on the longest side; quality may suffer on large screens"

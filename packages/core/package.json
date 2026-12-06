@@ -23,7 +23,9 @@
     "./time": "./src/time.ts",
     "./password": "./src/password.ts",
     "./storefront": "./src/storefront.ts",
-    "./sizecharts": "./src/sizecharts.ts"
+    "./sizecharts": "./src/sizecharts.ts",
+    "./batch": "./src/batch.ts",
+    "./skucodes": "./src/skucodes.ts"
   },
   "scripts": {
     "test": "vitest run --coverage",

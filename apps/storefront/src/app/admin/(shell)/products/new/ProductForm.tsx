@@ -18,6 +18,7 @@ import {
   saveProduct,
   type ActionResult,
 } from "@/lib/admin-actions";
+import { generateSkuAction } from "@/lib/admin-sku-codes";
 import type { ProductSaveInput, VariantRowInput } from "@ecommerce/db/catalogue";
 
 export interface FormCategory { id: string; name: string; slug: string; parentId: string | null }
@@ -149,6 +150,8 @@ export default function ProductForm({
 
   const [axes, setAxes] = useState<AxisDraft[]>(initial ? axesFromInitial(initial) : emptyAxes());
   const [rows, setRows] = useState<FormRow[]>(() => initialRows(initial));
+  const [generatingSkuKey, setGeneratingSkuKey] = useState<string | null>(null);
+  const [skuGenError, setSkuGenError] = useState<string | null>(null);
   const [pendingAxes, setPendingAxes] = useState<AxisDraft[] | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
 
@@ -447,6 +450,25 @@ export default function ProductForm({
     markDirty();
   };
 
+  /** Fill one variant's SKU with the next generated item code
+   * (RH-TSH-0001 style). The type is the product type field, else the
+   * selected category, else "General". Each click consumes a number,
+   * even if the form is never saved — gaps are expected. */
+  const generateSkuForRow = async (key: string) => {
+    const typeName = productType.trim()
+      || categories.find((c) => c.id === categoryId)?.name
+      || "General";
+    setGeneratingSkuKey(key);
+    setSkuGenError(null);
+    const res = await generateSkuAction(typeName);
+    setGeneratingSkuKey(null);
+    if (res.ok && res.sku) {
+      updateRow(key, { sku: res.sku });
+    } else {
+      setSkuGenError(res.errors?.[0] ?? "Could not generate an item code.");
+    }
+  };
+
   const deleteRow = (key: string) => {
     setRows((prev) => prev.filter((r) => r.variantKey !== key));
     markDirty();
@@ -709,6 +731,8 @@ export default function ProductForm({
       {/* Options and variant grid */}
       <section className={sectionCls}>
         <h2 className="font-bold">Options and variants</h2>
+        <p className="text-sm text-[#757575]">Each variant needs its own SKU. Use Generate next to a SKU to fill the next item code for this product&apos;s type (e.g. RH-TSH-0001) — codes are sequential per type and never reused.</p>
+        {skuGenError && <p className="text-sm text-[#D30005]" role="alert">{skuGenError}</p>}
         <div>
           <label htmlFor="pf-code" className={labelCls}>Product code (for SKU suggestions)</label>
           <input id="pf-code" value={productCode} onChange={(e) => { setProductCode(e.target.value); markDirty(); }} className={inputCls} placeholder="e.g. TEE" />
@@ -783,8 +807,15 @@ export default function ProductForm({
                         checked={!!r.selected}
                         onChange={(e) => updateRow(r.variantKey, { selected: e.target.checked })} /></td>
                       <td className="p-2 whitespace-nowrap">{r.variantKey}</td>
-                      <td className="p-2"><input value={r.sku} aria-label={`SKU for ${r.variantKey}`}
-                        onChange={(e) => updateRow(r.variantKey, { sku: e.target.value })} className="w-36 border border-[#E5E5E5] rounded px-2 py-1 font-mono text-xs" /></td>
+                      <td className="p-2"><div className="flex items-center gap-1">
+                        <input value={r.sku} aria-label={`SKU for ${r.variantKey}`}
+                          onChange={(e) => updateRow(r.variantKey, { sku: e.target.value })} className="w-36 border border-[#E5E5E5] rounded px-2 py-1 font-mono text-xs" />
+                        <button type="button" onClick={() => generateSkuForRow(r.variantKey)} disabled={generatingSkuKey === r.variantKey}
+                          title={`Generate the next item code for ${productType.trim() || categories.find((c) => c.id === categoryId)?.name || "General"}`}
+                          className="shrink-0 text-xs border border-[#E5E5E5] rounded px-2 py-1 hover:bg-[#F5F5F5] disabled:opacity-50">
+                          {generatingSkuKey === r.variantKey ? "…" : "Generate"}
+                        </button>
+                      </div></td>
                       <td className="p-2"><input value={(r.pricePaisa / 100).toFixed(2)} aria-label={`Price for ${r.variantKey}`} inputMode="decimal"
                         onChange={(e) => { const v = Number(e.target.value); if (!Number.isNaN(v)) updateRow(r.variantKey, { pricePaisa: Math.round(v * 100) }); }} className="w-20 border border-[#E5E5E5] rounded px-2 py-1" /></td>
                       <td className="p-2"><input value={r.compareAtPaisa != null ? (r.compareAtPaisa / 100).toFixed(2) : ""} aria-label={`Compare-at for ${r.variantKey}`} inputMode="decimal" placeholder="—"

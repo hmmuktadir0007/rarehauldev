@@ -92,16 +92,41 @@ server-side (`packages/core/src/rbac.ts`).
 ## Tests
 
 ```bash
-npm test                          # Vitest, packages/core, with coverage (167 tests)
+npm test                          # Vitest, packages/core, with coverage (207 tests)
 npm test --workspace=@ecommerce/theme-engine  # Liquid engine: renderer, schema, linter, ZIP, scope (53 tests)
-npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (48 tests incl. 13 size-chart tests)
-npm run test:all                  # all workspace test suites
+npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (69 tests incl. 13 batch + 7 SKU-generator tests)
+npm test --workspace=@ecommerce/storefront  # storefront lib tests (9 import-guard tests)
+npm run test:all                  # all workspace test suites (338 tests)
 npx tsx scripts/e2e-catalogue.mjs # end-to-end vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-storefront.mjs # Phase 3 storefront checks vs a running server (needs ADMIN_PASSWORD)
 node scripts/e2e-theme.mjs      # Phase 3A theme checks vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-sizecharts.mjs # Phase 4 size-chart checks vs a running server (needs ADMIN_PASSWORD)
+npx tsx scripts/e2e-batch.mjs   # Phase 5 batch-import checks vs a freshly started server (needs ADMIN_PASSWORD)
 node scripts/reseed-theme.mjs   # dev: sync repo theme files into the live theme (needs ADMIN_PASSWORD)
 ```
+
+E2E runs need a freshly started production server (see the cold-start
+probe note in DECISIONS.md) and the seed admin password from `.env`
+(`ADMIN_SEED_PASSWORD`):
+
+```bash
+npm run build && PORT=3000 npm start   # from the repo root
+ADMIN_PASSWORD=$(python3 -c "import re;print(re.search(r'^ADMIN_SEED_PASSWORD=(.*)$', open('.env').read(), re.M).group(1).strip('\"'))") npx tsx --env-file=.env scripts/e2e-batch.mjs http://localhost:3000
+```
+
+Batch serving check: `next start` serves only the `public/` tree as it
+was when the server started, so images uploaded during the run 404
+until a restart. Run the main batch E2E with `E2E_KEEP=1`, restart the
+server, then verify serving and clean up with:
+
+```bash
+E2E_KEEP=1 npx tsx --env-file=.env scripts/e2e-batch.mjs http://localhost:3000
+# restart the production server, then:
+npx tsx --env-file=.env scripts/e2e-batch.mjs --serve-only
+```
+
+(On S3/R2, the production storage path, uploaded files serve
+immediately and no restart is needed.)
 
 Lighthouse (PDP, mobile): Chrome is not installed on this VM. Use the
 sandboxed Chromium kept current in the image:

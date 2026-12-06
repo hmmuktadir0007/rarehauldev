@@ -1,5 +1,190 @@
 # CHANGELOG.md
 
+## 0.6.0 — Phase 5: Batch upload (2026-12-06)
+
+### Built
+
+- **Batch product upload, service layer (§6.2)**: CSV (UTF-8, BOM
+  tolerated) and XLSX, 5 MB / 5,000-row limits with plain-language
+  split-the-file errors. Exact case-sensitive columns (25, `BATCH_COLUMNS`
+  in `packages/core/src/batch.ts`); missing required columns fail the
+  whole job with the list; every row is validated and ALL errors are
+  collected (row, column, value, rule, suggested fix) — never stops at
+  the first. Preview counts (products/variants to create/update, rows
+  with errors); error report CSV with an extra `error` column; commit
+  only on admin confirmation, in per-product transactions; rows with
+  errors block the commit unless "Import valid rows only" is chosen.
+  Progress as percentage + current row. Idempotency: products matched
+  by `product_handle`, variants by SKU; re-upload updates (or skips /
+  fails per the `onExisting` setting) and never duplicates. Image
+  download runs as a separate job per product; a failed URL is recorded
+  in the report and flags the product "image missing" (Active → draft
+  when no image succeeds) without failing the product. Job report:
+  totals, duration, created/updated/skipped/failed with links,
+  downloadable error file; jobs kept 90 days. Rollback within 24 hours
+  when no orders reference the batch's variants (checked via
+  `OrderLine`; orders don't exist yet — Phase 6 — so the check is
+  trivially true until then). Migration
+  `20261206190000_phase5_batch_upload` (additive): `import_jobs` table
+  + `Product.imageMissing`.
+- **Background jobs: Postgres, not Redis** (DECISIONS.md): Redis is not
+  running on this VM, so jobs are `import_jobs` rows with an in-process
+  worker (`runPendingImportJobs`), kicked with Next.js `after()`. The
+  job model is the same one a BullMQ adapter would use. Jobs are
+  claimed atomically (`claimedAt`, 5-minute stale window) so two kicks
+  can never process the same job twice — found during verification,
+  when concurrent kicks created duplicate products.
+- **Batch image upload (user-added, 2026-12-06)**: standalone bulk
+  image upload from the same import area. Drag-drop + file picker;
+  magic-byte validation (corrupt files rejected per file with a clear
+  message, rest continue; >10 MB rejected). Every image is converted
+  to WebP as the canonical stored file (also for images downloaded
+  from CSV `image_urls`). Matching: filename stem = variant SKU, exact
+  and case-insensitive — confirmed by the user: `TYM-WZX-043.jpg`
+  attaches to the variant with `SKU: TYM-WZX-043`. No SKU match → try
+  the product handle (product gallery). Neither → unmatched list with
+  reason, not attached. Multiple images per SKU attach in upload
+  order; max 20 images per product enforced, extras reported not
+  dropped. Preview before commit; same job/report model (90 days);
+  audit-logged. Pinned by the `TYM-WZX-043` test in
+  `packages/core/tests/batch-images.test.ts`.
+- **Item code (SKU) generator (user-added, 2026-12-06)**: format
+  `{STORE}-{TYPE}-{NNNN}`, e.g. `RH-TSH-0001`. Store short defaults to
+  `RH`, changeable in settings; existing issued codes never change.
+  Type codes per product type (T-Shirt → TSH, Panjabi → PNJ, Kurta →
+  KRT, Frock → FRK as defaults), manageable at
+  `/admin/imports/sku-codes` with auto-suggestion from the type name
+  (first consonants) and validation (A–Z only, 2–4 chars, unique).
+  Numbering is sequential per type prefix, zero-padded to 4 digits,
+  with an atomic per-prefix counter in Postgres
+  (`sku_counters`, single-statement increment — parallel generations
+  never return the same code; a colliding code is skipped, never
+  fails the creation). Works in three places: a Generate button next
+  to the SKU field in the single-product form (type = product type,
+  else category, else General); batch import rows with a blank SKU get
+  one generated at parse time, shown in the preview
+  (`preview.generatedSkus`) and the job report; the "generate missing
+  SKUs" bulk action is a bonus left for Phase 8. Codes are per variant
+  (a T-shirt in 3 sizes gets three sequential codes). Generated SKUs
+  pass the same validation as manual ones. Tests: core 9, db 7 (incl.
+  10-way parallel generation), batch blank-SKU preview/commit test.
+- **Admin UI (§6.2 + §6.3)**: jobs list at `/admin/imports` (status,
+  progress, report link, rollback where eligible, "Item codes" link to
+  the SKU-code editor); new-import page `/admin/imports/new` (XHR
+  upload with a real progress bar, `onExisting` update/skip/fail,
+  create-categories toggle; a failed upload can be retried without
+  re-uploading the whole batch); job detail `/admin/imports/[id]`
+  (2 s polling while active, preview counts + per-product table, full
+  error table, error-CSV download, commit blocked by default while
+  rows have errors unless "Import valid rows only" is ticked, report
+  with product links + image results, rollback within 24 h with a
+  blocked-when-ordered explanation, retry parse); batch-images page
+  `/admin/imports/images` (multi-file XHR, per-file rejected feedback,
+  match preview + confirm on the job page); SKU-code editor at
+  `/admin/imports/sku-codes` (store short + type→code table with
+  next-code preview, add/remove, auto-suggest-on-typing, save with
+  validation). Route handlers under `/api/admin/imports/`: `POST
+  /upload` (201 + jobId, duplicate flag), `GET /[id]/status`, `GET
+  /template?format=csv|xlsx`, `GET /[id]/errors.csv` (stored report,
+  or error-list CSV fallback; 404 when no errors), `POST /jobs/run`,
+  `POST /images` (201 + per-file rejected list) — all session + RBAC
+  first (401 unauthenticated / 403 unauthorised). Server actions in
+  `lib/admin-imports.ts` (list/get jobs, create upload job, retry
+  parse, request commit with validOnly, rollback, image-batch
+  create/commit; all gated via `actor("imports.run" |
+  "imports.review")`, worker kicked with `after()`), plus
+  `lib/import-guards.ts` (401-vs-403 session check, 5 MB/type file
+  validation with the split message, 50-file image-batch guard) and
+  `lib/format-dhaka.ts` (Asia/Dhaka display + durations). §6.3 on the
+  product list: bulk set status, add/remove tags, assign manual
+  collection, assign/remove size chart, price change by percent OR
+  fixed amount with a preview modal listing every SKU old → new before
+  applying, archive, delete; inline price/stock editing with undo for
+  single-variant products (multi-variant rows link to the edit page).
+  Nothing deferred to Phase 8 — every §6.3 item is implemented.
+- **Tests**: core 207 (incl. 23 batch + 7 batch-images + 9 SKU-generator, incl. the
+  `TYM-WZX-043` SKU-match test), db 69 (incl. 13 batch-service tests:
+  parse, missing columns, all-errors collection + commit block,
+  valid-only commit, idempotent re-upload, XLSX parity, image download
+  good/bad URL, rollback within 24h + blocked after an order, XLSX
+  template, WebP conversion, SKU/handle image matching, blank-SKU
+  generation in preview + report; plus 7 SKU-generator service tests
+  incl. 10-way parallel generation; plus 1 storage-path regression
+  test), theme-engine 53, storefront 9 (import guards). **Total 338,
+  all passing.** Typecheck clean; production build green.
+- **Verification (2026-12-06)**: scripted E2E `scripts/e2e-batch.mjs`
+  against a freshly started production server — **40/41 checks passed**
+  (valid CSV → preview with blank-SKU generated code → commit → PDPs
+  200; bad CSV → all errors, commit blocked by default, valid-only
+  commit; re-upload → 0 creates / 2 updates, no duplicates; image
+  URLs good → WebP, bad → imageMissing + draft; image batch 2 SKU
+  matches / 1 unmatched / 1 rejected; rollback within 24 h). The one
+  failure was the "attached WebP serves 200" check — see the
+  `next start` public-dir finding below. Re-run after a server restart
+  with `scripts/e2e-batch.mjs --serve-only`: **7/7 serve checks passed**
+  (3 WebP images serve 200 with `image/webp`, PDPs embed them).
+  Other suites re-run green against the same fresh server: catalogue
+  15/15, storefront 36/36, theme 28/28, sizecharts 36/36.
+
+### Fixed during verification
+- Rollback order check was blind: created products recorded
+  `variantIds: []`, so an order for a batch variant never blocked the
+  rollback (the delete then failed on the FK constraint and was
+  swallowed as "skipped"). Now records the real variant IDs after
+  creation, and the union of before + after IDs for updates.
+- CSV image-URL downloads stored the original format; now converted
+  to WebP canonical like the batch image upload.
+- Test DB migration drift: the Phase 5 migration SQL gained
+  `claimedAt` after it was already recorded as applied in the dev/test
+  databases, so `migrate deploy` skipped it and the column was missing.
+  Applied manually to both dev databases; fresh databases get it from
+  the migration file. Never edit an applied migration again — new
+  change, new migration.
+- **LocalDiskStorage path bug (found by E2E):** `put(key)` wrote to
+  `<rootDir>/<key>` while the returned URL claimed
+  `/uploads/<key>` — every uploaded image 404d. The doc comment said
+  files go under `<root>/public/uploads`, and all callers pass
+  `process.cwd() + "/public"` as root, so the fix was in
+  `LocalDiskStorage` (`packages/db/src/storage.ts`): all paths now
+  resolve under `rootDir/uploads` via a private `resolve()` helper
+  (put/delete/get). Seed images are data-URI SVGs, so the storefront
+  never exercised real file serving until now — that is why nobody
+  caught it. Regression test: `packages/db/tests/storage.test.ts`
+  (writes under root/uploads, URL matches, get round-trips, delete
+  removes). The pre-existing image test in
+  `packages/db/tests/catalogue.test.ts` passed the uploads dir itself
+  as the root, compensating for the bug — updated to pass the public
+  dir as root, matching the documented contract. Misplaced files from
+  the broken path (untracked `apps/storefront/public/{imports,
+  products}` and `packages/db/public/{imports,products,test}` —
+  E2E/smoke artifacts only) were deleted, and `.gitignore` gained
+  `**/public/uploads/`.
+- **SKU churn on re-upload (found by E2E):** re-uploading a file with a
+  blank SKU allocated a NEW generated code each time instead of reusing
+  the existing variant's SKU — every re-import churned the item code,
+  breaking "issued codes never change". Fixed in `runParseJob`: on the
+  update path, a blank row whose variantKey matches an existing variant
+  of the existing product reuses that variant's SKU (pinned by a db
+  test). The reuse also now sets the variant action to "update" and
+  corrects the preview counts (they previously said 1 variant to
+  create on a re-upload).
+- **`next start` serves only the public/ tree as of startup (found by
+  E2E, verified 2026-12-06):** a file written to
+  `apps/storefront/public/uploads/` while the production server runs
+  returns 404 until the server restarts — even a plain `test.txt`
+  probe 404d, and new files/subdirectories created after start 404d
+  while pre-start files served 200; after a restart everything served.
+  This is a serving-layer behaviour, not a storage bug (the storage
+  layer is proven by unit test). Operational consequence: on the
+  local-disk backend, images uploaded at runtime need a server restart
+  (or a reverse-proxy/static mount) to become visible; on S3/R2 (the
+  production storage path) URLs serve immediately, so this does not
+  apply there. The E2E script documents it and splits the serving
+  check into `scripts/e2e-batch.mjs --serve-only`, run after a fresh
+  restart (with `E2E_KEEP=1` on the main run). A proper fix — e.g. a
+  route handler streaming uploads from disk — is a Phase 8 /
+  deployment decision, not a Phase 5 change.
+
 ## 0.5.0 — Phase 4: Size charts (2026-12-06)
 
 ### Built

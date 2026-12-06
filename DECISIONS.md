@@ -373,6 +373,155 @@ owner says otherwise. Every choice below was made, not asked.
   empty state. That is correct behaviour for an unassigned product,
   not a bug.
 
+## Phase 5 — Batch upload (2026-12-06)
+
+### Background jobs: Postgres, not Redis/BullMQ
+- Redis is not running on this VM (port 6379 closed, no redis-cli), so
+  batch jobs are Postgres rows (`import_jobs`) with an in-process worker
+  (`runPendingImportJobs` in `@ecommerce/db/batch`), kicked with Next.js
+  `after()` from the upload/commit actions. The job model (statuses,
+  progress, report, rollback data) is the same one a BullMQ adapter would
+  use — swapping the runner later does not change the data or the admin UI.
+- **Job claiming (found during Phase 5 verification, 2026-12-06):** the
+  first implementation had no claim step, so two kicks of the same job
+  (e.g. the admin's confirm + a manual worker run, or the worker + a
+  direct service call) processed it concurrently and created duplicate
+  products / hit the category-slug unique constraint. Fix: `ImportJob`
+  gained `claimedAt`; a worker pass claims a job atomically
+  (`updateMany` where status matches AND `claimedAt` is null or older
+  than 5 minutes) before running it, and only the claimer proceeds.
+  Stale claims (> 5 min, worker crashed) may be re-claimed. Verified by
+  the db test suite, which now waits for the worker instead of racing it.
+
+### Batch image upload — matching rule (user-confirmed 2026-12-06)
+- **"Item ID" means the variant SKU.** Confirmed by the user with the
+  example from his screenshot: a product showing `SKU: TYM-WZX-043` —
+  an image file named `TYM-WZX-043.jpg` (filename stem = the SKU)
+  attaches to that variant.
+- Matching rule, in order:
+  1. File-name stem (filename without extension, e.g. `TYM-WZX-043`
+     from `TYM-WZX-043.jpg`) is matched against variant SKUs, exact
+     match, **case-insensitive** (`tym-wzx-043.png` matches SKU
+     `TYM-WZX-043` too). A match attaches the image to that variant
+     (as a variant image, linked via that variant, so it shows in the
+     variant's gallery).
+  2. If no SKU matches, the stem is tried against product handles —
+     a match attaches the image to the product gallery.
+  3. Anything matching neither goes into an unmatched list with the
+     reason shown (`No variant SKU or product handle matches "<stem>".`)
+     and is simply not attached (listed in the job report).
+- Multiple images may match the same SKU — all attach in upload order.
+  Max 20 images per product is enforced; extras are reported, not
+  silently dropped. Every uploaded image is converted to WebP as the
+  canonical stored file (via the Phase 2 sharp pipeline,
+  `processImage` `canonicalWebp` option). Non-image files are rejected
+  per file (the rest continue); files over 10 MB are rejected with a
+  clear message; a failed WebP conversion is recorded per file and does
+  not stop the batch.
+- Assumption recorded: no other identifier (e.g. barcode, product ID,
+  image URL) is used for matching. If the user later means something
+  else by "item ID", only the matcher in `packages/core/src/batch.ts`
+  (`matchBatchImageFiles`) needs to change; the preview/commit/report
+  flow is unchanged. Pinned by the `TYM-WZX-043` test in
+  `packages/core/tests/batch-images.test.ts`.
+- WebP canonical applies to images downloaded from CSV `image_urls`
+  too, not only to the standalone batch upload — one rule for every
+  image the batch flow ingests.
+
+### Migration discipline (lesson, 2026-12-06)
+- The Phase 5 migration SQL was edited (added `claimedAt`) AFTER it
+  had already been applied to the dev and test databases, so `migrate
+  deploy` skipped it and the column was missing until applied manually
+  to both databases. Never edit an applied migration again — a new
+  change gets a new migration. Fresh databases are unaffected (they
+  apply the current file).
+
+### Phase 6 handoff — batch rollback vs orders
+- A batch can be rolled back within 24 hours **only if no orders have
+  been placed for its variants**. Orders do not exist yet (Phase 6), so
+  the rule is trivially true for now; `rollbackImportJob` already checks
+  `OrderLine` references and refuses when any exist. Phase 6 must write
+  the order lines against the same variant IDs so this check becomes
+  real, and must also write `OrderLine.sizeChartVersion` at order time
+  (Phase 4 handoff).
+
+### Item code (SKU) generator (user-added, 2026-12-06)
+- Format `{STORE}-{TYPE}-{NNNN}`, e.g. `RH-TSH-0001`. Store short
+  defaults to `RH` (Rarehaul), changeable in settings; existing issued
+  codes never change once generated.
+- Type codes: one per product type / category — defaults T-Shirt →
+  TSH, Panjabi → PNJ, Kurta → KRT, Frock → FRK. Managed at
+  `/admin/imports/sku-codes` (store short + type → code table, next
+  code preview per type). Codes are uppercase A–Z only, 2–4 chars,
+  unique among types. A new type gets an auto-suggested code (first
+  consonants of the name: T-Shirt → TSH, Panjabi → PNJ, Kurta → KRT;
+  Frock → FRK is a seeded default, the consonant rule gives FRC) that
+  the admin can override; the suggestion is auto-registered on first
+  use so the same type always gets the same code.
+- **Per variant, not per product** (user was told; did not ask for
+  one-code-per-product): a T-shirt in 3 sizes gets three sequential
+  codes. Recorded here per the user's instruction.
+- Numbering: sequential per type prefix, zero-padded to 4 digits, each
+  type its own sequence. Concurrency-safe: one `sku_counters` row per
+  prefix (`RH-TSH`), number reserved with a single atomic UPDATE
+  (`nextNumber: {increment: 1}`, missing row created by a retry loop);
+  two simultaneous generations never return the same code. If a
+  generated code collides with an existing SKU, the next number is
+  tried — creation never fails on a collision. Generated SKUs pass the
+  same `validateSku` as manual ones.
+- Where it works: (1) Generate button next to the SKU field in the
+  single-product form — type is the product's `productType` field,
+  else the selected category's name, else "General"; (2) batch import
+  rows with a blank SKU get one generated at parse time, shown in the
+  preview (`preview.generatedSkus`) and the job report, with a
+  commit-time safety net (blank leftovers allocated at commit;
+  allocated codes re-checked and replaced if taken since parse);
+  (3) "generate missing SKUs" bulk action on the product list is a
+  bonus, NOT built — deferred to Phase 8.
+- Settings storage: generic `store_settings` key-value table (key
+  `sku_codes`, JSON `{storeShort, typeCodes: [{name, code}]}`) so
+  Phase 8 settings can reuse the table; the mapping editor is gated
+  on `imports.run` (not `settings.edit`, which is Owner/Admin-only —
+  Catalogue Managers run imports and need to generate codes for new
+  types). The Generate button is gated on `products.create`/`edit`.
+- Numbers are consumed at generation time (form button, batch parse),
+  so an abandoned form or job leaves a gap in the sequence — gaps are
+  expected and harmless.
+- Batch type source: batch rows carry no product-type column, so the
+  type is the leaf category name from `category_path` (e.g.
+  "T-Shirts" from "Men > Tops > T-Shirts"), the existing category's
+  name when the path is empty, else "General". Note "T-Shirts" (plural)
+  is a different type from "T-Shirt" — TSH is already taken by
+  "T-Shirt", so "T-Shirts" suggests TSHR; the admin can map it
+  explicitly if wanted.
+
+### Verification findings (2026-12-06)
+- **LocalDiskStorage path bug:** `put(key)` wrote to `<rootDir>/<key>`
+  while the returned URL claimed `/uploads/<key>` — every uploaded
+  image 404d. Fixed in `packages/db/src/storage.ts`: all paths resolve
+  under `rootDir/uploads`. Seed images are data-URI SVGs, so the
+  storefront never exercised real file serving until Phase 5. Pinned
+  by `packages/db/tests/storage.test.ts`.
+- **SKU churn on re-upload:** a blank-SKU row re-uploaded used to
+  allocate a NEW generated code each time instead of reusing the
+  existing variant's SKU. Fixed in `runParseJob`: the update path
+  reuses the existing variant's SKU by variantKey; the reuse also
+  corrects the preview counts (variant action set to "update").
+- **`next start` serves only the public/ tree as of startup:** files
+  written to `apps/storefront/public/uploads/` while the production
+  server runs return 404 until it restarts (verified with a plain
+  `test.txt` probe: 404 while running, 200 after restart; new files
+  and new subdirectories both affected). This is a serving-layer
+  behaviour, not a storage bug. Consequence: on the local-disk backend
+  (dev default), images uploaded at runtime need a server restart or a
+  reverse-proxy/static mount to become visible; on S3/R2 (the
+  production storage path) URLs serve immediately, so it does not
+  apply there. The E2E script documents this and splits the serving
+  check into `scripts/e2e-batch.mjs --serve-only`, run after a fresh
+  restart (main run with `E2E_KEEP=1`). A proper fix — e.g. a route
+  handler streaming uploads from disk — is a Phase 8 / deployment
+  decision, not a Phase 5 change.
+
 ## Phase 9: MCP server (decided 2026-12-06, user decision)
 - The store will expose an MCP server (Streamable HTTP at /mcp) so AI
   assistants (Muse, Claude, Cursor, etc.) can connect to Rarehaul like any

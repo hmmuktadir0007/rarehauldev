@@ -1,23 +1,27 @@
 import Link from "next/link";
 import { formatBDT } from "@ecommerce/core/money";
-import { listProducts } from "@ecommerce/db/catalogue";
+import { getSizeCharts, listCollections, listProducts } from "@ecommerce/db/catalogue";
 import ProductsTable from "./ProductsTable";
 
-/** Products list (spec §4.1) — Phase 2: DB-backed, bulk actions, inline
- *  editing, duplicate/delete/restore, soft-deleted filter. */
+/** Products list (spec §4.1 + §6.3) — Phase 2: DB-backed, bulk actions,
+ *  inline editing, duplicate/delete/restore, soft-deleted filter. */
 export default async function AdminProductsPage({
   searchParams,
 }: {
   searchParams: Promise<{ search?: string; status?: string; deleted?: string; page?: string }>;
 }) {
   const { search = "", status = "", deleted = "", page = "1" } = await searchParams;
-  const { items, total, pages } = await listProducts({
-    search,
-    status,
-    includeDeleted: deleted === "1",
-    page: Math.max(1, Number(page) || 1),
-    pageSize: 25,
-  }).catch(() => ({ items: [], total: 0, page: 1, pageSize: 25, pages: 1 }));
+  const [{ items, total, pages }, collections, sizeCharts] = await Promise.all([
+    listProducts({
+      search,
+      status,
+      includeDeleted: deleted === "1",
+      page: Math.max(1, Number(page) || 1),
+      pageSize: 25,
+    }).catch(() => ({ items: [], total: 0, page: 1, pageSize: 25, pages: 1 })),
+    listCollections().catch(() => []),
+    getSizeCharts().catch(() => []),
+  ]);
 
   return (
     <div>
@@ -51,6 +55,8 @@ export default async function AdminProductsPage({
         </div>
       ) : (
         <ProductsTable
+          collections={collections.filter((c) => c.kind === "manual").map((c) => ({ id: c.id, name: c.title }))}
+          sizeCharts={sizeCharts.map((s) => ({ id: s.id, name: s.name }))}
           rows={items.map((p) => ({
             id: p.id,
             title: p.title,
@@ -61,6 +67,14 @@ export default async function AdminProductsPage({
             variantCount: p.variants.length,
             stock: p.variants.reduce((n, v) => n + v.inventory.reduce((m, l) => m + l.onHand, 0), 0),
             priceFrom: p.variants.length ? Math.min(...p.variants.map((v) => v.pricePaisa)) : 0,
+            singleVariant:
+              p.variants.length === 1
+                ? {
+                    id: p.variants[0].id,
+                    pricePaisa: p.variants[0].pricePaisa,
+                    stock: p.variants[0].inventory.reduce((n, l) => n + l.onHand, 0),
+                  }
+                : null,
           }))}
         />
       )}

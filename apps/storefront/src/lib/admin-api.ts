@@ -12,6 +12,23 @@ export async function requireAdmin(permission: Permission) {
   return { actor: { id: user.id, name: user.name }, session } as const;
 }
 
+/**
+ * Same gate, but distinguishes the two failures the way the Phase 5
+ * import routes report them: 401 when there is no signed-in user,
+ * 403 when the signed-in role lacks the permission.
+ */
+export async function requireAdminStatus(permission: Permission) {
+  const session = await auth();
+  const user = session?.user as unknown as { id?: string; role?: string; name?: string; email?: string } | undefined;
+  if (!session?.user || !user?.role || !user?.id) {
+    return { error: NextResponse.json({ error: "Sign in required" }, { status: 401 }) } as const;
+  }
+  if (!hasPermission(user.role as never, permission)) {
+    return { error: NextResponse.json({ error: "You do not have permission to do that" }, { status: 403 }) } as const;
+  }
+  return { actor: { id: user.id, email: user.email ?? "", role: user.role }, session } as const;
+}
+
 export async function readJson(req: Request): Promise<Record<string, unknown> | { error: string }> {
   try {
     const body = (await req.json()) as Record<string, unknown>;

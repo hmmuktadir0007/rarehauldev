@@ -4,3 +4,10 @@ dist/
 .env
 *.tsbuildinfo
 coverage/
+
+# Uploaded files (product images, import files) live on disk, never in git.
+**/public/uploads/
+
+# E2E/service artifacts written to the repo-root public/ tree
+# (uploads belong under apps/storefront/public/uploads, never in git).
+/public/

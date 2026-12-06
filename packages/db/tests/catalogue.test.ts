@@ -412,7 +412,8 @@ describeDb("image processing (sharp + local storage)", () => {
   it("generates 400/800 WebP+AVIF (no upscale) and validates corrupt files", async () => {
     const dir = mkdtempSync(join(tmpdir(), "rarehaul-img-"));
     try {
-      const storage = new LocalDiskStorage(join(dir, "uploads"));
+      // The root is the public directory; files land under root/uploads.
+      const storage = new LocalDiskStorage(dir);
       const buf = await sharp({ create: { width: 1200, height: 1200, channels: 3, background: { r: 200, g: 100, b: 50 } } })
         .png()
         .toBuffer();

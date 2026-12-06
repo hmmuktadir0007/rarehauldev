@@ -21,6 +21,8 @@ export interface ImageStorage {
   put(key: string, buffer: Buffer, contentType: string): Promise<StoredFile>;
   delete(key: string): Promise<void>;
   publicUrl(key: string): string;
+  /** Read a stored file back (batch import needs the uploaded file). */
+  get(key: string): Promise<Buffer>;
 }
 
 export class LocalDiskStorage implements ImageStorage {
@@ -29,16 +31,34 @@ export class LocalDiskStorage implements ImageStorage {
     private readonly publicBase = "/uploads"
   ) {}
 
+  /**
+   * Files live under `<rootDir>/uploads/<key>` and are served by Next.js
+   * as `/uploads/<key>`. The `uploads/` segment belongs here, not in
+   * the key: every caller passes the public directory as the root, and
+   * the URL is built from the same base. (Before this fix the file was
+   * written to `<rootDir>/<key>` while the URL claimed
+   * `/uploads/<key>`, so every uploaded image 404d.)
+   */
+  private resolve(key: string): string {
+    const safe = key.replace(/[^A-Za-z0-9/_.\-]/g, "_");
+    return join(this.rootDir, "uploads", safe);
+  }
+
   async put(key: string, buffer: Buffer, _contentType: string): Promise<StoredFile> {
     const safe = key.replace(/[^A-Za-z0-9/_.\-]/g, "_");
-    const path = join(this.rootDir, safe);
+    const path = this.resolve(key);
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, buffer);
     return { key: safe, url: `${this.publicBase}/${safe}`, bytes: buffer.length };
   }
 
   async delete(key: string): Promise<void> {
-    await rm(join(this.rootDir, key.replace(/[^A-Za-z0-9/_.\-]/g, "_")), { force: true });
+    await rm(this.resolve(key), { force: true });
+  }
+
+  async get(key: string): Promise<Buffer> {
+    const { readFile } = await import("node:fs/promises");
+    return readFile(this.resolve(key));
   }
 
   publicUrl(key: string): string {
@@ -102,6 +122,21 @@ export class S3Storage implements ImageStorage {
     if (!res.ok && res.status !== 404) {
       throw new Error(`S3 delete failed (${res.status})`);
     }
+  }
+
+  async get(key: string): Promise<Buffer> {
+    const url = `${this.endpoint.replace(/\/$/, "")}/${this.bucket}/${key}`;
+    const res = await fetch(url, {
+      method: "GET",
+      headers: s3AuthHeaders({
+        method: "GET",
+        url,
+        accessKeyId: this.accessKeyId,
+        secretAccessKey: this.secretAccessKey,
+      }),
+    });
+    if (!res.ok) throw new Error(`S3 download failed (${res.status})`);
+    return Buffer.from(await res.arrayBuffer());
   }
 }
 

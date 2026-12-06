@@ -3,6 +3,15 @@
  * Job definitions live here; the BullMQ queue wiring lands in Phase 5/6
  * when imports, bulk uploads, image processing and emails need it.
  * Phase 1 only defines the job contract so later phases cannot drift it.
+ *
+ * Phase 5 decision (see DECISIONS.md): no Redis is available on this
+ * VM, so the batch-import jobs run on Postgres rows (`import_jobs`) with
+ * an in-process worker (`runPendingImportJobs` in @ecommerce/db/batch),
+ * kicked with Next.js `after()` from the upload/commit actions. The job
+ * model — statuses, progress, report, rollback data — is the same one a
+ * BullMQ adapter would use; swapping the runner later does not change
+ * the data or the admin UI. This queue contract stays as the interface
+ * a BullMQ adapter would implement.
  */
 
 export type JobName =

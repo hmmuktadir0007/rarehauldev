@@ -21,7 +21,9 @@
     "./themes": "./src/themes.ts",
     "./seed/*": "./seed/*",
     "./storage": "./src/storage.ts",
-    "./sizecharts": "./src/sizecharts.ts"
+    "./sizecharts": "./src/sizecharts.ts",
+    "./batch": "./src/batch.ts",
+    "./skucodes": "./src/skucodes.ts"
   },
   "name": "@ecommerce/db",
   "private": true,
