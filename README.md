@@ -21,7 +21,9 @@ packages/core/            Business logic only: money, variants, inventory,
                           pricing, phone, SKU/barcode, slug, validation, RBAC,
                           audit log, time, passwords (no UI code)
 packages/theme-engine/    Liquid renderer skeleton, schema + theme validation
-packages/payments/        Payment adapter interface + COD adapter
+packages/payments/        Payment adapters: SSLCommerz, bKash, Nagad, COD
+                          (real sandbox mapping + clearly-labelled simulation
+                          mode when no credentials are configured)
 packages/jobs/            Background job contract (BullMQ wiring in Phase 5/6)
 packages/importers/       Source adapter interface + typed errors (Phase 7)
 packages/ui/              Design tokens (spec §3.1)
@@ -92,16 +94,18 @@ server-side (`packages/core/src/rbac.ts`).
 ## Tests
 
 ```bash
-npm test                          # Vitest, packages/core, with coverage (207 tests)
+npm test                          # Vitest, packages/core, with coverage (231 tests)
 npm test --workspace=@ecommerce/theme-engine  # Liquid engine: renderer, schema, linter, ZIP, scope (53 tests)
-npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (69 tests incl. 13 batch + 7 SKU-generator tests)
-npm test --workspace=@ecommerce/storefront  # storefront lib tests (9 import-guard tests)
-npm run test:all                  # all workspace test suites (338 tests)
+npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (97 tests incl. 25 orders/inventory + 3 invoice tests)
+npm test --workspace=@ecommerce/payments  # payment adapters, simulation mode, webhook idempotency (10 tests)
+npm test --workspace=@ecommerce/storefront  # storefront lib tests (27 incl. checkout + webhook store)
+npm run test:all                  # all workspace test suites (418 tests)
 npx tsx scripts/e2e-catalogue.mjs # end-to-end vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-storefront.mjs # Phase 3 storefront checks vs a running server (needs ADMIN_PASSWORD)
 node scripts/e2e-theme.mjs      # Phase 3A theme checks vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-sizecharts.mjs # Phase 4 size-chart checks vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-batch.mjs   # Phase 5 batch-import checks vs a freshly started server (needs ADMIN_PASSWORD)
+npx tsx scripts/e2e-checkout.mjs # Phase 6 checkout/orders/payments checks vs a freshly started server (needs ADMIN_PASSWORD; reads DATABASE_URL, JOB_TICK_KEY, ENCRYPTION_KEY from apps/storefront/.env)
 node scripts/reseed-theme.mjs   # dev: sync repo theme files into the live theme (needs ADMIN_PASSWORD)
 ```
 

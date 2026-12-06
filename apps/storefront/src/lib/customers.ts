@@ -308,22 +308,82 @@ export async function setDefaultAddress(customerId: string, addressId: string): 
 // Orders
 // ---------------------------------------------------------------------------
 
-export type CustomerOrder = Order & { lines: OrderLine[] };
+export type CustomerOrder = Order & {
+  lines: OrderLine[];
+  shipments: Array<{ id: string; carrier: string; trackingNumber: string; status: string; shippedAt: Date | null; deliveredAt: Date | null }>;
+  returns: Array<{ id: string; lines: unknown; reason: string; status: string; restocked: boolean; refundPaisa: number | null; storeCreditPaisa: number; createdAt: Date }>;
+  transactions: Array<{ id: string; gateway: string; gatewayReference: string | null; status: string; amountPaisa: number; createdAt: Date }>;
+};
+
+const orderDetailInclude = {
+  lines: true,
+  shipments: { orderBy: { createdAt: "asc" as const } },
+  returns: { orderBy: { createdAt: "desc" as const } },
+  transactions: { orderBy: { createdAt: "asc" as const } },
+} as const;
 
 export async function getCustomerOrders(customerId: string): Promise<CustomerOrder[]> {
   return prisma.order.findMany({
     where: { customerId },
-    include: { lines: true },
+    include: orderDetailInclude,
     orderBy: { createdAt: "desc" },
-  });
+  }) as Promise<CustomerOrder[]>;
 }
 
 /** Returns null unless the order exists AND belongs to this customer. */
 export async function getCustomerOrder(customerId: string, orderId: string): Promise<CustomerOrder | null> {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    include: { lines: true },
+    include: orderDetailInclude,
   });
   if (!order || order.customerId !== customerId) return null;
-  return order;
+  return order as CustomerOrder;
+}
+
+/**
+ * Customer return request (spec §10). Same validation as the admin
+ * path — delivered orders only, quantities within the ordered lines —
+ * but written without a staff audit entry: the audit log records
+ * staff actions (its userId is a staff User FK), so a customer
+ * request is recorded on the ReturnRequest itself (createdById is
+ * the customer id).
+ */
+export async function requestCustomerReturn(
+  customerId: string,
+  orderId: string,
+  input: { lines: Array<{ orderLineId: string; quantity: number }>; reason: string }
+): Promise<{ id: string }> {
+  const reason = input.reason.trim();
+  if (!reason) throw new CustomerValidationError("invalid_return", "A return reason is required.");
+  if (!input.lines.length) throw new CustomerValidationError("invalid_return", "Select at least one item to return.");
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { lines: true } });
+  if (!order || order.customerId !== customerId) {
+    throw new CustomerValidationError("order_not_found", "Order not found.");
+  }
+  if (order.status !== "delivered") {
+    throw new CustomerValidationError(
+      "invalid_return",
+      `Returns can only be requested for delivered orders (this order is ${order.status}).`
+    );
+  }
+  for (const rl of input.lines) {
+    const line = order.lines.find((l) => l.id === rl.orderLineId);
+    if (!line) throw new CustomerValidationError("invalid_return", `Order line not found: ${rl.orderLineId}`);
+    if (!Number.isInteger(rl.quantity) || rl.quantity < 1 || rl.quantity > line.quantity) {
+      throw new CustomerValidationError(
+        "invalid_return",
+        `Return quantity for ${line.sku} must be between 1 and ${line.quantity}.`
+      );
+    }
+  }
+  const created = await prisma.returnRequest.create({
+    data: {
+      orderId,
+      lines: input.lines as unknown as object,
+      reason,
+      status: "requested",
+      createdById: customerId,
+    },
+  });
+  return { id: created.id };
 }

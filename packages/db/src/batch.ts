@@ -62,6 +62,8 @@ import {
   type VariantRowInput,
 } from "./catalogue";
 
+export type { Actor };
+
 type Tx = Prisma.TransactionClient;
 
 export type ImportJobStatus =

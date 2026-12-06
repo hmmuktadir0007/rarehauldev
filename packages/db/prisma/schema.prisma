@@ -314,11 +314,18 @@ model Order {
   customer       Customer?     @relation(fields: [customerId], references: [id])
   status         OrderStatus   @default(pending_payment)
   paymentStatus  PaymentStatus @default(unpaid)
+  /// preparing | shipped | delivered progression of fulfilment, kept
+  /// separate from the order status so a paid order can be unfulfilled.
+  fulfilmentStatus String      @default("unfulfilled") // unfulfilled | partially_fulfilled | fulfilled
+  /// web | pos | phone — where the order came from (spec §10 filters).
+  channel        String        @default("web")
   subtotalPaisa  Int
   discountPaisa  Int           @default(0)
   shippingPaisa  Int           @default(0)
   taxPaisa       Int           @default(0)
   totalPaisa     Int
+  /// COD surcharge, 0 for every other payment method.
+  codFeePaisa    Int           @default(0)
   currency       String        @default("BDT")
   shippingAddress Json?
   billingAddress  Json?
@@ -326,11 +333,22 @@ model Order {
   tags           String[]      @default([])
   paymentMethod  String?
   idempotencyKey String?       @unique
+  /// Stock reservation expiry (default now + 15 min, spec §9). When it
+  /// passes while the order is still pending_payment, the reservation
+  /// worker releases the stock and cancels the order.
+  reservationExpiresAt DateTime?
   lines          OrderLine[]
+  statusHistory  OrderStatusHistory[]
+  shipments      Shipment[]
+  transactions   PaymentTransaction[]
+  returns        ReturnRequest[]
+  invoice        Invoice?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
   @@index([status])
+  @@index([paymentStatus])
+  @@index([customerId])
   @@index([createdAt])
   @@map("orders")
 }
@@ -348,10 +366,176 @@ model OrderLine {
   quantity        Int
   unitPricePaisa  Int      // price at time of order
   discountPaisa   Int      @default(0)
+  taxPaisa        Int      @default(0) // tax share for this line (0 while VAT is 0%)
   sizeChartVersion Int?
   createdAt       DateTime @default(now())
 
   @@map("order_lines")
+}
+
+/**
+ * Atomic per-prefix counter for order/invoice numbers (Phase 6, spec §10).
+ * One row per prefix ("ORD", "INV"). `nextNumber` is incremented with a
+ * single UPDATE so two simultaneous orders never get the same number;
+ * the row is created on first use. Default prefix ORD starts at 10001,
+ * so the first order is ORD-10001.
+ */
+model OrderNumberCounter {
+  prefix     String   @id
+  nextNumber Int      @default(10001)
+  updatedAt  DateTime @updatedAt
+
+  @@map("order_number_counters")
+}
+
+/** Every order status change, with time and user (spec §10). */
+model OrderStatusHistory {
+  id         String      @id @default(uuid())
+  orderId    String
+  order      Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  note       String?
+  actorId    String?
+  actorRole  String?
+  createdAt  DateTime    @default(now())
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+/** One order can have multiple shipments (spec §10). */
+model Shipment {
+  id             String    @id @default(uuid())
+  orderId        String
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  carrier        String
+  trackingNumber String
+  /// preparing | shipped | delivered
+  status         String    @default("preparing")
+  /// Order line ids covered by this shipment; [] means the whole order.
+  lineIds        Json      @default("[]")
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([orderId])
+  @@map("shipments")
+}
+
+/** Customer/admin return request (spec §10). lines = [{orderLineId, quantity}]. */
+model ReturnRequest {
+  id              String    @id @default(uuid())
+  orderId         String
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  lines           Json
+  reason          String
+  /// requested | received | refunded | rejected
+  status          String    @default("requested")
+  restocked       Boolean   @default(false)
+  refundPaisa     Int?
+  /// Phase 6 has no store-credit ledger: a credit is recorded here as a
+  /// note + this amount only (see DECISIONS.md). Refunds go to the
+  /// original payment method.
+  storeCreditPaisa Int      @default(0)
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([orderId])
+  @@map("return_requests")
+}
+
+/**
+ * Every payment attempt + webhook (spec §10, §15). Idempotent by
+ * `idempotencyKey` (unique) — a duplicate webhook or a retried confirm
+ * returns the stored result instead of selling twice.
+ */
+model PaymentTransaction {
+  id               String   @id @default(uuid())
+  orderId          String
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  gateway          String   // sslcommerz | bkash | nagad | cod
+  gatewayReference String?
+  /// initiated | received | paid | failed | refunded
+  status           String
+  amountPaisa      Int
+  idempotencyKey   String   @unique
+  rawPayload       Json?
+  createdAt        DateTime @default(now())
+
+  @@index([orderId])
+  @@index([gateway, gatewayReference])
+  @@map("payment_transactions")
+}
+
+/** Shipping zone (spec §12): named set of divisions/districts. */
+model ShippingZone {
+  id         String         @id @default(uuid())
+  name       String         @unique
+  divisions  String[]
+  districts  String[]
+  isActive   Boolean        @default(true)
+  rates      ShippingRate[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@map("shipping_zones")
+}
+
+/** Shipping rate (spec §12). method: standard | express | pickup.
+ *  kind: flat | weight | price | free_above. */
+model ShippingRate {
+  id              String       @id @default(uuid())
+  zoneId          String
+  zone            ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  method          String
+  kind            String
+  flatPaisa       Int?
+  perKgPaisa      Int?
+  freeAbovePaisa  Int?
+  estimatedDaysMin Int
+  estimatedDaysMax Int
+  isActive        Boolean      @default(true)
+
+  @@index([zoneId])
+  @@map("shipping_rates")
+}
+
+/** Sequential invoice numbers (spec §12): INV-10001, one row per order. */
+model Invoice {
+  id            String   @id @default(uuid())
+  orderId       String   @unique
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  invoiceNumber String   @unique
+  issuedAt      DateTime @default(now())
+
+  @@map("invoices")
+}
+
+/**
+ * Notification send attempts (Phase 6). Email/SMS sending is NOT
+ * connected anywhere, so every attempt is recorded here as NOT SENT
+ * with the reason — never faked as sent. When a provider is connected
+ * (Phase 8), the sender updates the row to sent/failed instead.
+ */
+model NotificationLog {
+  id         String   @id @default(uuid())
+  key        String   // e.g. order_placed_email
+  channel    String   // email | sms
+  orderId    String?
+  recipient  String?
+  subject    String?
+  body       String?
+  /// not_sent | sent | failed
+  status     String   @default("not_sent")
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([key, createdAt])
+  @@index([orderId])
+  @@map("notification_logs")
 }
 
 /// Bulk product import job — spec §6.2. One row per uploaded file; image

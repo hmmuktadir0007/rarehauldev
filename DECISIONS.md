@@ -549,3 +549,207 @@ owner says otherwise. Every choice below was made, not asked.
   just-created product returns 200. That only catches this bug when the
   script runs against a freshly started server, so verification runs
   must start the server fresh before the catalogue E2E.
+
+## Phase 6 — Checkout, orders, payments, inventory (2026-12-06, backend only)
+
+- **Backend-only release (§0.7.0).** Services, schema, adapters and
+  tests only — no checkout UI, no admin order pages, no
+  `/api/jobs/tick` route, no `/checkout/payment-simulate` page. The UI
+  worker builds those on the exported service API (signatures are the
+  contract; any deviation from the task spec is listed at the end of
+  this section).
+- **Shipping seed rates (spec §12):** standard ৳70 flat, free above
+  ৳2,000 subtotal; express ৳150 flat; pickup ৳0. This follows the
+  storefront's existing "Free delivery on orders over ৳2,000"
+  announcement. The ৳70 inside-Dhaka / ৳120 outside-Dhaka split is
+  Tymino's verified rule, NOT Rarehaul's — it was not used. One zone,
+  "Bangladesh (all districts)", covering all 64 districts; the
+  `free_above` rate falls back to its flat amount below the threshold.
+- **COD reservation model:** a COD order is confirmed at placement, so
+  it gets NO reservation expiry (the 15-minute expiry is for online
+  payment only — spec §3.6) and may move `pending_payment →
+  preparing` (the transition map otherwise follows the spec's list
+  exactly). The reservation converts to a sale when the cash is
+  collected (`confirmOrderPayment`, gateway `cod`) or is released on
+  cancellation. `on_hold` returns to `pending_payment | paid |
+  preparing` (the spec's "back" — the previous status is not stored,
+  so the three pre-fulfilment states are the return set).
+- **Inventory location:** reservations use the default location
+  ("Main Warehouse") only. Multi-location totals are a later phase;
+  the storefront already uses totals across locations for display,
+  but the checkout reservation is single-location by design in
+  Phase 6.
+- **Discounts deferred (spec §11 is Phase 8):** `calcTotals` takes a
+  `discountPaisa` field and applies it to the tax base, but it is
+  always 0 in Phase 6 and `createOrder` never accepts a code. No
+  discount code, stacking or coupon logic exists yet.
+- **Sandbox simulation mode (mandatory, labelled):** every gateway
+  adapter with no credentials runs in simulation — `initiatePayment`
+  returns a redirect to
+  `/checkout/payment-simulate?gateway=<id>&order=<n>&token=<hmac>`
+  and every simulation message says "Sandbox simulation — no real
+  payment was processed". The token is
+  `HMAC-SHA256(ENCRYPTION_KEY, "simulate:<gateway>:<orderNumber>")`
+  truncated to 32 hex chars, verified constant-time on the
+  simulation webhook. **Live sandbox verification still needs the
+  user's gateway credentials** (SSLCommerz store id/password, bKash
+  username/password/app key/secret, Nagad merchant id/private key +
+  Nagad public key) — entered in admin Settings (encrypted with
+  `ENCRYPTION_KEY`) or env. The Nagad request-signing field order
+  follows Nagad's PGW docs and must be confirmed against the live
+  sandbox once credentials exist; until then Nagad is simulation-only
+  in practice, as are the others.
+- **Webhook idempotency is two layers:** the adapter-level
+  `WebhookIdempotencyStore` (in-memory default) and the authoritative
+  DB level — `PaymentTransaction.idempotencyKey` is unique and
+  `confirmOrderPayment` returns the stored result on duplicates.
+  The UI worker should wire a Prisma-backed store for production.
+- **Payment-success-then-order-update-fails (§15):**
+  `confirmOrderPayment` writes the transaction row as `received`
+  BEFORE converting reservations, so a retry completes it. If the
+  reservation itself is gone (expired), the confirm fails with a
+  clear message and the `received` row stays as the audit trail —
+  staff complete or refund it manually.
+- **Phase 5 rollback handoff is now real:** `rollbackImportJob`'s
+  "no orders" check reads `OrderLine` rows — Phase 6 writes order
+  lines against the same variant IDs, so a batch whose variants
+  have been ordered can no longer be rolled back (verified by the
+  existing batch test, still passing).
+- **Phase 4 size-chart handoff is now real:** `createOrder` writes
+  `OrderLine.sizeChartVersion` = the product's assigned chart
+  version at order time (pinned by a db test).
+- **Refunds never double-restock:** per-line refunded quantities are
+  stored in each refund transaction's `rawPayload.lines`, so a full
+  refund after a partial one restocks only the not-yet-refunded
+  units. Amount-only refunds (no lines) never restock — restocking
+  needs attributable lines or a full refund.
+- **Store credit is a note, not a ledger (Phase 6 limitation):**
+  `receiveReturn` accepts `storeCreditPaisa`, records it on the
+  return + a history note, and refunds (if any) go to the original
+  payment method. There is no customer credit balance to spend yet —
+  that is a Phase 8 concern.
+- **PDF library: pdfkit (not hand-rolled).** `npm install pdfkit`
+  succeeded, so invoices/packing slips/labels are real pdfkit PDFs
+  (verified: `%PDF` header, parseable xref, decoded text contains
+  order + invoice numbers). pdfkit had to join `serverExternalPackages`
+  in `next.config.ts`: bundling it resolves its browser build, which
+  crashes page-data collection (same class of issue as sharp).
+  pdfkit writes text as hex strings with kerning splits — tests decode
+  them rather than grepping raw bytes.
+- **Reservation-expiry cadence:** the UI worker adds
+  `/api/jobs/tick` calling `runPendingOrderJobs()` (expiry release +
+  scheduled publishes). Production calls it every minute from cron;
+  checkout/order flows should also call it opportunistically. The
+  function itself is idempotent and safe to run concurrently
+  (claim-by-status-flip inside the same transaction as the release).
+- **Notifications are render-only:** every trigger renders the
+  Liquid template and records a `NotificationLog` row as NOT SENT
+  with reason "Email/SMS sending is not connected". The order_placed
+  / payment_confirmed / shipped / delivered / cancelled / refunded
+  email+sms templates (13 keys) are seeded by
+  `ensureNotificationTemplates` (never overwrites staff edits). A
+  module-level "ensured" cache is verified with a cheap count query
+  on each call, so a reseeded/deleted template table is re-seeded
+  instead of silently failing.
+- **Migration discipline:** the Phase 6 migration SQL was generated
+  with `prisma migrate diff` (the `ecommerce` DB role has no
+  CREATEDB, so `migrate dev --create-only` cannot make a shadow DB)
+  and applied with `migrate deploy` on both databases. The diff also
+  dropped two stray DB defaults (`sku_counters` / `store_settings`
+  `updatedAt`) the schema never declared — harmless drift cleanup,
+  kept in the migration.
+- **Pre-existing typecheck fixes (not Phase 6 code):** db `Actor`
+  was imported but never re-exported by `batch.ts`, `sizecharts.ts`,
+  `skucodes.ts` (their tests imported it); two wrong test casts;
+  core's typecheck could never pass (`rootDir: src` + `include:
+  tests` — TS6059 on every test file since Phase 1; the typecheck
+  script now overrides `--rootDir .` for the no-emit check).
+- **Deviations from the task contract (for the UI worker):**
+  1. `shippingQuote` accepts `zone` as either a zone object
+     `{ rates }` or a bare rate array (the contract's `zone` was
+     ambiguous) — both work.
+  2. `createShipment` sets the shipment status to `shipped`
+     immediately (with `shippedAt`) and the order to `shipped` /
+     `fulfilled` (or `partially_fulfilled` when `lineIds` cover only
+     some lines) — the contract says the shipment is created
+     `preparing` by default in the schema, but a shipment created
+     with a carrier + tracking number is a dispatch, so it ships.
+  3. `refundOrder` returns `{ order, refundedPaisa }`, not just the
+     order — the amount is needed by the UI.
+  4. `getPaymentSettings` returns masked credentials per gateway
+     (`maskedCredentials` + `hasCredentials`); the full secret is
+     only available via server-only `getDecryptedGatewayCredentials`.
+  5. `confirmOrderPayment` takes the amount from the caller and
+     verifies it against the order total (amount-mismatch rejection
+     is enforced here, not in the adapters, which have no order
+     context).
+  6. `listOrders` `location` filter matches the shipping-address
+     district (orders carry no location id).
+  7. `OrderView` keeps the raw Prisma dates AND adds
+     `createdAtDhaka` / `updatedAtDhaka` (+ per-history-entry
+     `createdAtDhaka`); history entries are not reformatted beyond
+     that.
+
+### Phase 6 UI (added 2026-12-06, same release — §0.7.0 now UI-complete)
+
+- **Backend-only note retired.** The release is now backend + UI; the
+  first bullet of this section ("backend only") is superseded by the
+  UI work below. Nothing is deployed.
+- **New RBAC permission `orders.export`.** It did not exist; added to
+  the permission list and the Order Manager role (Owner/Admin get it
+  via ALL). Used by `GET /api/admin/orders/export`.
+- **Prisma-backed webhook store — and a real bug it caught.**
+  `PrismaWebhookStore` persists adapter webhook results in
+  `PaymentTransaction` rows under namespaced key
+  `webhook-store:<adapter key>`, with an in-memory fallback when the
+  order row is not resolvable yet. The first version stored the row
+  with the webhook outcome as its status (`paid`) and the gateway's
+  reference — `confirmOrderPayment`'s by-reference dedup then
+  short-circuited on that row and never applied the payment (the
+  simulate endpoint returned `paymentStatus: "unpaid"` while saying
+  "paid"), and the row counted as a second paid transaction. Fixed:
+  the store row is now status `"received"` (the gateway said so; the
+  order update is separate) with the true outcome in
+  `rawPayload.webhookStatus`; the store round-trips the outcome from
+  the payload, so `confirmOrderPayment` never mistakes the
+  idempotency record for a payment and the transaction list never
+  shows a second ৳0 "paid" payment. E2E proves it: duplicate
+  simulation webhook pays exactly once (one paid transaction).
+- **Gateway credentials never reach the client.** Checkout page data
+  carries only `gatewayModes[].simulation`; the client-side method
+  list is a local copy of `listAvailableMethods` (the payments
+  package imports `node:crypto` and cannot be bundled client-side).
+  Admin order status transitions are likewise a local copy of the
+  service map in `OrderActions.tsx` — the server re-validates every
+  transition.
+- **Customer return requests bypass the staff audit log.**
+  `AuditLog.userId` is a staff User FK, so a customer actor would
+  violate it; the request is recorded on the `ReturnRequest` only.
+- **Success-page order lookup is a public summary endpoint.**
+  `GET /api/orders/by-number/[number]` returns only orderNumber,
+  id, status, paymentStatus, paymentMethod, totalPaisa — no name,
+  email, address or lines. The full order needs ownership (signed-in
+  customer, guest email match, or staff).
+- **Checkout strings are plain English in the component.** No new
+  Bengali locale keys were added for the checkout strings.
+- **`ENCRYPTION_KEY` / `JOB_TICK_KEY` were missing from both `.env`
+  files** (repo root + `apps/storefront/.env`); generated locally
+  with openssl (gitignored) and documented in `.env.example`.
+  The E2E script reads them from `apps/storefront/.env` and enables
+  all four gateways (simulation, no credentials) for the run,
+  restoring the prior enabled states afterwards — the dev DB's
+  stored settings had COD disabled, which the first E2E run caught.
+- **Storefront test script now wires the test DB URL** (mirroring
+  the db package script); `TEST_DATABASE_URL` is not present in the
+  exec shell env.
+- **E2E scripts run under tsx with the repo env file**
+  (`npx tsx --env-file=.env scripts/e2e-*.mjs`); plain `node`
+  cannot resolve the extensionless `.ts` imports in
+  `packages/db`, and without `--env-file=.env` the scripts have no
+  `DATABASE_URL`. The checkout script's header now says so.
+- **Stale Phase 3 E2E check updated.** `e2e-storefront.mjs`
+  asserted the checkout page was still the honest Phase 6
+  placeholder; it now asserts the real form (page meta description
+  "Bangladesh delivery address", no "Phase 6" text) — the form
+  heading renders client-side after the bag loads, so SSR-visible
+  text is the stable assertion.

@@ -10,7 +10,7 @@ export type Role = (typeof ROLES)[number];
 export const PERMISSIONS = [
   "products.create", "products.edit", "products.publish", "products.delete",
   "inventory.adjust", "inventory.view",
-  "orders.view", "orders.edit", "orders.refund", "orders.cancel",
+  "orders.view", "orders.edit", "orders.refund", "orders.cancel", "orders.export",
   "customers.view", "customers.edit",
   "discounts.manage",
   "size_charts.manage",
@@ -35,7 +35,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "orders.view", "customers.view", "settings.view", "audit.view",
   ],
   "Order Manager": [
-    "orders.view", "orders.edit", "orders.refund", "orders.cancel",
+    "orders.view", "orders.edit", "orders.refund", "orders.cancel", "orders.export",
     "inventory.view", "inventory.adjust", "customers.view", "customers.edit",
     "settings.view", "audit.view",
   ],

@@ -14,7 +14,10 @@ const nextConfig: NextConfig = {
   // sharp ships a native binding: keep it external so the bundled server
   // chunk resolves it from node_modules at runtime (bundling it breaks
   // the native .node lookup on this VM).
-  serverExternalPackages: ["sharp"],
+  // pdfkit likewise: its package "browser" field resolves to the browser
+  // build when bundled, which crashes at import (URL passed to fs path
+  // functions). External keeps the Node build.
+  serverExternalPackages: ["sharp", "pdfkit"],
   experimental: {
     // Auth.js v5 route handlers.
     serverActions: { bodySizeLimit: "2mb" },

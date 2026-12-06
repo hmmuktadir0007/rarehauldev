@@ -161,7 +161,7 @@ async function main() {
   check("notify-me API stores a request", nm.status === 200, `HTTP ${nm.status}`);
   const checkout = await fetch(`${BASE}/checkout`);
   const checkoutText = await checkout.text();
-  check("checkout placeholder is honest about Phase 6", checkout.status === 200 && checkoutText.includes("Phase 6"));
+  check("checkout page is the real Phase 6 form (not the placeholder)", checkout.status === 200 && checkoutText.includes("Bangladesh delivery address") && !checkoutText.includes("Phase 6"));
   const content = await fetch(`${BASE}/pages/delivery-returns`);
   check("content page returns 200", content.status === 200, `HTTP ${content.status}`);
 

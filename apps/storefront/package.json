@@ -8,7 +8,7 @@
     "dev": "next dev",
     "start": "next start",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "DATABASE_URL=postgresql://ecommerce:ecommerce_dev@localhost:5432/ecommerce_test?schema=public TEST_DATABASE_URL=postgresql://ecommerce:ecommerce_dev@localhost:5432/ecommerce_test?schema=public vitest run"
   },
   "dependencies": {
     "@ecommerce/core": "file:../../packages/core",

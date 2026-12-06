@@ -412,7 +412,7 @@ describeDb("batch upload service (live Postgres 16)", () => {
     await requestImageBatchCommit(job.id, ACTOR);
     const done = await waitForJob(job.id, ["completed", "failed"]);
     expect(done?.status).toBe("completed");
-    const report = done?.report as unknown as { attached: number; failed: number; results: Array<{ name: string; ok: boolean; imageUrl?: string }> };
+    const report = done?.report as unknown as { attached: number; failed: number; results: Array<{ name: string; ok: boolean; imageUrl?: string; error?: string }> };
     expect(report.attached).toBe(2);
     expect(report.failed).toBe(2);
     const variantImage = await prisma.image.findFirst({ where: { url: report.results.find((r) => r.name === "BATCH-TEE-M.png")?.imageUrl } });

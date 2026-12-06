@@ -1,5 +1,284 @@
 # CHANGELOG.md
 
+## 0.7.0 — Phase 6: Checkout, orders, payments, inventory (2026-12-06)
+
+> **Backend + UI complete.** The service layer below plus the
+> storefront/admin UI, API routes and scripted E2E added the same day
+> (see "UI" below). Nothing here is deployed.
+
+### Built
+
+- **Schema (§9, §10, §12)** — migration
+  `20261206210000_phase6_orders` (additive, applied to both `ecommerce`
+  and `ecommerce_test`): `OrderNumberCounter` (atomic sequential
+  numbers, ORD-10001 first), `OrderStatusHistory` (every status change
+  with time + user), `Shipment` (multi-shipment, `lineIds` JSON),
+  `ReturnRequest` (lines JSON, `storeCreditPaisa`), `PaymentTransaction`
+  (idempotent by unique `idempotencyKey`), `ShippingZone` +
+  `ShippingRate` (flat / weight / price / free_above), `Invoice`
+  (sequential INV-10001 via the same counter pattern),
+  `NotificationLog` (every notification attempt, honestly `not_sent`
+  until sending is connected). Order gained `fulfilmentStatus`,
+  `channel`, `reservationExpiresAt`, `codFeePaisa`; OrderLine gained
+  `taxPaisa`; `@@index([paymentStatus])` + `@@index([customerId])`
+  added. The inventory check constraints (`onHand >= 0`,
+  `reserved >= 0`) were verified present in the live DB — not
+  duplicated. Note: the generated diff also dropped the stray DB
+  defaults on `sku_counters.updatedAt` / `store_settings.updatedAt`
+  (the schema never declared them) — harmless drift cleanup.
+- **Checkout core (`packages/core/src/checkout.ts`, §3.6/§9/§10/§12/§15)**:
+  all 8 divisions + all 64 districts with division mapping and alias
+  spellings (Jessore → Jashore, Bogra → Bogura, Chittagong →
+  Chattogram, Comilla → Cumilla); `checkoutAddressSchema` (zod —
+  BD phone normalisation reused from `phone.ts`, real-district check,
+  division-must-match-district); `calcTotals` (integer paisa only;
+  tax on subtotal − discount + shipping when prices exclude tax,
+  extracted when they include tax; `discountPaisa` field exists and
+  stays 0 — discounts are Phase 8); `shippingQuote` (flat / weight
+  per started kg / price / free_above); `ORDER_NUMBER_RE` +
+  `formatOrderNumber`.
+- **Secrets (`packages/core/src/secrets.ts`, §14)**: AES-256-GCM
+  `encryptSecret` / `decryptSecret`, key only from `ENCRYPTION_KEY`
+  (32-byte hex or base64; clear error at call time when unset — never
+  a hard-coded fallback), `maskSecret` (first 4 + "…" + last 4),
+  `hmacHex` (simulation tokens). Wire format `v1:` + base64(iv ||
+  tag || ciphertext). No real key anywhere in the repo.
+- **Settings (`packages/db/src/settings.ts`, §12/§13)**: typed
+  StoreSetting-backed accessors with defaults — `getCheckoutSettings`
+  (guest checkout, min order, max 10/item, 15-min reservation,
+  `restockOnRefund`), `getShippingSettings` (zones + rates from the
+  DB, seeded on first read), `getTaxSettings` (VAT 0 bps, prices
+  exclude tax), `getPaymentSettings` (per-gateway enabled/testMode/
+  min/max/COD fee, credentials masked + `hasCredentials`, never the
+  full secret), `getStoreDetails`, `getNotificationSettings`;
+  `setSetting` (zod-validated per key, audit-logged best-effort) and
+  `setPaymentGateway` (encrypts plain-text credentials on save;
+  audit log redacts them). `getDecryptedGatewayCredentials` is
+  server-only, for adapter construction.
+- **Inventory (`packages/db/src/inventory.ts`, §9)** — the only
+  inventory write path besides `catalogue.adjustInventory`:
+  `getAvailable`, `reserveStock` (ONE raw conditional update via
+  parameterised `$executeRaw`, never string interpolation; honours
+  `trackInventory=false` and `allowBackorder` with a `backordered`
+  flag), `releaseReservation`, `convertReservationToSale` (on_hand
+  and reserved drop together in one conditional update),
+  `restock`, `checkLowStock` (records a low-stock alert via the
+  notification template when at/below threshold).
+- **Orders (`packages/db/src/orders.ts`, §10/§15)** — the only order
+  write path: `nextOrderNumber` (atomic counter, retry-create on
+  missing row), `createOrder` (one Prisma transaction: zod
+  validation, guest/min-order/max-qty rules, product/variant active
+  checks, payment method enabled + min/max, shipping quote for the
+  district, totals via core, per-line conditional reservation —
+  failure aborts the WHOLE order with `Only N left` naming the
+  variant + available qty, order lines priced at order time with SKU/
+  size/colour and `sizeChartVersion` = the product's chart version at
+  that moment, `reservationExpiresAt` = now + 15 min for online
+  payment, `PaymentTransaction` initiated, history + audit, order_
+  placed notification rendered + recorded not-sent; idempotent on
+  `idempotencyKey`), `getOrder` / `getOrderByNumber` / `listOrders`
+  (status, payment, Dhaka date range, channel, tags, district
+  location, search, pagination) / `exportOrdersCsv`,
+  `confirmOrderPayment` (idempotent on idempotencyKey /
+  gatewayReference; amount must match the total; transaction row is
+  written as `received` BEFORE the sale conversion so a retry
+  completes it; converts reservations to sales; sets paid + history
+  + audit + payment_confirmed notification),
+  `failOrderPayment` (releases reservations, stays pending_payment,
+  retryable, no notification), `releaseExpiredReservations`
+  (claim-by-status-flip in the same transaction as the release, so
+  concurrent runs cannot double-release) + `runPendingOrderJobs`
+  (expiry + `applyScheduledPublishes` with the first active
+  Owner/Admin as actor; skipped when no staff user exists),
+  `setOrderStatus` (validated transition map — see DECISIONS.md for
+  the COD `pending_payment → preparing` path and the `on_hold`
+  return states), `cancelOrder`, `refundOrder` (partial per-line and
+  full; restock per `restockOnRefund`; per-line refunded quantities
+  tracked in the refund transaction's `rawPayload` so a full refund
+  after a partial one never double-restocks; amount-only refunds
+  never restock), `createShipment` / `markShipmentDelivered`
+  (delivered when all shipments delivered), `requestReturn` /
+  `receiveReturn` (restock on receipt; refund to the original method
+  only — store credit is recorded as a note + `storeCreditPaisa` on
+  the return, no credit ledger in Phase 6), `getOrderInvoiceData`.
+  `OrderView` carries `createdAtDhaka` / `updatedAtDhaka` plus
+  per-history-entry Dhaka dates.
+- **Payments (`packages/payments/src/index.ts`, §10/§12/§15)**:
+  `SslcommerzAdapter` (sandbox init + validation API + IPN hash
+  verification per their documented `verify_key`/`verify_sign`
+  algorithm), `BkashAdapter` (tokenized checkout: grant → create →
+  execute/query), `NagadAdapter` (initialize + verify with RSA
+  encryption/signing per their PGW docs — field order must be
+  confirmed against the live sandbox once credentials exist),
+  keeping the existing `PaymentAdapter` interface + `CodAdapter`
+  (now with COD-fee support). **Simulation mode (mandatory, clearly
+  labelled):** any gateway with no credentials returns
+  `redirectUrl: /checkout/payment-simulate?gateway=<id>&order=<n>&token=<hmac>`
+  and every simulation message says "Sandbox simulation — no real
+  payment was processed"; the token is an HMAC of
+  `simulate:<gateway>:<orderNumber>` with `ENCRYPTION_KEY`, verified
+  on the simulation webhook. `getAdapterForMethod` +
+  `listAvailableMethods(totalPaisa, settings)` (enabled + min/max).
+  Webhook idempotency via an injected `WebhookIdempotencyStore`
+  (`InMemoryWebhookStore` default; the UI worker wires a
+  Prisma-backed one) — the DB-level idempotency in
+  `confirmOrderPayment` is authoritative.
+- **Invoices (`packages/db/src/invoice.ts`, §12)** — pdfkit (installed
+  in `@ecommerce/db`, `^0.21.0`; `@types/pdfkit` dev): real PDFs
+  (verified: `%PDF` header + parseable xref + decoded text contains
+  order/invoice numbers), `generateInvoicePdf` /
+  `generatePackingSlipPdf` / `generateShippingLabelPdf`,
+  `getInvoicePdf(orderId)` (creates the Invoice row on first call,
+  idempotent). pdfkit is in `serverExternalPackages` in
+  `next.config.ts` — bundling it pulls the browser build and crashes
+  page-data collection (same class of problem as sharp).
+- **Notifications (`packages/db/src/notifications.ts`, §10/§3A.13)**:
+  `ensureNotificationTemplates` seeds 13 Liquid templates
+  (`order_placed_*`, `payment_confirmed_*`, `shipped_*`,
+  `delivered_*`, `cancelled_*`, `refunded_*` email + sms,
+  `low_stock_email`) if absent, never overwriting staff edits;
+  `renderNotification` reuses the Phase 3A Liquid renderer
+  (`renderNotificationTemplate`); `triggerNotification` renders and
+  records the attempt in `NotificationLog` as NOT SENT with reason
+  "Email/SMS sending is not connected" — nothing is ever faked as
+  sent. Low-stock alerts go to the admin recipients from settings.
+- **Tests**: core 231 (was 207: +17 checkout, +7 secrets incl. HMAC),
+  db 97 (was 69: +25 orders/inventory/settings incl. the 50-orders-
+  for-10-units concurrency test, +3 invoice), payments 10 (new:
+  simulation per gateway, webhook idempotency, forged-token
+  rejection, SSLCommerz IPN hash, COD fee, method availability),
+  theme-engine 53, storefront 9. **Total 400, all passing.**
+  Production build green; `npm run lint` (storefront typecheck) and
+  the core/db/payments typechecks all clean.
+- **Also fixed (pre-existing, found while typechecking this phase)**:
+  db `Actor` type was imported but never re-exported by `batch.ts`,
+  `sizecharts.ts`, `skucodes.ts` (their tests imported it — 3 errors);
+  two wrong test casts (`batch.test.ts` missing `error` field,
+  `sizecharts.test.ts` cell shape); core's typecheck script could
+  never pass (`rootDir: src` + `include: tests` — every test file
+  failed TS6059 since Phase 1; the script now overrides
+  `--rootDir .` for the no-emit check, emit layout unchanged).
+
+### UI (added 2026-12-06, same release)
+
+- **Checkout page (`/checkout`, replaces the Phase 3 placeholder)** —
+  guest + signed-in, saved-address picker, 64-district/division
+  select, BD phone normalisation, order note per setting, shipping
+  method radio with live price + estimated days, payment methods
+  filtered by `listAvailableMethods` (enabled + min/max for the
+  total), live totals (subtotal + shipping + tax + COD fee, integer
+  paisa), min-order + max-10/item enforced, stock re-checked on load
+  and before submit (names exactly what changed, corrects the bag),
+  form state + idempotency key in localStorage so a network drop or
+  gateway failure never loses the cart or the form. Checkout strings
+  are plain English in the component (no new Bengali locale keys).
+- **API routes** — `POST /api/checkout` (zod server-side, server
+  idempotency key, COD → pending + cash message, online → adapter
+  `initiatePayment`, 502 with order number on gateway failure);
+  `POST /api/checkout/simulate` (HMAC token verified, simulation
+  gateways only, 403 on forged tokens); `GET /api/checkout/stock`
+  (live availability); `POST /api/payments/webhook/[gateway]`
+  (signature verified, Prisma-backed idempotency, always 200 on
+  duplicates/unknown orders, 400 on signature failure);
+  `GET /api/payments/verify` (success page polls it, also returns
+  `totalPaisa`); `GET /api/jobs/tick` (`x-rarehaul-job-key` header
+  vs `JOB_TICK_KEY`, 401 without/wrong, 503 if unset — production
+  cron must call it every minute); `GET /api/admin/orders/export`
+  (new `orders.export` RBAC permission, CSV via `exportOrdersCsv`);
+  `GET /api/orders/[id]/invoice|packing-slip` and
+  `/shipping-label/[shipmentId]` (staff or owning customer, 404 for
+  others); `GET /api/orders/by-number/[number]` (public summary for
+  the success page — number/status/payment only, no name/email/
+  address/lines).
+- **Payment simulation page (`/checkout/payment-simulate`)** — order
+  number + amount + "Sandbox simulation — no real payment was
+  processed", simulate-success / simulate-failed buttons; unreachable
+  usefully without a valid token. **Success page
+  (`/checkout/success`)** — status + what-happens-next (COD: pay
+  cash on delivery), clears the bag only after confirmed order
+  creation (guarded so a reload cannot clear a new bag), polls the
+  verify endpoint while an online payment is pending.
+- **Customer account orders** — list now shows payment status,
+  fulfilment status and tracking per order, plus a guest lookup form
+  (order number + email, read-only, new public page
+  `/account/orders/guest`); detail shows payment/fulfilment/tracking
+  cards, size-chart version per line, COD fee, transactions,
+  returns, invoice + packing-slip links, and a return-request form
+  (delivered orders only; customer requests bypass the staff audit
+  log — `AuditLog.userId` is a staff User FK).
+- **Admin orders** — list with working filters (status, payment
+  status, Dhaka date range, channel, tags, district, search) +
+  pagination + CSV export; detail with lines (SKU/size/colour/
+  price-at-order + size-chart version), addresses, totals,
+  transactions, status-history timeline (Dhaka times), shipments,
+  returns; actions: status change (validated transitions), create
+  shipment (carrier + tracking + optional partial lineIds), mark
+  delivered, cancel (restock choice), refund (per-line / amount-only,
+  restock toggle), request/receive return, notes/tags editing, PDF
+  downloads. All behind `orders.view/edit/refund/cancel` RBAC.
+  Inventory page low-stock section now uses each variant's own
+  `lowStockThreshold` (was hard-coded ≤ 2) plus a sold-out count.
+- **Admin settings (editable, the five Phase 6 sections only)** —
+  Payments (per-gateway enable/test-mode/min/max/COD fee, credentials
+  entry masked + blank-keeps-stored, Owner-only `settings.payments`;
+  live sandbox verification still needs the user's credentials),
+  Shipping (zones + rates: flat/weight/price/free-above, estimated
+  days, add-rate, zone activate/deactivate), Taxes (VAT rate, price
+  includes/excludes tax), Checkout (guest, phone required, order
+  note, min order, max qty, reservation minutes, restock-on-refund),
+  Notifications (sender, admin recipients, template list with
+  test-render preview, honest "sending is not connected" note).
+- **Prisma-backed webhook store
+  (`apps/storefront/src/lib/webhook-store.ts`)** — persists adapter
+  webhook results in `PaymentTransaction` rows under namespaced key
+  `webhook-store:<key>`, in-memory fallback when the order row is not
+  resolvable yet. **Found and fixed in E2E (2026-12-06):** the first
+  version stored the row with the webhook outcome as its status
+  ("paid") and the gateway's reference — `confirmOrderPayment`'s
+  by-reference dedup then short-circuited on that row and never
+  applied the payment, and the row counted as a second paid
+  transaction. The row is now stored as status "received" with the
+  outcome in `rawPayload.webhookStatus`, so it can never collide
+  with a real payment; the store round-trips the outcome from the
+  payload. See DECISIONS.md.
+- **Small core/db additions** — `orders.export` permission (RBAC,
+  Order Manager role); `getAllShippingZones` / `updateShippingRate` /
+  `createShippingRate` / `setShippingZoneActive` in settings;
+  storefront test script now wires the test DB URL like the db
+  package. `ENCRYPTION_KEY` / `JOB_TICK_KEY` were missing from both
+  `.env` files — generated locally (gitignored) and documented in
+  `.env.example`.
+- **Tests**: storefront 27 (was 9: +18 — simulation token verify/
+  forged, checkout validation incl. phone normalisation + Jessore→
+  Jashore alias, totals incl. free-shipping threshold + COD fee +
+  VAT, Prisma webhook-store integration, guest lookup). **Total 418,
+  all passing** (core 231, db 97, payments 10, theme-engine 53,
+  storefront 27). Build green; `npm run lint` clean.
+- **E2E `scripts/e2e-checkout.mjs` — 57/57 checks passed** against a
+  freshly started production server: guest COD (order → reservation
+  → confirm → sale, stock −2), COD fee ৳50 when set, signed-in
+  checkout attaches `customerId`, guest lookup correct/wrong email,
+  simulation failed payment releases the reservation, 15-minute
+  expiry via `/api/jobs/tick` (order cancelled, stock back),
+  size-chart version recorded on the Panjabi line (v1, size M),
+  admin list/filter/CSV/detail, invoice + packing-slip PDFs
+  (%PDF), unauthenticated export/invoice rejected, **concurrency:
+  exactly 10 of 50 simultaneous checkouts succeed for a 10-unit
+  variant (40 fail "Only N left", 10 reserved, 0 oversold)**,
+  simulation success for SSLCommerz, bKash and Nagad (each: page
+  renders with the sandbox notice → simulate paid → order paid +
+  stock converted → verify endpoint paid → forged token 403),
+  duplicate simulation webhook pays exactly once (one paid
+  transaction). Regression: catalogue 15/15, storefront 36/36
+  (one stale Phase 3 check updated — it asserted the checkout
+  placeholder still existed), theme 28/28, sizecharts 36/36,
+  batch 40/41 (same as before).
+
+### Not done (later phases)
+- Discounts are Phase 8 (totals carry `discountPaisa: 0`); email/SMS
+  sending is Phase 8; store-credit ledger is not built (return
+  notes only).
+
 ## 0.6.0 — Phase 5: Batch upload (2026-12-06)
 
 ### Built

@@ -36,6 +36,8 @@ import {
   type Actor,
 } from "./catalogue";
 
+export type { Actor };
+
 type Tx = Prisma.TransactionClient;
 
 async function writeAudit(

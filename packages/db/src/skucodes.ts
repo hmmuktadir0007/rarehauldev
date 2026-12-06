@@ -33,6 +33,8 @@ import {
 import { validateSku } from "@ecommerce/core/sku";
 import { CatalogueValidationError, type Actor } from "./catalogue";
 
+export type { Actor };
+
 const prisma = new PrismaClient();
 
 export const SKU_CODES_SETTING_KEY = "sku_codes";

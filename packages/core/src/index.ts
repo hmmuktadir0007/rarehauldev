@@ -17,3 +17,5 @@ export * from "./storefront";
 export * from "./sizecharts";
 export * from "./batch";
 export * from "./skucodes";
+export * from "./checkout";
+export * from "./secrets";

@@ -134,7 +134,7 @@ describeDb("size chart service (live Postgres 16)", () => {
     const chart = await createSizeChart(chartInput(), ACTOR);
     expect(chart.version).toBe(1);
     const stored = await prisma.sizeChart.findUnique({ where: { id: chart.id } });
-    const cells = stored!.cells as Array<{ minCm: number; maxCm: number }>;
+    const cells = stored!.cells as Array<{ measurement: string; size: string; minCm: number; maxCm: number }>;
     expect(cells.find((c) => c.measurement === "Chest" && c.size === "S")).toEqual({
       measurement: "Chest",
       size: "S",

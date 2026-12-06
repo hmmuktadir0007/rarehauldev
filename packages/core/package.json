@@ -25,12 +25,14 @@
     "./storefront": "./src/storefront.ts",
     "./sizecharts": "./src/sizecharts.ts",
     "./batch": "./src/batch.ts",
-    "./skucodes": "./src/skucodes.ts"
+    "./skucodes": "./src/skucodes.ts",
+    "./checkout": "./src/checkout.ts",
+    "./secrets": "./src/secrets.ts"
   },
   "scripts": {
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json --rootDir ."
   },
   "dependencies": {
     "argon2": "^0.44.0",
