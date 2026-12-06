@@ -1,10 +1,24 @@
 {% if settings.announcement_text != blank %}
-<div class="announcement-bar" role="note">{{ settings.announcement_text | escape }}</div>
+  <div class="announcement-bar" role="note" data-section-type="announcement-bar" data-section-id="{{ section.id }}">
+    <p class="announcement-bar__text">{{ settings.announcement_text | escape }}</p>
+    {% if settings.announcement_dismissible %}
+      <button type="button" class="announcement-bar__dismiss" aria-label="{{ 'header.announcement_dismiss' | t }}" data-announcement-dismiss>
+        {% render 'icon-close' %}
+      </button>
+    {% endif %}
+  </div>
 {% endif %}
 
 {% schema %}
 {
   "name": "Announcement bar",
-  "settings": []
+  "tag": "div",
+  "class": "section-announcement-bar",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Text and behaviour come from the global Announcement bar settings."
+    }
+  ]
 }
 {% endschema %}

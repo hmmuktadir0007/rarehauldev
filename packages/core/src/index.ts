@@ -14,3 +14,4 @@ export * from "./audit";
 export * from "./time";
 export * from "./password";
 export * from "./storefront";
+export * from "./sizecharts";

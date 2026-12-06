@@ -5,22 +5,56 @@ import HeroCarousel from "@/components/HeroCarousel";
 import NewsletterForm from "@/components/NewsletterForm";
 import { getActiveProducts, getCategories, getProduct, productsInCollection } from "@/lib/catalog-server";
 import { getLocale, getTemplateSections, getThemeSettings } from "@/lib/theme";
+import { baseScope, renderTemplateSections, seedToCollectionInput, seedToProductInput } from "@/lib/theme-render";
+import { buildProductScope } from "@ecommerce/theme-engine";
 import { t } from "@/lib/i18n";
 
 /**
  * Home page (spec §3.3, theme template `index.json`): renders its sections
  * in the order declared by themes/default/templates/index.json —
  * announcement-bar (header), hero, rail-new, tiles, rail-sale, newsletter.
+ *
+ * Phase 3A: the page first tries the Liquid theme engine (live theme);
+ * any render failure falls back to the React sections below.
  */
-export default async function HomePage() {
+export default async function HomePage(props: { searchParams?: Promise<{ preview_theme?: string }> }) {
+  const previewToken = (await props.searchParams)?.preview_theme ?? null;
+  const { scope, ctx } = await baseScope(previewToken);
+  const newest = await productsInCollection("new");
+  const bestSellers = await productsInCollection("best-sellers");
+  const sale = await productsInCollection("sale");
+  const categories = await getCategories();
+
+  const collectionsByHandle: Record<string, unknown> = {
+    new: seedToCollectionInput("new", "New arrivals", newest),
+    "best-sellers": seedToCollectionInput("best-sellers", "Best sellers", bestSellers),
+    sale: seedToCollectionInput("sale", "Sale", sale),
+  };
+  for (const c of categories) {
+    const first = (await productsInCollection(c.slug)).slice(0, 1);
+    collectionsByHandle[c.slug] = seedToCollectionInput(c.slug, c.name, first);
+  }
+  const liquid = await renderTemplateSections("index", {
+    ...scope,
+    collections: Object.values(collectionsByHandle),
+    collectionsByHandle,
+    productsByHandle: Object.fromEntries(
+      (await getActiveProducts()).map((p) => [p.handle, buildProductScope(seedToProductInput(p))]),
+    ),
+  }, ctx);
+  if (liquid) {
+    return (
+      <div className="max-w-[1600px] mx-auto px-4 md:px-6 lg:px-12">
+        {/* eslint-disable-next-line react/no-danger */}
+        <div dangerouslySetInnerHTML={{ __html: liquid.html }} />
+      </div>
+    );
+  }
+
   const locale = await getLocale();
   const settings = getThemeSettings();
   const sections = getTemplateSections("index");
   const active = await getActiveProducts();
-  const categories = await getCategories();
-  const newest = await productsInCollection("new");
-  const bestSellers = await productsInCollection("best-sellers");
-  const sale = await productsInCollection("sale");
 
   const slides = [];
   for (const s of settings.hero_slides) {

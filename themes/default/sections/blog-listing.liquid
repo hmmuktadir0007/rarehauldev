@@ -1,8 +1,58 @@
-<section class="section-blog-listing">{{ content_for_layout }}</section>
+<section class="blog-listing" data-section-type="blog-listing" data-section-id="{{ section.id }}">
+  <h1 class="blog-listing__title">
+    {% if blog.title != blank %}
+      {{ blog.title | escape }}
+    {% else %}
+      {{ 'blog.title' | t }}
+    {% endif %}
+  </h1>
+  {% if blog.articles.size > 0 %}
+    <div class="blog-listing__grid">
+      {% for article in blog.articles %}
+        <article class="blog-listing__card">
+          <a href="{{ article.url }}">
+            {% if article.image %}
+              {% assign article_alt = article.image.alt | default: article.title %}
+              {{ article.image | image_url: width: 800 | img_tag: article_alt, loading: 'lazy', width: article.image.width, height: article.image.height }}
+            {% endif %}
+            <h2 class="blog-listing__card-title">{{ article.title | escape }}</h2>
+          </a>
+          <p class="blog-listing__meta">
+            {% if section.settings.show_author %}{{ 'article.by_author' | t: author: article.author }}{% endif %}{% if section.settings.show_author and section.settings.show_date %} · {% endif %}{% if section.settings.show_date %}{{ article.published_at | date: "%d %B %Y" }}{% endif %}
+          </p>
+          {% if article.excerpt != blank %}
+            <p class="blog-listing__excerpt">{{ article.excerpt | strip_html | truncatewords: 30 }}</p>
+          {% endif %}
+          <a class="blog-listing__read-more" href="{{ article.url }}">{{ 'blog.read_more' | t }}</a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="blog-listing__empty">{{ 'blog.no_articles' | t }}</p>
+  {% endif %}
+</section>
 
 {% schema %}
 {
   "name": "Blog Listing",
-  "settings": []
+  "tag": "section",
+  "class": "section-blog-listing",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "label": "Show author",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "label": "Show publish date",
+      "default": true
+    }
+  ],
+  "enabled_on": {
+    "templates": ["blog"]
+  }
 }
 {% endschema %}

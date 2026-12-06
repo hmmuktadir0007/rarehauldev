@@ -66,11 +66,13 @@ export interface SeedSizeChart {
   category: string;
   description: string;
   howToMeasure: string;
+  howToMeasureImage?: string | null;
+  fitGuide?: string | null;
   status: string;
   version: number;
   measurements: Array<{ name: string; howToMeasure: string; order: number }>;
-  sizes: Array<{ label: string; order: number }>;
-  cells: Array<{ measurement: string; size: string; minCm: number; maxCm: number }>;
+  sizes: Array<{ label: string; order: number; fitNote?: string | null }>;
+  cells: Array<{ measurement: string; size: string; minCm: number; maxCm: number | null }>;
 }
 
 export interface SeedCategory {
@@ -176,6 +178,4 @@ export function searchProducts(query: string): SeedProduct[] {
 }
 
 /** cm -> inches, 1 inch = 2.54 cm, rounded to one decimal (spec §7.2). */
-export function cmToInches(cm: number): number {
-  return Math.round((cm / 2.54) * 10) / 10;
-}
+export { cmToInches, inchesToCm } from "@ecommerce/core/sizecharts";

@@ -20,7 +20,10 @@
     },
     "related": {
       "type": "product-rail",
-      "settings": {},
+      "settings": {
+        "heading": "You may also like",
+        "collection": "new"
+      },
       "blocks": {},
       "block_order": []
     }

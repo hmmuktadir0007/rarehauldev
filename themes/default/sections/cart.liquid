@@ -1,8 +1,83 @@
-<section class="section-cart">{{ content_for_layout }}</section>
+<section class="cart-page" data-section-type="cart" data-section-id="{{ section.id }}">
+  <h1 class="cart-page__title">{{ 'cart.your_bag' | t }} ({{ cart.item_count }})</h1>
+  {% if cart.item_count == 0 %}
+    <div class="cart-page__empty">
+      <p>{{ 'cart.empty' | t }}</p>
+      <a class="btn btn--primary" href="{{ routes.collections_url }}">{{ 'cart.bag_empty_cta' | t }}</a>
+    </div>
+  {% else %}
+    <div class="cart-page__layout">
+      <form class="cart-page__form" action="{{ routes.cart_url }}" method="post">
+        <ul class="cart-page__items">
+          {% for item in cart.items %}
+            <li class="cart-page__item">
+              <a class="cart-page__item-image" href="{{ item.url }}">
+                {% if item.image %}
+                  {% assign item_alt = item.image.alt | default: item.title %}
+                  {{ item.image | image_url: width: 200 | img_tag: item_alt, loading: 'lazy', width: item.image.width, height: item.image.height }}
+                {% endif %}
+              </a>
+              <div class="cart-page__item-details">
+                <a class="cart-page__item-title" href="{{ item.url }}">{{ item.title | escape }}</a>
+                {% if item.variant_title != blank %}
+                  <p class="cart-page__item-variant">{{ item.variant_title | escape }}</p>
+                {% endif %}
+                <p class="cart-page__item-price">{{ item.price | money }}</p>
+              </div>
+              <div class="cart-page__item-qty">
+                <label for="cart-qty-{{ forloop.index0 }}">{{ 'cart.quantity' | t }}</label>
+                <input id="cart-qty-{{ forloop.index0 }}" type="number" name="updates[]" value="{{ item.quantity }}" min="0" max="{{ settings.max_quantity_per_item }}">
+              </div>
+              <p class="cart-page__item-total">{{ item.price | times: item.quantity | money }}</p>
+              <button class="cart-page__remove" type="submit" name="remove" value="{{ forloop.index0 }}" aria-label="{{ 'cart.remove' | t }}: {{ item.title | escape }}">{{ 'cart.remove' | t }}</button>
+            </li>
+          {% endfor %}
+        </ul>
+        {% assign update_label = 'cart.update' | t %}
+        {% render 'button', label: update_label, type: 'submit', class: 'btn--secondary' %}
+      </form>
+      <div class="cart-page__summary">
+        <h2>{{ 'cart.order_summary' | t }}</h2>
+        <p class="cart-page__subtotal">
+          <span>{{ 'cart.subtotal' | t }}</span>
+          <span>{{ cart.total_price | money }}</span>
+        </p>
+        <p class="cart-page__delivery-note">{{ 'cart.delivery_note' | t }}</p>
+        <p class="cart-page__total">
+          <span>{{ 'cart.total' | t }}</span>
+          <span>{{ cart.total_price | money }}</span>
+        </p>
+        {% if section.settings.show_coupon %}
+          <form class="cart-page__coupon" action="{{ routes.cart_url }}" method="post">
+            <label for="coupon-code">{{ 'cart.coupon' | t }}</label>
+            <input id="coupon-code" type="text" name="coupon" placeholder="{{ 'cart.coupon_placeholder' | t }}" autocomplete="off">
+            <button class="btn" type="submit">{{ 'cart.apply' | t }}</button>
+            <p class="cart-page__coupon-note">{{ 'cart.coupon_not_yet' | t }}</p>
+          </form>
+        {% endif %}
+        <a class="btn btn--primary cart-page__checkout" href="/checkout">{{ 'cart.checkout' | t }}</a>
+        <p class="cart-page__checkout-note">{{ 'cart.checkout_note' | t }}</p>
+        <a class="cart-page__continue" href="{{ routes.collections_url }}">{{ 'cart.continue_shopping' | t }}</a>
+      </div>
+    </div>
+  {% endif %}
+</section>
 
 {% schema %}
 {
   "name": "Cart",
-  "settings": []
+  "tag": "section",
+  "class": "section-cart",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_coupon",
+      "label": "Show coupon code field",
+      "default": true
+    }
+  ],
+  "enabled_on": {
+    "templates": ["cart"]
+  }
 }
 {% endschema %}

@@ -1,1 +1,109 @@
-{"announcement_dismissible":true,"announcement_text":"Free delivery on orders over ৳2,000","base_font_size":16,"button_radius":999,"button_uppercase":true,"card_aspect_ratio":"1/1","card_hover_image":true,"card_show_badges":true,"color_background":"#FFFFFF","color_border":"#E5E5E5","color_focus":"#1151FF","color_primary":"#111111","color_sale":"#D30005","color_success":"#007D48","color_surface":"#F5F5F5","color_text_muted":"#757575","color_text_secondary":"#424242","color_warning":"#FFB703","color_warning_bg":"#FFF8EC","delivery_inside_dhaka_paisa":7000,"delivery_outside_dhaka_paisa":12000,"delivery_text":"Delivery: ৳70 inside Dhaka, ৳120 outside Dhaka. Free over ৳2,000.","editorial_banner_cta_label":"Shop now","editorial_banner_cta_url":"/collections/new","editorial_banner_headline":"Free delivery over ৳2,000","editorial_banner_text":"Inside Dhaka ৳70 · Outside Dhaka ৳120 · Cash on Delivery available on every order.","font_body":"Inter","font_heading":"Inter","footer_about":"Quality apparel for men, women and kids — made for Bangladesh.","footer_copyright":"© Rarehaul. All rights reserved.","free_delivery_over_paisa":200000,"hero_autoplay":true,"hero_slides":[{"cta_label":"Shop New","cta_url":"/collections/new","headline":"Wear it your way.","image_handle":"classic-cotton-tee","subheadline":"Everyday essentials in soft cotton and linen — tees, panjabis, kurtas and kids wear, made for Dhaka weather.","text_color":"#111111"},{"cta_label":"Shop Panjabis","cta_url":"/collections/men","headline":"Panjabis for every occasion.","image_handle":"slim-fit-panjabi","subheadline":"Sharp tailoring, breathable fabrics, sizes for the whole family.","text_color":"#111111"},{"cta_label":"Shop Women","cta_url":"/collections/women","headline":"Summer dresses, ready for Eid.","image_handle":"floral-summer-dress","subheadline":"Light florals and easy fits for warm days and family gatherings.","text_color":"#111111"},{"cta_label":"Shop Sale","cta_url":"/collections/sale","headline":"Layer up with denim.","image_handle":"denim-jacket","subheadline":"Classic jackets that go with everything in the wardrobe.","text_color":"#111111"},{"cta_label":"Shop Kids","cta_url":"/collections/kids","headline":"Little ones, big occasions.","image_handle":"kids-party-frock","subheadline":"Party frocks and comfy everyday wear for kids of every age.","text_color":"#111111"}],"max_quantity_per_item":10,"page_max_width":1600,"page_padding_desktop":48,"payment_text":"Payment: Cash on Delivery, bKash, Nagad and cards at checkout.","returns_text":"Returns: 7-day easy returns on unworn items.","reviews_enabled":true,"social_facebook":"","social_instagram":""}
+{
+  "announcement_dismissible": true,
+  "announcement_text": "Free delivery on orders over ৳2,000",
+  "base_font_size": 16,
+  "button_radius": 999,
+  "button_uppercase": true,
+  "card_aspect_ratio": "1/1",
+  "card_badge_style": "pill",
+  "card_hover_image": true,
+  "card_show_badges": true,
+  "color_background": "#FFFFFF",
+  "color_border": "#E5E5E5",
+  "color_focus": "#1151FF",
+  "color_primary": "#111111",
+  "color_sale": "#D30005",
+  "color_success": "#007D48",
+  "color_surface": "#F5F5F5",
+  "color_text_muted": "#757575",
+  "color_text_secondary": "#424242",
+  "color_warning": "#FFB703",
+  "color_warning_bg": "#FFF8EC",
+  "delivery_inside_dhaka_paisa": 7000,
+  "delivery_outside_dhaka_paisa": 12000,
+  "delivery_text": "Delivery: ৳70 inside Dhaka, ৳120 outside Dhaka. Free over ৳2,000.",
+  "editorial_banner_cta_label": "Shop now",
+  "editorial_banner_cta_url": "/collections/new",
+  "editorial_banner_headline": "Free delivery over ৳2,000",
+  "editorial_banner_text": "Inside Dhaka ৳70 · Outside Dhaka ৳120 · Cash on Delivery available on every order.",
+  "font_body": "Inter",
+  "font_heading": "Inter",
+  "footer_about": "Quality apparel for men, women and kids — made for Bangladesh.",
+  "footer_copyright": "© Rarehaul. All rights reserved.",
+  "free_delivery_over_paisa": 200000,
+  "hero_autoplay": true,
+  "hero_slides": [
+    {
+      "cta_label": "Shop New",
+      "cta_url": "/collections/new",
+      "headline": "Wear it your way.",
+      "image_handle": "classic-cotton-tee",
+      "subheadline": "Everyday essentials in soft cotton and linen — tees, panjabis, kurtas and kids wear, made for Dhaka weather.",
+      "text_color": "#111111"
+    },
+    {
+      "cta_label": "Shop Panjabis",
+      "cta_url": "/collections/men",
+      "headline": "Panjabis for every occasion.",
+      "image_handle": "slim-fit-panjabi",
+      "subheadline": "Sharp tailoring, breathable fabrics, sizes for the whole family.",
+      "text_color": "#111111"
+    },
+    {
+      "cta_label": "Shop Women",
+      "cta_url": "/collections/women",
+      "headline": "Summer dresses, ready for Eid.",
+      "image_handle": "floral-summer-dress",
+      "subheadline": "Light florals and easy fits for warm days and family gatherings.",
+      "text_color": "#111111"
+    },
+    {
+      "cta_label": "Shop Sale",
+      "cta_url": "/collections/sale",
+      "headline": "Layer up with denim.",
+      "image_handle": "denim-jacket",
+      "subheadline": "Classic jackets that go with everything in the wardrobe.",
+      "text_color": "#111111"
+    },
+    {
+      "cta_label": "Shop Kids",
+      "cta_url": "/collections/kids",
+      "headline": "Little ones, big occasions.",
+      "image_handle": "kids-party-frock",
+      "subheadline": "Party frocks and comfy everyday wear for kids of every age.",
+      "text_color": "#111111"
+    }
+  ],
+  "max_quantity_per_item": 10,
+  "page_max_width": 1600,
+  "page_padding_desktop": 48,
+  "payment_text": "Payment: Cash on Delivery, bKash, Nagad and cards at checkout.",
+  "returns_text": "Returns: 7-day easy returns on unworn items.",
+  "reviews_enabled": true,
+  "scheme_dark": {
+    "background": "#111111",
+    "border": "#424242",
+    "button": "#FFFFFF",
+    "text": "#FFFFFF"
+  },
+  "scheme_light": {
+    "background": "#FFFFFF",
+    "border": "#E5E5E5",
+    "button": "#111111",
+    "text": "#111111"
+  },
+  "scheme_sale": {
+    "background": "#D30005",
+    "border": "#FFFFFF",
+    "button": "#111111",
+    "text": "#FFFFFF"
+  },
+  "social_facebook": "",
+  "social_instagram": "",
+  "size_charts_default_unit": "cm",
+  "size_charts_default_how_to_measure": "Measure over a light shirt with the tape level. Chest: around the fullest part of the chest. Length: from the highest shoulder point to the hem.",
+  "size_charts_show_fit_guide": true,
+  "contact_whatsapp": "",
+  "contact_email": "",
+  "contact_phone": ""
+}

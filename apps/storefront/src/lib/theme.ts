@@ -73,6 +73,12 @@ export interface ThemeSettings {
   editorial_banner_text: string;
   editorial_banner_cta_label: string;
   editorial_banner_cta_url: string;
+  size_charts_default_unit: "cm" | "in";
+  size_charts_default_how_to_measure: string;
+  size_charts_show_fit_guide: boolean;
+  contact_whatsapp: string;
+  contact_email: string;
+  contact_phone: string;
 }
 
 /** Schema defaults (for any setting missing from settings_data.json). */

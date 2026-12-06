@@ -6,7 +6,6 @@
  * the storefront can build a srcset without a database lookup:
  *   <base>-400.webp, <base>-800.avif, ... (original keeps its own extension)
  */
-import sharp from "sharp";
 import {
   detectImageType,
   imageDimensions,
@@ -16,6 +15,12 @@ import {
   type ImageMime,
 } from "@ecommerce/core/images";
 import type { ImageStorage } from "./storage";
+
+// NOTE: sharp is imported lazily inside processImage, not at module top
+// level. The native binding fails to load when Next.js bundles this
+// module into a server chunk at build time ("Failed to collect page
+// data"); loading it dynamically at call time resolves it from
+// node_modules, where it works. Uploads are the only caller.
 
 export interface ProcessedImage {
   /** Storage key of the original file. */
@@ -48,6 +53,8 @@ export async function processImage(
   const inspected = inspectImageFile({ buffer: input.buffer, bytes: input.buffer.length, existingCount: input.existingCount });
   if ("error" in inspected) throw new Error(inspected.error);
   const { mime, width, height } = inspected;
+
+  const { default: sharp } = await import("sharp");
 
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "avif";
   const base = `${input.prefix}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;

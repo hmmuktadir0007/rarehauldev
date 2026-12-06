@@ -1,1 +1,9 @@
-<button class="btn {{ class }}" type="{{ type | default: 'button' }}">{{ label | escape }}</button>
+{% comment %}
+  Button. Expects `label`. Optional `class`, `type` (default "button"),
+  `href` (renders a link instead of a button), `disabled`, `aria_label`.
+{% endcomment %}
+{% if href %}
+  <a class="btn {{ class }}" href="{{ href }}">{{ label | escape }}</a>
+{% else %}
+  <button class="btn {{ class }}" type="{{ type | default: 'button' }}"{% if aria_label %} aria-label="{{ aria_label | escape }}"{% endif %}{% if disabled %} disabled{% endif %}>{{ label | escape }}</button>
+{% endif %}

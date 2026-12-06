@@ -92,11 +92,15 @@ server-side (`packages/core/src/rbac.ts`).
 ## Tests
 
 ```bash
-npm test                          # Vitest, packages/core, with coverage (148 tests)
-npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (16 tests + accounts suite)
+npm test                          # Vitest, packages/core, with coverage (167 tests)
+npm test --workspace=@ecommerce/theme-engine  # Liquid engine: renderer, schema, linter, ZIP, scope (53 tests)
+npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (48 tests incl. 13 size-chart tests)
 npm run test:all                  # all workspace test suites
 npx tsx scripts/e2e-catalogue.mjs # end-to-end vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-storefront.mjs # Phase 3 storefront checks vs a running server (needs ADMIN_PASSWORD)
+node scripts/e2e-theme.mjs      # Phase 3A theme checks vs a running server (needs ADMIN_PASSWORD)
+npx tsx scripts/e2e-sizecharts.mjs # Phase 4 size-chart checks vs a running server (needs ADMIN_PASSWORD)
+node scripts/reseed-theme.mjs   # dev: sync repo theme files into the live theme (needs ADMIN_PASSWORD)
 ```
 
 Lighthouse (PDP, mobile): Chrome is not installed on this VM. Use the

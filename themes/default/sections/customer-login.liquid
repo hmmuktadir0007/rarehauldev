@@ -1,8 +1,44 @@
-<section class="section-customer-login">{{ content_for_layout }}</section>
+<section class="customer-login" data-section-type="customer-login" data-section-id="{{ section.id }}">
+  <h1 class="customer-login__title">{{ 'account.sign_in' | t }}</h1>
+  {% form 'customer_login' %}
+    <div class="field">
+      <label for="login-email">{{ 'account.email' | t }}</label>
+      <input id="login-email" type="email" name="customer[email]" autocomplete="email" required>
+    </div>
+    <div class="field">
+      <label for="login-password">{{ 'account.password' | t }}</label>
+      <input id="login-password" type="password" name="customer[password]" autocomplete="current-password" required>
+    </div>
+    {% assign sign_in_label = 'account.sign_in' | t %}
+    {% render 'button', label: sign_in_label, type: 'submit', class: 'btn--primary' %}
+  {% endform %}
+  <p class="customer-login__links">
+    <a href="#recover" data-recover-toggle>{{ 'account.forgot_password' | t }}</a>
+    <a href="{{ routes.account_register_url }}">{{ 'account.no_account' | t }}</a>
+  </p>
+  <div class="customer-login__recover" id="recover">
+    <h2>{{ 'account.reset_password' | t }}</h2>
+    <p>{{ 'account.reset_email_note' | t }}</p>
+    {% form 'recover_customer_password' %}
+      <div class="field">
+        <label for="recover-email">{{ 'account.email' | t }}</label>
+        <input id="recover-email" type="email" name="email" autocomplete="email" required>
+      </div>
+      {% assign reset_label = 'account.reset_password' | t %}
+      {% render 'button', label: reset_label, type: 'submit', class: 'btn--primary' %}
+    {% endform %}
+    <p class="customer-login__reset-note">{{ 'account.reset_not_connected' | t }}</p>
+  </div>
+</section>
 
 {% schema %}
 {
   "name": "Customer Login",
-  "settings": []
+  "tag": "section",
+  "class": "section-customer-login",
+  "settings": [],
+  "enabled_on": {
+    "templates": ["customers/login"]
+  }
 }
 {% endschema %}

@@ -1,15 +1,49 @@
-<section class="tiles">
-  {% for collection in collections %}
-    <a class="tile" href="{{ collection.url }}">
-      <span>{{ collection.title | escape }}</span>
-    </a>
-  {% endfor %}
+<section class="tiles" aria-label="{{ section.settings.heading | escape }}" data-section-type="category-tiles" data-section-id="{{ section.id }}">
+  {% if section.settings.heading != blank %}
+    <h2 class="tiles__heading">{{ section.settings.heading | escape }}</h2>
+  {% endif %}
+  {% assign tile_collections = section.settings.collections %}
+  {% if tile_collections == blank and collections %}
+    {% assign tile_collections = collections %}
+  {% endif %}
+  {% if tile_collections.size > 0 %}
+    <div class="tiles__grid">
+      {% for collection in tile_collections %}
+        <a class="tile" href="{{ collection.url }}">
+          {% if collection.image %}
+            {% assign tile_alt = collection.image.alt | default: collection.title %}
+            {{ collection.image | image_url: width: 800 | img_tag: tile_alt, loading: 'lazy', width: collection.image.width, height: collection.image.height }}
+          {% endif %}
+          <span class="tile__title">{{ collection.title | escape }}</span>
+          {% if collection.products_count %}
+            <span class="tile__count">{{ 'collection.products_count' | t: count: collection.products_count }}</span>
+          {% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="tiles__empty">{{ 'collection.no_collections' | t }}</p>
+  {% endif %}
 </section>
 
 {% schema %}
 {
   "name": "Category tiles",
-  "settings": [],
+  "tag": "section",
+  "class": "section-category-tiles",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Shop by category"
+    },
+    {
+      "type": "collection_list",
+      "id": "collections",
+      "label": "Collections"
+    }
+  ],
   "presets": [
     {
       "name": "Category tiles"

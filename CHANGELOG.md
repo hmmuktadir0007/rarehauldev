@@ -1,5 +1,285 @@
 # CHANGELOG.md
 
+## 0.5.0 — Phase 4: Size charts (2026-12-06)
+
+### Built
+
+- **Data model (§7.2)**: `SizeChart` gained `fitGuide` and
+  `howToMeasureImage`; new `SizeChartVersion` model (snapshot JSON,
+  `@@unique([chartId, version])`). Migration
+  `20261206173000_phase4_size_charts` (additive only). All values stored
+  canonically in centimetres; 1 inch = 2.54 cm, rounded to one decimal
+  (`packages/core/src/sizecharts.ts`: `cmToInches`/`inchesToCm`/`toCm`/
+  `fromCm`, `validateSizeChart`, `parseCellText`, `parsePastedGrid`,
+  `gridToChartDraft`, `parseSizeChartCsv`, `sizeColumnWarnings`,
+  `checkAssignToProduct`). Cells are a single value or a min–max range;
+  empty means "not applicable" (dash). Fit notes per size. `lib/catalog.ts`
+  `cmToInches` now delegates to core (no duplication); `SeedSizeChart`
+  carries `fitNote`/`fitGuide`/`howToMeasureImage`.
+- **Admin chart editor (§7.3)**: DB-backed list (`/admin/size-charts`),
+  `new` and `[id]` pages sharing `SizeChartEditor` (client component)
+  with server actions in `lib/admin-size-charts.ts` (auth +
+  `size_charts.manage` RBAC, audit via the service). Visual grid editor
+  (add/remove rows and columns, drag reorder + ↑/↓ buttons, cell text
+  "96" or "96–100", entry-unit switch cm/in that converts entered
+  values), paste from a spreadsheet (Ctrl+V into a textarea, tab/newline
+  parsing), CSV/XLSX import with error preview before commit
+  (`previewSizeChartImportAction` / `commitSizeChartImportAction`),
+  customer preview in cm/in at desktop/mobile widths, assignment to
+  products individually (search + checkboxes, warnings for sizes with no
+  column, error for no-Size-axis products unless confirmed) or by rule
+  (category incl. children, or collection), version history with view
+  and restore, duplicate, delete blocked while products use the chart
+  (blocking list shown). Validation before saving: name required ≤100
+  chars, ≥1 measurement and ≥1 size, size labels unique
+  case-insensitively, cells 0–300 cm after conversion, min ≤ max.
+  Versioning: editing a chart in use snapshots the old version and
+  bumps the version; editing an unused chart edits in place.
+  Optimistic locking (`expectedVersion`) with a conflict banner that
+  keeps the user's edits.
+- **Storefront display (§7.4)**: `size-guide-modal.liquid` rewritten as
+  a real `<dialog>` with accessible tabs (Size chart / How to measure /
+  Fit guide — the last only when the chart has fit-guide content and
+  both the section and global settings allow it), cm/in unit toggle
+  remembered per visitor (localStorage + cookie), the selected size's
+  column highlighted (server-side from the selected variant, re-applied
+  by JS on size-pill clicks), per-measurement how-to instructions,
+  fit notes per size, and a "Not sure?" line with WhatsApp/email/phone
+  links from settings. `theme.js` gains the `size-guide-modal` section
+  init (unit toggle, tab switching incl. arrow keys, highlight); the
+  root layout now loads `/theme-assets/theme.js` (it was never loaded —
+  section inits never ran). The `size_chart_table` filter accepts the DB
+  chart shape directly, renders `data-cm`/`data-in` per cell, localises
+  the "Measurement" header, and marks the selected column. React
+  fallback `SizeGuideModal.tsx` upgraded the same way (tabs, fit guide,
+  contact links, single-value cells). JSON-LD names the chart as plain
+  text only (Liquid `additionalProperty`, React description suffix) —
+  never a structured table.
+- **Settings (§7 + §14)**: "Size charts" group (default unit, default
+  "how to measure" text, show Fit guide tab) and "Contact" group
+  (WhatsApp, email, phone) added to `settings_schema.json` +
+  `settings_data.json` and the `ThemeSettings` type; shown read-only on
+  the admin settings page (editing lands in Phase 8). Locales gained a
+  `size_guide` group (en + bn).
+- **Dev workflow**: `scripts/reseed-theme.mjs` syncs the repo theme
+  files into the live theme (create draft → publish → delete the old
+  theme; the live theme can never be edited in place). The storefront
+  renders from the live theme's file map in Postgres, so repo theme
+  edits need this sync (or a ZIP upload / the code editor) to go live.
+- **Verification**: tests 268 passing (167 core + 48 db + 53
+  theme-engine); production build green (65 routes); scripted E2E
+  `scripts/e2e-sizecharts.mjs` **36/36** (create by hand / paste / CSV /
+  XLSX, bad CSV rejected with row errors, assign incl. no-Size-axis
+  block + confirm, PDP both units with 100 cm = 39.4 in and the M
+  column highlighted, version bump + snapshot + restore, delete
+  blocked then allowed); catalogue E2E 15/15, storefront 36/36, theme
+  28/28 re-run green. Smoke test: public routes 200, admin routes 307
+  to login, `/theme-assets/theme.js` 200, zero server errors. The seed
+  "Men's Tops" chart is assigned to the panjabi and kurta — their PDPs
+  render the full size guide live.
+- **Incident**: the VM/service restarted mid-Phase 4 and wiped the dev
+  Postgres again (`/var/lib` is ephemeral — same as the Phase 3
+  reboot). Re-provisioned from the repo in minutes (role + databases,
+  migrate deploy incl. the Phase 4 migration, seed); no code lost.
+  `pg_ctlcluster` is at `/usr/bin/pg_ctlcluster` (use the full path —
+  bare `pg_ctlcluster` was not on PATH after the restart).
+
+### Fixed during verification
+
+- `resolveSizeChart` did not recognise a bare DB-shaped chart object
+  (only `{headers, rows}`, a `size_chart` property, or a handle/id
+  lookup) — `renderSizeChartTable` returned `""` for 3 of 6 new
+  theme-engine tests. Now accepts objects with `measurements` + `sizes`.
+- The E2E's conversion check looked for `data-in="39.4"`; range cells
+  render `data-in="37.8–39.4"`. Check corrected, not the code.
+
+## 0.4.0 — Phase 3A: Theme engine (2026-12-06)
+
+### Built
+
+- **Liquid renderer (§3A.2, §3A.4)**: `packages/theme-engine` — LiquidJS
+  v10.31, server-side only, in-memory file map (no filesystem, network,
+  env or DB access from Liquid). Global objects (shop, request, routes,
+  localization, settings, linklists, template, content_for_header,
+  content_for_layout, section, block, cart, customer, page_title,
+  page_description, canonical_url) and page objects (product with
+  variants/options/selected_or_first_available_variant/images/metafields,
+  variant, collection, search, article, blog, page, order with `order.url`,
+  gift_card); tags (render with short-name resolution + 10-level depth
+  cap, section, form for contact/customer forms, paginate with a
+  runtime-evaluated `by` value, capped for with limit/offset/reversed/
+  forloop, if/unless/case/capture/assign/cycle/tablerow, layout no-op,
+  content_for, style, schema, comment, raw, liquid, javascript
+  developer-role only under CSP nonce, stylesheet); filters (asset_url,
+  asset_img_url, image_url with width/crop, img_tag with srcset/lazy/
+  width/height/alt, script_tag with an allow-list, stylesheet_tag,
+  inline_asset_content, svg; money family formatting BDT from integer
+  paisa, e.g. ৳1,250.00; escape/strip_html/truncate/upcase/downcase/
+  handleize/replace/append/split/join/first/last/size/default/json/date
+  defaulting Asia/Dhaka/url_encode/newline_to_br; plus/minus/times/
+  divided_by/round/floor/ceil/abs/at_least/at_most; map/where/sort/uniq/
+  reverse/concat; url_for/link_to/link_to_type/link_to_vendor; `t` with
+  bn → en → key fallback; size_chart_table, variant_option_values,
+  in_stock_label). Output escaped by default; `raw` marks output
+  unescaped (the developer-role gate is enforced at edit time by the
+  linter/save validation, not at render time). Limits enforced:
+  512 KB/file, 200 ms/section, 2 s/page, 1,000 loop iterations,
+  10 render depth. Verified LiquidJS API findings (MapFS `templates`
+  mapping, `outputEscape` function form, `renderLimit`/`memoryLimit`,
+  `Context.spawn()` sharing globals, 3-arg Tag constructors) are
+  recorded in DECISIONS.md.
+- **Section schema + template loader (§3A.5, §3A.6)**: all 26 setting
+  types validated (label required except header/paragraph display
+  settings, which carry content; id lowercase with underscores; default
+  must match type — link_list accepts a menu handle string or an array;
+  select/radio need options; range needs min < max; max_blocks required
+  when blocks exist, max 50; presets required for addable sections;
+  disabled_on/enabled_on honoured). Template JSON (sections map + order
+  array) supports add/remove/reorder/hide (disabled kept in JSON)/
+  duplicate; a template referencing a missing section type errors in
+  the editor, skips the section on the storefront, and still renders
+  the page.
+- **Global settings + CSS variables (§3A.7)**: settings_schema.json
+  groups validated; `settingsToCssVars` generates `--color-primary`,
+  `--font-heading-family`, `--page-max-width`, `--button-radius`,
+  `--scheme-<name>-*` etc. at render time; WCAG AA contrast check
+  (4.5:1 text/bg, 3:1 button/bg) warns on failure. Colour schemes up
+  to 5 (Light, Dark, Sale) as flat objects.
+- **CSS/JS rules (§3A.8)**: assets/ only, loaded via stylesheet_tag/
+  script_tag (defer by default); inline scripts developer-role only
+  under nonce CSP; 300 KB/file, 1 MB total CSS; third-party scripts
+  only from an allow-list (other domains blocked by CSP and reported
+  in the editor). Sections register JS via
+  `window.Storefront.registerSection(type, initFn)`; the platform runs
+  it on load, on editor re-render and on removal (cleanup); one
+  section's script error never stops others.
+- **Theme linter (§3A.10)**: `lintTheme`/`lintLiquidSource` — Liquid
+  syntax errors (strictFilters makes unknown filters a parse error),
+  unknown tags/filters (static scan, comment/raw blocks skipped),
+  JSON errors, missing schema fields, unused snippets, a11y warnings
+  (img without alt, button without label, icon-only link,
+  outline:none without :focus), hard-coded colours in CSS (warnings),
+  file-name/size rules (CSS 300 KB/file, 1 MB total CSS; JS 300 KB/
+  file), missing Bengali translations (warnings). Errors block
+  publishing; warnings don't. **The default theme passes with ZERO
+  errors** (47 engine tests, incl. the default-theme lint test).
+- **Themes library, versioning, safe publishing (§3A.11)**: Prisma
+  models `Theme`, `ThemeVersion`, `ThemePreviewToken`,
+  `ThemeRenderLog`, `NotificationTemplate` (migration
+  `20261206110000_phase3a_themes`). Service in
+  `packages/db/src/themes.ts`: library list, create/duplicate/rename/
+  archive/delete (never the live theme), save-as-version with diff
+  summary, diff between versions, rollback (creates a new version,
+  never deletes history), ZIP import/export with validation
+  (structure, size, file types, schema, no forbidden files; a single
+  top-level folder is stripped), preview tokens (7-day expiry),
+  publish with the §3A.12 validation pass + test render of every
+  template, render logging, auto-rollback (see DECISIONS.md for how
+  it is measured). API routes under `/api/admin/themes/*` (list,
+  detail, files, versions, diff, rollback, publish, validate,
+  preview-token, download, duplicate, archive, notifications).
+- **Visual theme editor + code editor (§3A.9, §3A.10)**: admin UI
+  under `/admin/online-store` — themes library, visual editor
+  (split view, section list with drag reorder, add picker, duplicate,
+  hide/show, remove with 30-second undo, block management, per-type
+  setting controls, global settings panel, template switcher, device
+  preview 360/768/1440, EN/Bengali preview, 50-step undo/redo,
+  10-second autosave, Saved/Saving/Unsaved indicator, publish with
+  confirmation, shareable preview link), code editor (file tree,
+  tabs, find/replace, preview before save, create/rename/duplicate/
+  delete with reference blocking, theme check), versions page
+  (history, diff view, rollback with confirmation), notifications
+  templates page (Liquid templates, test render; sending not
+  connected). Local dev CLI is OPTIONAL per spec — NOT implemented
+  (see DECISIONS.md). Git integration out of scope (repo already in
+  GitHub).
+- **Default theme rebuilt as Liquid (§3A.3)**: all 23 sections
+  rewritten/completed as real Liquid section files + 5 icon snippets
+  (child agent, 2026-12-06), with schemas and presets, `card_badge_style`
+  setting (pill/square/minimal, default pill) and scheme_light/
+  scheme_dark/scheme_sale settings. Hero carousel uses global
+  `settings.hero_slides` (image_handle resolved to an image object by
+  the storefront wiring); `enabled_on` restrictions on
+  template-specific sections; presets only on editor-addable sections;
+  locale parity en↔bn (153 `t` keys); no hard-coded hex, no unused
+  snippets.
+- **Storefront wiring (hybrid rendering)**: home, collection and
+  product pages first render their template sections through the
+  Liquid engine using the LIVE theme's files from Postgres
+  (`apps/storefront/src/lib/theme-render.ts` — section-handle
+  resolution for collection/product settings, hero slide image
+  resolution, `?preview_theme=<token>` draft preview, per-render
+  logging + auto-rollback check on failure); any render failure falls
+  back to the existing React sections. The React shell (header/footer)
+  stays in place — Liquid layout sections are not rendered by the
+  storefront yet. Checkout and account-security flows stay platform
+  code (§3A.13). Theme assets served from `/theme-assets/*`.
+  Email/SMS notification templates are Liquid templates in admin
+  (same engine/objects); sending is not connected yet.
+- **Tests + E2E**: 47 theme-engine tests (renderer subset, sandbox/
+  limits, schema validation, template loader, linter incl. default
+  theme zero errors, ZIP validation, scope builders, version diff,
+  nested-locale `t` interpolation, all §3A.14 edge cases at engine
+  level); 10 new db integration
+  tests (themes service: create/version/save/publish-block/rollback/
+  duplicate/delete/preview-token/auto-rollback/notification render).
+  Totals: 148 core + 47 theme-engine + 35 db = 230 tests passing.
+  `scripts/e2e-theme.mjs` — scripted acceptance (duplicate → edit
+  section order + hero headline + primary colour + badge style →
+  preview → publish → live reflects → broken Liquid blocks publish
+  and live unchanged → linter zero errors → rollback → cleanup):
+  28/28 passed against the production build. Regression: the Phase 3
+  scripts still pass (storefront 36/36, catalogue 15/15).
+  Production build green (route count grew with the new API routes
+  and admin pages).
+
+### Fixed (found by tests during 3A)
+
+- LiquidJS `render`/`section` lookups append the `.liquid` extension
+  themselves — the engine's path resolvers must not add it (double
+  extension caused ENOENT).
+- LiquidJS `Context.get()` takes a path array, not a string
+  (`get("request")` silently looked up key `"r"`); paginate now
+  passes `["request"]` / `[root]`.
+- Section schemas: `header`/`paragraph` settings legitimately have
+  no id/label (they carry `content`); the validator now allows that.
+  `link_list` defaults may be a menu handle string.
+- Linter filename rule rejected the spec's own required names
+  (`settings_schema.json`, `en.default.json`, `gift_card.json`) —
+  underscores and dots are now allowed.
+- Linter filter scan matched `| square` inside `{% comment %}`
+  blocks — comment/raw blocks are now blanked (line numbers kept).
+- ZIP validation rejected valid exports: `exportThemeZip` wraps
+  files in a top-level folder, which the validator now strips.
+- `diffFiles` returns unchanged files too — the service now counts
+  only changed files for version summaries.
+- Publish validation flagged `<script type="application/ld+json">`
+  as an inline script — JSON-LD data blocks are now exempt.
+- Auto-rollback reverted to the version before the published
+  snapshot, which can carry identical content — it now reverts to
+  the newest version whose files actually differ from the live files.
+- `saveThemeFiles` audit failed in tests: `AuditLog.userId` is a
+  foreign key — the test actor user must exist (as in catalogue
+  tests).
+- Final verification (storefront E2E 32/36 → 36/36): the `t` filter
+  only did flat locale lookups, but the real theme locale files are
+  nested objects — `translate` now walks dotted paths (bn → en → key);
+  LiquidJS passes named filter args as `[name, value]` tuples, so the
+  `t` filter now collects them into vars; interpolation now accepts
+  both `{{ count }}` and `{{count}}`. Home template: rail-new heading
+  "New" → "New arrivals" and a best-sellers rail added, matching the
+  Phase 3 storefront copy (the Liquid home had dropped it). Root
+  layout now takes CSS variables + announcement copy from the LIVE
+  theme's settings (Postgres), so publishing a new primary colour
+  recolours the whole site; rendered sections also prepend a `:root`
+  variables block so draft previews show their own colours.
+- Production build failed at page-data collection: sharp's native
+  binding cannot load when Next.js bundles `image-processing.ts`
+  into a server chunk — sharp is now imported lazily inside
+  `processImage` (dynamic import at call time; `serverExternalPackages:
+  ["sharp"]` in next.config.ts alone did not help). Uploads still
+  work (sharp loads fine from node_modules at runtime).
+
 ## 0.3.0 — Phase 3: Storefront (2026-12-06)
 
 ### Built
@@ -435,3 +715,16 @@
   Colour / Material options, Add to Bag, Size guide), collections incl. sort,
   search, bag, admin login all 200; `/admin` 307 to login when signed out;
   zero server errors. Dev Postgres holds 11 products / 185 variants.
+
+### Fixed (verification, 2026-12-06)
+- **Cold-start DB probe race (real production bug):** `dbAvailable()` in
+  `apps/storefront/src/lib/db-catalog.ts` set the probe timestamp before
+  the probe finished, so every concurrent page render during the first
+  (cold) Prisma probe got the stale cached `false` and fell back to seed
+  data. The PDP's `generateMetadata` and page render race each other, so
+  a product that only exists in the DB (e.g. one just created via the
+  admin) 404'd on the first render after a server restart, while the PLP
+  showed it. The probe is now a shared promise: concurrent callers wait
+  for the in-flight probe, and the timestamp updates when the probe
+  completes. Verified: cold-start PDP for the E2E product returns 200
+  (was 404); catalogue E2E 15/15 on a freshly started server.

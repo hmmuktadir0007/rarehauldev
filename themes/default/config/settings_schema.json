@@ -173,6 +173,64 @@
         "id": "card_hover_image",
         "label": "Show second image on hover",
         "default": true
+      },
+      {
+        "type": "select",
+        "id": "card_badge_style",
+        "label": "Product card badge style",
+        "options": [
+          {
+            "value": "pill",
+            "label": "Pill"
+          },
+          {
+            "value": "square",
+            "label": "Square"
+          },
+          {
+            "value": "minimal",
+            "label": "Minimal"
+          }
+        ],
+        "default": "pill"
+      }
+    ]
+  },
+  {
+    "name": "Colour schemes",
+    "settings": [
+      {
+        "type": "color_scheme",
+        "id": "scheme_light",
+        "label": "Light",
+        "default": {
+          "background": "#FFFFFF",
+          "text": "#111111",
+          "button": "#111111",
+          "border": "#E5E5E5"
+        }
+      },
+      {
+        "type": "color_scheme",
+        "id": "scheme_dark",
+        "label": "Dark",
+        "default": {
+          "background": "#111111",
+          "text": "#FFFFFF",
+          "button": "#FFFFFF",
+          "border": "#424242"
+        }
+      },
+      {
+        "type": "color_scheme",
+        "id": "scheme_sale",
+        "label": "Sale",
+        "default": {
+          "background": "#D30005",
+          "text": "#FFFFFF",
+          "button": "#111111",
+          "border": "#FFFFFF"
+        }
       }
     ]
   },
@@ -250,6 +308,56 @@
         "max": 20,
         "step": 1,
         "default": 10
+      }
+    ]
+  },
+  {
+    "name": "Size charts",
+    "settings": [
+      {
+        "type": "select",
+        "id": "size_charts_default_unit",
+        "label": "Default unit in the size guide",
+        "options": [
+          { "value": "cm", "label": "Centimetres (cm)" },
+          { "value": "in", "label": "Inches (in)" }
+        ],
+        "default": "cm"
+      },
+      {
+        "type": "textarea",
+        "id": "size_charts_default_how_to_measure",
+        "label": "Default \"how to measure\" text for new charts",
+        "default": "Measure over a light shirt with the tape level. Chest: around the fullest part of the chest. Length: from the highest shoulder point to the hem."
+      },
+      {
+        "type": "checkbox",
+        "id": "size_charts_show_fit_guide",
+        "label": "Show the Fit guide tab when a chart has fit-guide content",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Contact",
+    "settings": [
+      {
+        "type": "text",
+        "id": "contact_whatsapp",
+        "label": "WhatsApp number (with country code, e.g. 8801712345678)",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "contact_email",
+        "label": "Contact email",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "contact_phone",
+        "label": "Contact phone",
+        "default": ""
       }
     ]
   },

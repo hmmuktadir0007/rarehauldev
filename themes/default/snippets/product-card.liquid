@@ -1,8 +1,64 @@
+{% comment %}
+  Product card. Expects `product`.
+  Badges follow settings.card_badge_style (pill | square | minimal).
+{% endcomment %}
+{% assign badge_style = settings.card_badge_style | default: 'pill' %}
+{% assign is_sale = false %}
+{% if product.compare_at_price > product.price %}
+  {% assign is_sale = true %}
+{% endif %}
+{% assign is_new = false %}
+{% if product.tags contains 'new' %}
+  {% assign is_new = true %}
+{% endif %}
+{% assign lowest_stock = blank %}
+{% for variant in product.variants %}
+  {% if variant.available %}
+    {% if lowest_stock == blank or variant.inventory_quantity < lowest_stock %}
+      {% assign lowest_stock = variant.inventory_quantity %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{% assign colour_count = 0 %}
+{% for option in product.options %}
+  {% if option.name == 'Colour' %}
+    {% assign colour_count = option.values.size %}
+  {% endif %}
+{% endfor %}
 <article class="product-card">
-  <a href="{{ product.url }}">
-    {{ product.featured_image | image_url: width: 800 | img_tag: product.featured_image.alt, loading: 'lazy' }}
-    <h3>{{ product.title | escape }}</h3>
-    <p class="product-card__category">{{ product.type | escape }}</p>
-    <p class="price">{% render 'price', product: product %}</p>
+  <a class="product-card__link" href="{{ product.url }}">
+    <span class="product-card__media">
+      {% if product.featured_image %}
+        {% assign card_alt = product.featured_image.alt | default: product.title %}
+        {{ product.featured_image | image_url: width: 800 | img_tag: card_alt, loading: 'lazy', width: product.featured_image.width, height: product.featured_image.height }}
+      {% endif %}
+      {% if settings.card_hover_image and product.images.size > 1 %}
+        {% assign hover_alt = product.images[1].alt | default: product.title %}
+        {{ product.images[1] | image_url: width: 800 | img_tag: hover_alt, loading: 'lazy', width: product.images[1].width, height: product.images[1].height }}
+      {% endif %}
+      {% if settings.card_show_badges %}
+        <span class="product-card__badges">
+          {% if product.available == false %}
+            <span class="badge badge--{{ badge_style }} badge--sold-out">{{ 'product.sold_out' | t }}</span>
+          {% elsif is_sale %}
+            <span class="badge badge--{{ badge_style }} badge--sale">{{ 'product.sale' | t }}</span>
+          {% endif %}
+          {% if is_new %}
+            <span class="badge badge--{{ badge_style }} badge--new">{{ 'product.new' | t }}</span>
+          {% endif %}
+          {% if product.available and lowest_stock != blank and lowest_stock <= 5 %}
+            <span class="badge badge--{{ badge_style }} badge--low-stock">{{ 'product.low_stock' | t }}</span>
+          {% endif %}
+        </span>
+      {% endif %}
+    </span>
+    <span class="product-card__info">
+      <span class="product-card__category">{{ product.type | escape }}</span>
+      <h3 class="product-card__title">{{ product.title | escape }}</h3>
+      {% if colour_count > 1 %}
+        <span class="product-card__colours">{{ 'product.colours' | t: count: colour_count }}</span>
+      {% endif %}
+      <span class="price">{% render 'price', product: product %}</span>
+    </span>
   </a>
 </article>

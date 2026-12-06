@@ -1,24 +1,215 @@
-<div class="product-info">
-  <p class="product-info__category">{{ product.type | escape }}</p>
-  <h1>{{ product.title | escape }}</h1>
-  <p class="price">{{ product.selected_or_first_available_variant.price | money }}</p>
-  {% render 'swatch', product: product %}
-  <a href="#size-guide">{{ 'product.size_guide' | t }}</a>
-  <form action="{{ routes.cart_add_url }}" method="post">
-    <button class="btn btn--primary" type="submit">{{ 'product.add_to_bag' | t }}</button>
+{% assign selected = product.selected_or_first_available_variant %}
+{% assign badge_style = settings.card_badge_style | default: 'pill' %}
+{% assign has_colour = false %}
+{% for option in product.options %}
+  {% if option.name == 'Colour' %}{% assign has_colour = true %}{% endif %}
+{% endfor %}
+<div class="product-info" data-section-type="product-info" data-section-id="{{ section.id }}" data-product-id="{{ product.id }}">
+  <p class="product-info__category">
+    {% if section.settings.show_vendor and product.vendor != blank %}
+      {{ product.vendor | escape }} · 
+    {% endif %}
+    {{ product.type | escape }}
+  </p>
+  <h1 class="product-info__title">{{ product.title | upcase | escape }}</h1>
+
+  <p class="product-info__price">
+    {% if selected.compare_at_price > selected.price %}
+      <span class="price--sale">{{ selected.price | money }}</span>
+      <s class="price--compare">{{ selected.compare_at_price | money }}</s>
+      {% assign saving = selected.compare_at_price | minus: selected.price %}
+      {% assign discount_pct = saving | times: 100 | divided_by: selected.compare_at_price | round %}
+      {% assign saving_money = saving | money %}
+      <span class="badge badge--{{ badge_style }} badge--sale">{{ 'product.sale' | t }} −{{ discount_pct }}%</span>
+      <span class="product-info__save">{{ 'product.save' | t: amount: saving_money }}</span>
+    {% else %}
+      <span class="price--current">{{ selected.price | money }}</span>
+    {% endif %}
+  </p>
+
+  {% if product.description != blank %}
+    <p class="product-info__short">{{ product.description | strip_html | truncatewords: 30 }}</p>
+  {% endif %}
+
+  {% if has_colour %}
+    <div class="product-info__colours">
+      <p class="product-info__option-label">{{ 'product.select_colour' | t }}</p>
+      {% render 'swatch', product: product %}
+    </div>
+  {% endif %}
+
+  {% for option in product.options %}
+    {% unless option.name == 'Colour' %}
+      {% assign option_index = forloop.index %}
+      {% assign selected_option_value = blank %}
+      {% if option_index == 1 %}
+        {% assign selected_option_value = selected.option1 %}
+      {% elsif option_index == 2 %}
+        {% assign selected_option_value = selected.option2 %}
+      {% elsif option_index == 3 %}
+        {% assign selected_option_value = selected.option3 %}
+      {% endif %}
+      <fieldset class="product-info__options">
+        <legend class="product-info__option-label">{{ option.name | escape }}</legend>
+        <div class="size-pills" role="group" aria-label="{{ option.name | escape }}">
+          {% for value in option.values %}
+            {% assign value_available = false %}
+            {% for variant in product.variants %}
+              {% case option_index %}
+                {% when 1 %}
+                  {% if variant.option1 == value and variant.available %}{% assign value_available = true %}{% endif %}
+                {% when 2 %}
+                  {% if variant.option2 == value and variant.available %}{% assign value_available = true %}{% endif %}
+                {% when 3 %}
+                  {% if variant.option3 == value and variant.available %}{% assign value_available = true %}{% endif %}
+              {% endcase %}
+            {% endfor %}
+            <button
+              type="button"
+              class="size-pill{% if value == selected_option_value %} size-pill--selected{% endif %}{% unless value_available %} size-pill--unavailable{% endunless %}"
+              data-option="{{ option.name | escape }}"
+              data-value="{{ value | escape }}"
+              aria-pressed="{% if value == selected_option_value %}true{% else %}false{% endif %}"
+              {% unless value_available %}aria-disabled="true"{% endunless %}
+            >{{ value | escape }}</button>
+          {% endfor %}
+        </div>
+      </fieldset>
+    {% endunless %}
+  {% endfor %}
+
+  <p class="product-info__size-guide">
+    <a href="#size-guide" data-size-guide-open>{{ 'product.size_guide' | t }}</a>
+  </p>
+
+  <p class="product-info__stock" role="status">
+    {{ selected | in_stock_label }}
+    {% if selected.available and selected.inventory_quantity <= 5 and selected.inventory_quantity > 0 %}
+      · {{ 'product.only_left' | t: count: selected.inventory_quantity }}
+    {% endif %}
+  </p>
+
+  <form class="product-info__form" action="{{ routes.cart_add_url }}" method="post">
+    <input type="hidden" name="id" value="{{ selected.id }}">
+    <div class="product-info__buy-row">
+      <label class="product-info__qty-label" for="quantity-{{ section.id }}">{{ 'product.qty' | t }}</label>
+      {% if selected.inventory_quantity %}
+        {% assign qty_max = settings.max_quantity_per_item | at_most: selected.inventory_quantity %}
+      {% else %}
+        {% assign qty_max = settings.max_quantity_per_item %}
+      {% endif %}
+      <input id="quantity-{{ section.id }}" class="product-info__qty" type="number" name="quantity" value="1" min="1" max="{{ qty_max }}">
+      <button class="btn btn--primary product-info__add" type="submit"{% unless selected.available %} disabled{% endunless %}>
+        {% if selected.available %}{{ 'product.add_to_bag' | t }}{% else %}{{ 'product.sold_out' | t }}{% endif %}
+      </button>
+      <button class="product-info__wishlist" type="button" data-wishlist="{{ product.id }}" aria-label="{{ 'general.wishlist' | t }}" aria-pressed="false">
+        {% render 'icon-heart' %}
+      </button>
+    </div>
+    {% unless selected.available %}
+      <p class="product-info__unavailable">{{ 'product.sold_out' | t }}</p>
+    {% endunless %}
   </form>
+
+  {% unless selected.available %}
+    <form class="product-info__notify" action="/api/notify-me" method="post">
+      <p>{{ 'product.notify_me_prompt' | t }}</p>
+      <input type="hidden" name="variant_id" value="{{ selected.id }}">
+      <label for="notify-email-{{ section.id }}">{{ 'product.notify_me_email' | t }}</label>
+      <input id="notify-email-{{ section.id }}" type="email" name="email" autocomplete="email" required>
+      <button class="btn" type="submit">{{ 'product.notify_me' | t }}</button>
+    </form>
+  {% endunless %}
+
+  <div class="product-info__delivery">
+    <p>{{ settings.delivery_text | escape }}</p>
+    <p>{{ settings.returns_text | escape }}</p>
+    <p>{{ settings.payment_text | escape }}</p>
+  </div>
+
+  <div class="product-info__accordions">
+    <details class="accordion" open>
+      <summary>{{ 'product.description' | t }}</summary>
+      <div class="accordion__body">{{ product.description | raw }}</div>
+    </details>
+    <details class="accordion">
+      <summary>{{ 'product.details_specs' | t }}</summary>
+      <div class="accordion__body">
+        <dl>
+          {% if product.vendor != blank %}
+            <dt>{{ 'product.brand' | t }}</dt><dd>{{ product.vendor | escape }}</dd>
+          {% endif %}
+          {% if product.type != blank %}
+            <dt>{{ 'product.product_type' | t }}</dt><dd>{{ product.type | escape }}</dd>
+          {% endif %}
+          {% if section.settings.show_sku and selected.sku != blank %}
+            <dt>SKU</dt><dd>{{ selected.sku | escape }}</dd>
+          {% endif %}
+          {% if product.tags.size > 0 %}
+            <dt>{{ 'product.tags' | t }}</dt><dd>{{ product.tags | join: ', ' | escape }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+    </details>
+    <details class="accordion">
+      <summary>{{ 'product.materials_care' | t }}</summary>
+      <div class="accordion__body"><p>{{ 'product.materials_care_text' | t }}</p></div>
+    </details>
+    <details class="accordion">
+      <summary>{{ 'product.shipping_returns' | t }}</summary>
+      <div class="accordion__body"><p>{{ 'product.shipping_returns_text' | t }}</p></div>
+    </details>
+  </div>
+
+  {% if settings.reviews_enabled %}
+    <div class="product-info__reviews">
+      <h2>{{ 'product.reviews' | t }}</h2>
+      <p>{{ 'product.reviews_coming_soon' | t }}</p>
+    </div>
+  {% endif %}
 </div>
+
+{% capture json_ld %}
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": {{ product.title | json }},
+  "description": {{ product.description | strip_html | json }},
+  {% if product.size_chart %}"additionalProperty": { "@type": "PropertyValue", "name": "Size guide", "value": {{ product.size_chart.name | json }} },
+  {% endif %}
+  {% if product.featured_image %}"image": {{ product.featured_image.url | json }},{% endif %}
+  "offers": {
+    "@type": "Offer",
+    "priceCurrency": {{ shop.currency | json }},
+    "price": {{ selected.price | divided_by: 100.0 }},
+    "availability": "https://schema.org/{% if selected.available %}InStock{% else %}OutOfStock{% endif %}",
+    "url": {{ product.url | json }}
+  }
+}
+{% endcapture %}
+<script type="application/ld+json">{{ json_ld | raw }}</script>
 
 {% schema %}
 {
   "name": "Product info",
+  "tag": "div",
+  "class": "section-product-info",
   "settings": [
     {
       "type": "checkbox",
       "id": "show_vendor",
       "label": "Show vendor",
       "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sku",
+      "label": "Show SKU in details",
+      "default": true
     }
-  ]
+  ],
+  "enabled_on": {
+    "templates": ["product"]
+  }
 }
 {% endschema %}

@@ -1,15 +1,29 @@
-<section class="rail" aria-label="{{ section.settings.heading | escape }}">
-  <h2>{{ section.settings.heading | escape }}</h2>
-  <div class="rail__grid">
-    {% for product in section.settings.collection.products limit: 8 %}
-      {% render 'product-card', product: product %}
-    {% endfor %}
+<section class="rail" aria-label="{{ section.settings.heading | escape }}" data-section-type="product-rail" data-section-id="{{ section.id }}">
+  <div class="rail__header">
+    {% if section.settings.heading != blank %}
+      <h2 class="rail__heading">{{ section.settings.heading | escape }}</h2>
+    {% endif %}
+    {% if section.settings.collection %}
+      <a class="rail__view-all" href="{{ section.settings.collection.url }}">{{ 'header.view_all' | t }}</a>
+    {% endif %}
   </div>
+  {% assign rail_collection = section.settings.collection %}
+  {% if rail_collection and rail_collection.products.size > 0 %}
+    <div class="rail__grid">
+      {% for product in rail_collection.products limit: 8 %}
+        {% render 'product-card', product: product %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="rail__empty">{{ 'general.no_products' | t }}</p>
+  {% endif %}
 </section>
 
 {% schema %}
 {
   "name": "Product rail",
+  "tag": "section",
+  "class": "section-product-rail",
   "settings": [
     {
       "type": "text",

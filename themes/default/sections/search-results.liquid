@@ -1,8 +1,66 @@
-<section class="section-search-results">{{ content_for_layout }}</section>
+<section class="search-page" data-section-type="search-results" data-section-id="{{ section.id }}">
+  <h1 class="search-page__title">{{ 'search.title' | t }}</h1>
+  <form class="search-page__form" action="{{ routes.search_url }}" method="get" role="search">
+    <label for="search-input-{{ section.id }}">{{ 'search.title' | t }}</label>
+    <input id="search-input-{{ section.id }}" type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ 'search.placeholder' | t }}" autocomplete="off">
+    <button class="btn btn--primary" type="submit" aria-label="{{ 'general.search' | t }}">
+      {% render 'icon-search' %}
+    </button>
+  </form>
+  {% if search.terms != blank %}
+    {% if search.results_count == 1 %}
+      <p class="search-page__count">{{ 'search.results_for' | t: count: search.results_count, query: search.terms }}</p>
+    {% else %}
+      <p class="search-page__count">{{ 'search.results_for_plural' | t: count: search.results_count, query: search.terms }}</p>
+    {% endif %}
+    {% paginate search.results by section.settings.results_per_page %}
+      {% if search.results.size > 0 %}
+        <div class="search-page__grid">
+          {% for product in search.results %}
+            {% render 'product-card', product: product %}
+          {% endfor %}
+        </div>
+        {% if paginate.pages > 1 %}
+          <nav class="pagination" aria-label="Pagination">
+            {% if paginate.previous %}
+              <a class="pagination__prev" href="{{ paginate.previous.url }}">{{ 'general.back' | t }}</a>
+            {% endif %}
+            {% if paginate.next %}
+              <a class="pagination__next" href="{{ paginate.next.url }}">{{ 'collection.load_more' | t }}</a>
+            {% endif %}
+          </nav>
+        {% endif %}
+      {% else %}
+        <div class="search-page__empty">
+          <p>{{ 'search.no_results' | t: query: search.terms }}</p>
+          <p>{{ 'search.no_results_hint' | t }}</p>
+          <a class="btn" href="{{ routes.collections_url }}">{{ 'general.all_products' | t }}</a>
+        </div>
+      {% endif %}
+    {% endpaginate %}
+  {% else %}
+    <p class="search-page__hint">{{ 'search.min_chars' | t }}</p>
+  {% endif %}
+</section>
 
 {% schema %}
 {
-  "name": "Search Results",
-  "settings": []
+  "name": "Search results",
+  "tag": "section",
+  "class": "section-search-results",
+  "settings": [
+    {
+      "type": "range",
+      "id": "results_per_page",
+      "label": "Results per page",
+      "min": 12,
+      "max": 48,
+      "step": 12,
+      "default": 24
+    }
+  ],
+  "enabled_on": {
+    "templates": ["search"]
+  }
 }
 {% endschema %}

@@ -1,17 +1,74 @@
-<footer class="site-footer">
-  <nav aria-label="Footer">
-    <a href="/pages/size-guide">{{ 'footer.size_guide' | t }}</a>
-    <a href="/pages/shipping">{{ 'footer.shipping' | t }}</a>
-    <a href="/pages/returns">{{ 'footer.returns' | t }}</a>
-    <a href="/pages/privacy-policy">{{ 'footer.privacy' | t }}</a>
-  </nav>
-  <p>{{ settings.footer_copyright }}</p>
-  {% section 'newsletter' %}
+<footer class="site-footer" role="contentinfo" data-section-type="footer" data-section-id="{{ section.id }}">
+  <div class="site-footer__inner">
+    <div class="site-footer__about">
+      <p class="site-footer__brand">{{ shop.name | escape }}</p>
+      {% if settings.footer_about != blank %}
+        <p>{{ settings.footer_about | escape }}</p>
+      {% endif %}
+      {% if section.settings.show_social and settings.social_facebook != blank or section.settings.show_social and settings.social_instagram != blank %}
+        <p class="site-footer__social-label">{{ 'footer.follow_us' | t }}</p>
+        <ul class="site-footer__social">
+          {% if settings.social_facebook != blank %}
+            <li><a href="{{ settings.social_facebook }}">Facebook</a></li>
+          {% endif %}
+          {% if settings.social_instagram != blank %}
+            <li><a href="{{ settings.social_instagram }}">Instagram</a></li>
+          {% endif %}
+        </ul>
+      {% endif %}
+    </div>
+    <nav class="site-footer__nav" aria-label="{{ 'footer.shop' | t }}">
+      <p class="site-footer__nav-title">{{ 'footer.shop' | t }}</p>
+      {% for link in linklists.main-menu.links %}
+        <a href="{{ link.url }}">{{ link.title | escape }}</a>
+      {% endfor %}
+      <a href="{{ routes.collections_url }}">{{ 'general.all_products' | t }}</a>
+    </nav>
+    <nav class="site-footer__nav" aria-label="{{ 'footer.help' | t }}">
+      <p class="site-footer__nav-title">{{ 'footer.help' | t }}</p>
+      <a href="/pages/size-guide">{{ 'footer.size_guide' | t }}</a>
+      <a href="/pages/shipping">{{ 'footer.delivery_returns' | t }}</a>
+      <a href="/pages/returns">{{ 'footer.returns' | t }}</a>
+      <a href="/pages/privacy-policy">{{ 'footer.privacy' | t }}</a>
+      <a href="/pages/terms-of-service">{{ 'footer.terms' | t }}</a>
+      <a href="{{ routes.account_url }}">{{ 'footer.track_order' | t }}</a>
+    </nav>
+    <div class="site-footer__newsletter">
+      <p class="site-footer__nav-title">{{ 'footer.newsletter_title' | t }}</p>
+      <p>{{ 'footer.newsletter_text' | t }}</p>
+      <form action="/api/newsletter" method="post">
+        <label for="footer-newsletter-email">{{ 'newsletter.email_label' | t }}</label>
+        <input id="footer-newsletter-email" type="email" name="email" autocomplete="email" required>
+        <button class="btn" type="submit">{{ 'newsletter.subscribe' | t }}</button>
+      </form>
+    </div>
+  </div>
+  <div class="site-footer__bottom">
+    <p>{{ settings.footer_copyright | escape }}</p>
+    {% if section.settings.show_payment_text %}
+      <p>{{ 'footer.payment_methods' | t }}</p>
+    {% endif %}
+  </div>
 </footer>
 
 {% schema %}
 {
   "name": "Footer",
-  "settings": []
+  "tag": "footer",
+  "class": "section-footer",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_social",
+      "label": "Show social links",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_payment_text",
+      "label": "Show accepted payment methods line",
+      "default": true
+    }
+  ]
 }
 {% endschema %}

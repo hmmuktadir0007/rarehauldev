@@ -1,13 +1,65 @@
-<div class="collection-grid">
-  {% for product in collection.products %}
-    {% render 'product-card', product: product %}
-  {% endfor %}
-  {% if collection.products_count == 0 %}<p>No products match these filters</p>{% endif %}
+<div class="collection-page" data-section-type="collection-grid" data-section-id="{{ section.id }}">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">{{ 'general.home' | t }}</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ collection.title | escape }}</span>
+  </nav>
+  <div class="collection-page__header">
+    <h1 class="collection-page__title">{{ collection.title | escape }}</h1>
+    {% if collection.products_count == 1 %}
+      <p class="collection-page__count">{{ 'collection.products_count' | t: count: collection.products_count }}</p>
+    {% else %}
+      <p class="collection-page__count">{{ 'collection.products_count_plural' | t: count: collection.products_count }}</p>
+    {% endif %}
+  </div>
+  {% if collection.description != blank %}
+    <p class="collection-page__description">{{ collection.description | escape }}</p>
+  {% endif %}
+  {% paginate collection.products by section.settings.products_per_page %}
+    {% if collection.products.size > 0 %}
+      <div class="collection-grid">
+        {% for product in collection.products %}
+          {% render 'product-card', product: product %}
+        {% endfor %}
+      </div>
+      {% if paginate.pages > 1 %}
+        <nav class="pagination" aria-label="Pagination">
+          {% if paginate.previous %}
+            <a class="pagination__prev" href="{{ paginate.previous.url }}">{{ 'general.back' | t }}</a>
+          {% endif %}
+          <span class="pagination__info">{{ 'collection.showing' | t: shown: collection.products.size, total: collection.products_count }}</span>
+          {% if paginate.next %}
+            <a class="pagination__next" href="{{ paginate.next.url }}">{{ 'collection.load_more' | t }}</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="collection-grid__empty">
+        <p>{{ 'collection.no_results' | t }}</p>
+        <a class="btn" href="{{ collection.url }}">{{ 'collection.clear_filters' | t }}</a>
+      </div>
+    {% endif %}
+  {% endpaginate %}
 </div>
 
 {% schema %}
 {
   "name": "Collection grid",
-  "settings": []
+  "tag": "div",
+  "class": "section-collection-grid",
+  "settings": [
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "Products per page",
+      "min": 12,
+      "max": 48,
+      "step": 12,
+      "default": 24
+    }
+  ],
+  "enabled_on": {
+    "templates": ["collection"]
+  }
 }
 {% endschema %}

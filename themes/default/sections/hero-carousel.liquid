@@ -1,14 +1,43 @@
-<section class="hero" id="hero-{{ section.id }}" aria-label="Featured">
-  {% for block in section.blocks %}
-    <div class="hero__slide" {{ block.shopify_attributes }}>
-      {{ block.settings.image | image_url: width: 2000 | img_tag: block.settings.image.alt, loading: 'lazy' }}
-      <h2>{{ block.settings.heading | escape }}</h2>
-      {% if block.settings.button_label != blank %}
-        <a class="btn" href="{{ block.settings.button_link }}">{{ block.settings.button_label | escape }}</a>
-      {% endif %}
+{% comment %}
+  Hero carousel. Slides come from the GLOBAL settings (settings.hero_slides),
+  not from section blocks. Each slide: image {url, alt, width, height},
+  headline, subheadline, cta_label, cta_url, text_color.
+{% endcomment %}
+<section class="hero" id="hero-{{ section.id }}" aria-label="{{ 'general.new_arrivals' | t }}" data-section-type="hero-carousel" data-section-id="{{ section.id }}" data-autoplay="{{ section.settings.autoplay }}" data-interval="{{ section.settings.interval }}">
+  {% if settings.hero_slides.size > 0 %}
+    <div class="hero__slides">
+      {% for slide in settings.hero_slides limit: 5 %}
+        <div class="hero__slide{% if forloop.first %} hero__slide--active{% endif %}">
+          {% if slide.image %}
+            {% assign slide_alt = slide.image.alt | default: slide.headline %}
+            {{ slide.image | image_url: width: 2000 | img_tag: slide_alt, loading: 'lazy', width: slide.image.width, height: slide.image.height }}
+          {% endif %}
+          <div class="hero__content"{% if slide.text_color != blank %} style="color: {{ slide.text_color }}"{% endif %}>
+            {% if slide.headline != blank %}
+              <h2 class="hero__headline">{{ slide.headline | escape }}</h2>
+            {% endif %}
+            {% if slide.subheadline != blank %}
+              <p class="hero__subheadline">{{ slide.subheadline | escape }}</p>
+            {% endif %}
+            {% if slide.cta_label != blank and slide.cta_url != blank %}
+              <a class="btn btn--primary" href="{{ slide.cta_url }}">{{ slide.cta_label | escape }}</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
     </div>
-  {% endfor %}
-  {% if section.blocks.size == 0 %}<p>Add your first slide</p>{% endif %}
+    {% if settings.hero_slides.size > 1 %}
+      <div class="hero__controls" role="group" aria-label="{{ 'general.new_arrivals' | t }}">
+        {% for slide in settings.hero_slides limit: 5 %}
+          <button type="button" class="hero__dot{% if forloop.first %} hero__dot--active{% endif %}" data-slide="{{ forloop.index0 }}" aria-label="{{ 'general.new_arrivals' | t }} {{ forloop.index }}"></button>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="hero__empty">
+      <p>{{ 'hero.add_first_slide' | t }}</p>
+    </div>
+  {% endif %}
 </section>
 
 {% schema %}
@@ -21,7 +50,7 @@
       "type": "checkbox",
       "id": "autoplay",
       "label": "Autoplay",
-      "default": false
+      "default": true
     },
     {
       "type": "range",
@@ -32,53 +61,15 @@
       "unit": "s",
       "label": "Slide interval",
       "default": 5
-    }
-  ],
-  "blocks": [
+    },
     {
-      "type": "slide",
-      "name": "Slide",
-      "settings": [
-        {
-          "type": "image_picker",
-          "id": "image",
-          "label": "Image"
-        },
-        {
-          "type": "text",
-          "id": "heading",
-          "label": "Heading",
-          "default": "New arrivals"
-        },
-        {
-          "type": "text",
-          "id": "button_label",
-          "label": "Button label",
-          "default": "Shop now"
-        },
-        {
-          "type": "url",
-          "id": "button_link",
-          "label": "Button link"
-        },
-        {
-          "type": "color",
-          "id": "text_color",
-          "label": "Text colour",
-          "default": "#FFFFFF"
-        }
-      ]
+      "type": "paragraph",
+      "content": "Slides are managed in the global Hero carousel settings (up to 5 slides with image, headline, subheadline and button)."
     }
   ],
-  "max_blocks": 5,
   "presets": [
     {
-      "name": "Hero carousel",
-      "blocks": [
-        {
-          "type": "slide"
-        }
-      ]
+      "name": "Hero carousel"
     }
   ]
 }

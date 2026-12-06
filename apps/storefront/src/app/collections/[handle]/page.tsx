@@ -9,6 +9,7 @@ import LoadMoreGrid from "@/components/LoadMoreGrid";
 import { collectionTitle, getActiveProducts, getCategories, getCollections, productsInCollection } from "@/lib/catalog-server";
 import { applyListing, filterFacets, hasActiveFilters, parseListingParams, setUrl } from "@/lib/listing";
 import { getLocale } from "@/lib/theme";
+import { baseScope, renderTemplateSections, seedToCollectionInput } from "@/lib/theme-render";
 import { t } from "@/lib/i18n";
 
 /**
@@ -53,6 +54,24 @@ export default async function CollectionPage({
     (filters.brands?.length ?? 0) + (filters.tags?.length ?? 0) + (filters.categories?.length ?? 0) +
     (filters.minPricePaisa !== undefined || filters.maxPricePaisa !== undefined ? 1 : 0) +
     (filters.inStockOnly ? 1 : 0) + (filters.onSaleOnly ? 1 : 0);
+
+  // Phase 3A: try the Liquid theme engine first (live theme); any render
+  // failure falls back to the React PLP below.
+  const { scope, ctx } = await baseScope(typeof sp.preview_theme === "string" ? sp.preview_theme : null);
+  const liquid = await renderTemplateSections("collection", {
+    ...scope,
+    request: { page: Number(sp.page ?? 1) || 1, path: `/collections/${handle}` },
+    collection: seedToCollectionInput(handle, title, sorted),
+    collectionsByHandle: { [handle]: seedToCollectionInput(handle, title, sorted) },
+  }, ctx);
+  if (liquid) {
+    return (
+      <div className="max-w-[1600px] mx-auto px-4 md:px-6 lg:px-12 py-6">
+        {/* eslint-disable-next-line react/no-danger */}
+        <div dangerouslySetInnerHTML={{ __html: liquid.html }} />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-[1600px] mx-auto px-4 md:px-6 lg:px-12 py-6">

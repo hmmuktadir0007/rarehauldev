@@ -9,6 +9,8 @@ import RecentlyViewed from "@/components/RecentlyViewed";
 import { firstAvailableVariant, variantById } from "@/lib/catalog";
 import { getActiveProducts, getProduct, getSizeChart } from "@/lib/catalog-server";
 import { getThemeSettings } from "@/lib/theme";
+import { baseScope, renderTemplateSections, seedToCollectionInput, seedToProductInput } from "@/lib/theme-render";
+import { buildProductScope } from "@ecommerce/theme-engine";
 
 /** PDP (spec §3.5, theme template `product.json`): gallery, sticky info
  *  column, selectors, JSON-LD, related + recently viewed rails. */
@@ -36,10 +38,10 @@ export default async function ProductPage({
   params, searchParams,
 }: {
   params: Promise<{ handle: string }>;
-  searchParams: Promise<{ variant?: string }>;
+  searchParams: Promise<{ variant?: string; preview_theme?: string }>;
 }) {
   const { handle } = await params;
-  const { variant } = await searchParams;
+  const { variant, preview_theme } = await searchParams;
   const product = await getProduct(handle);
   if (!product || product.status !== "active") notFound();
 
@@ -62,7 +64,9 @@ export default async function ProductPage({
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description: product.description,
+    // Size chart data appears in JSON-LD only as plain text, never as a
+    // structured table (spec §7.4).
+    description: sizeChart ? `${product.description} Size guide: ${sizeChart.name}.` : product.description,
     image: product.images.map((i) => i.url),
     brand: { "@type": "Brand", name: product.brand },
     offers: product.variants.map((v) => ({
@@ -75,6 +79,30 @@ export default async function ProductPage({
       itemCondition: "https://schema.org/NewCondition",
     })),
   };
+
+  // Phase 3A: try the Liquid theme engine first (live theme); any render
+  // failure falls back to the React PDP below.
+  const { scope, ctx } = await baseScope(preview_theme ?? null);
+  const liquid = await renderTemplateSections("product", {
+    ...scope,
+    product: buildProductScope(seedToProductInput(product, sizeChart), selected?.id),
+    collectionsByHandle: {
+      new: seedToCollectionInput("new", "New arrivals", (await getActiveProducts()).slice(0, 8)),
+    },
+    productsByHandle: Object.fromEntries(
+      (await getActiveProducts()).map((p) => [p.handle, buildProductScope(seedToProductInput(p))]),
+    ),
+  }, ctx);
+  if (liquid) {
+    return (
+      <div className="max-w-[1600px] mx-auto px-4 md:px-6 lg:px-12 py-6">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        {/* eslint-disable-next-line react/no-danger */}
+        <div dangerouslySetInnerHTML={{ __html: liquid.html }} />
+        <RecentlyViewed currentHandle={product.handle} />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-[1600px] mx-auto px-4 md:px-6 lg:px-12 py-6">
@@ -95,6 +123,10 @@ export default async function ProductPage({
                 returnsText: settings.returns_text,
                 paymentText: settings.payment_text,
                 reviewsEnabled: settings.reviews_enabled,
+                defaultUnit: settings.size_charts_default_unit,
+                contactWhatsapp: settings.contact_whatsapp,
+                contactEmail: settings.contact_email,
+                contactPhone: settings.contact_phone,
               }}
             />
           </Suspense>

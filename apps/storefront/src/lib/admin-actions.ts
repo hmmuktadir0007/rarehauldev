@@ -44,7 +44,7 @@ export interface ActionResult {
   updated?: number;
 }
 
-async function actor(permission: Permission): Promise<{ actor: Actor; role: Role } | { error: ActionResult }> {
+export async function actor(permission: Permission): Promise<{ actor: Actor; role: Role } | { error: ActionResult }> {
   const session = await auth();
   const role = (session?.user as unknown as { role?: Role } | undefined)?.role;
   const userId = (session?.user as unknown as { id?: string } | undefined)?.id;

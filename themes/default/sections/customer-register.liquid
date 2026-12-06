@@ -1,8 +1,39 @@
-<section class="section-customer-register">{{ content_for_layout }}</section>
+<section class="customer-register" data-section-type="customer-register" data-section-id="{{ section.id }}">
+  <h1 class="customer-register__title">{{ 'account.create_account' | t }}</h1>
+  {% form 'create_customer' %}
+    <div class="field">
+      <label for="register-first-name">{{ 'account.first_name' | t }}</label>
+      <input id="register-first-name" type="text" name="customer[first_name]" autocomplete="given-name" required>
+    </div>
+    <div class="field">
+      <label for="register-last-name">{{ 'account.last_name' | t }}</label>
+      <input id="register-last-name" type="text" name="customer[last_name]" autocomplete="family-name" required>
+    </div>
+    <div class="field">
+      <label for="register-email">{{ 'account.email' | t }}</label>
+      <input id="register-email" type="email" name="customer[email]" autocomplete="email" required>
+    </div>
+    <div class="field">
+      <label for="register-password">{{ 'account.password' | t }}</label>
+      <input id="register-password" type="password" name="customer[password]" autocomplete="new-password" minlength="8" required>
+      <p class="field__hint">{{ 'account.password_too_short' | t }}</p>
+    </div>
+    {% assign create_label = 'account.create_account' | t %}
+    {% render 'button', label: create_label, type: 'submit', class: 'btn--primary' %}
+  {% endform %}
+  <p class="customer-register__links">
+    <a href="{{ routes.account_login_url }}">{{ 'account.already_have_account' | t }}</a>
+  </p>
+</section>
 
 {% schema %}
 {
   "name": "Customer Register",
-  "settings": []
+  "tag": "section",
+  "class": "section-customer-register",
+  "settings": [],
+  "enabled_on": {
+    "templates": ["customers/register"]
+  }
 }
 {% endschema %}

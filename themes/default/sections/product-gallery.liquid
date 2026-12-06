@@ -1,12 +1,30 @@
-<div class="gallery" aria-label="Product images">
-  {% for image in product.images %}
-    {{ image | image_url: width: 1200 | img_tag: image.alt, loading: 'lazy' }}
-  {% endfor %}
+<div class="gallery gallery--{{ section.settings.layout }}" aria-label="{{ 'product.description' | t }}" data-section-type="product-gallery" data-section-id="{{ section.id }}">
+  {% if product.images.size > 0 %}
+    <figure class="gallery__main">
+      {% assign main_image = product.featured_image | default: product.images[0] %}
+      {% assign main_alt = main_image.alt | default: product.title %}
+      {{ main_image | image_url: width: 1200 | img_tag: main_alt, loading: 'eager', width: main_image.width, height: main_image.height }}
+    </figure>
+    {% if section.settings.show_thumbnails and product.images.size > 1 %}
+      <ul class="gallery__thumbnails">
+        {% for image in product.images %}
+          {% assign thumb_alt = image.alt | default: product.title %}
+          <li class="gallery__thumbnail{% if forloop.first %} gallery__thumbnail--active{% endif %}">
+            <button type="button" data-image-index="{{ forloop.index0 }}" aria-label="{{ thumb_alt | escape }}">
+              {{ image | image_url: width: 200 | img_tag: thumb_alt, loading: 'lazy', width: image.width, height: image.height }}
+            </button>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
 </div>
 
 {% schema %}
 {
   "name": "Product gallery",
+  "tag": "div",
+  "class": "section-product-gallery",
   "settings": [
     {
       "type": "select",
@@ -23,7 +41,16 @@
         }
       ],
       "default": "stacked"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_thumbnails",
+      "label": "Show thumbnails",
+      "default": true
     }
-  ]
+  ],
+  "enabled_on": {
+    "templates": ["product"]
+  }
 }
 {% endschema %}

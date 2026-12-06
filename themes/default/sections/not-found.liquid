@@ -1,8 +1,33 @@
-<section class="section-not-found">{{ content_for_layout }}</section>
+<section class="not-found" data-section-type="not-found" data-section-id="{{ section.id }}">
+  <p class="not-found__code">404</p>
+  <h1 class="not-found__title">{{ 'not_found.title' | t }}</h1>
+  <p class="not-found__message">{{ 'not_found.message' | t }}</p>
+  <form class="not-found__search" action="{{ routes.search_url }}" method="get" role="search">
+    <label for="not-found-search">{{ 'search.title' | t }}</label>
+    <input id="not-found-search" type="search" name="q" placeholder="{{ 'search.placeholder' | t }}" autocomplete="off">
+    <button class="btn btn--primary" type="submit">{{ 'general.search' | t }}</button>
+  </form>
+  <p class="not-found__links">
+    <a class="btn" href="/">{{ 'not_found.go_home' | t }}</a>
+    <a href="{{ routes.collections_url }}">{{ 'general.all_products' | t }}</a>
+  </p>
+  {% if linklists.main-menu.links.size > 0 %}
+    <nav class="not-found__nav" aria-label="{{ 'footer.shop' | t }}">
+      {% for link in linklists.main-menu.links %}
+        <a href="{{ link.url }}">{{ link.title | escape }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+</section>
 
 {% schema %}
 {
   "name": "Not Found",
-  "settings": []
+  "tag": "section",
+  "class": "section-not-found",
+  "settings": [],
+  "enabled_on": {
+    "templates": ["404"]
+  }
 }
 {% endschema %}

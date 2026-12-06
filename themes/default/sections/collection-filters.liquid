@@ -1,12 +1,65 @@
-<aside class="filters" aria-label="Filters">
-  {% for filter in collection.filters %}
-    <fieldset><legend>{{ filter.label | escape }}</legend></fieldset>
-  {% endfor %}
+<aside class="filters" aria-label="{{ 'collection.filters' | t }}" data-section-type="collection-filters" data-section-id="{{ section.id }}">
+  <form class="filters__form" action="{{ collection.url }}" method="get">
+    <div class="filters__header">
+      <h2 class="filters__title">
+        {% render 'icon-filter' %}
+        {{ 'collection.filters' | t }}
+      </h2>
+      <a class="filters__clear" href="{{ collection.url }}">{{ 'collection.clear_filters' | t }}</a>
+    </div>
+    {% for filter in collection.filters %}
+      <fieldset class="filters__group">
+        <legend class="filters__group-title">{{ filter.label | escape }}</legend>
+        <ul class="filters__values">
+          {% for value in filter.values %}
+            <li class="filters__value">
+              <label>
+                <input
+                  type="checkbox"
+                  name="filter.{{ filter.label | handleize }}"
+                  value="{{ value.value | escape }}"
+                  {% if value.active %}checked{% endif %}
+                >
+                <span>{{ value.label | escape }}</span>
+                {% if section.settings.show_counts and value.count %}
+                  <span class="filters__count">({{ value.count }})</span>
+                {% endif %}
+              </label>
+            </li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+    {% endfor %}
+    <div class="filters__sort">
+      <label for="sort-by-{{ section.id }}">{{ 'collection.sort_by' | t }}</label>
+      <span class="filters__sort-select">
+        <select id="sort-by-{{ section.id }}" name="sort_by">
+          {% for option in collection.sort_options %}
+            <option value="{{ option.value | escape }}"{% if option.value == collection.sort_by %} selected{% endif %}>{{ option.name | escape }}</option>
+          {% endfor %}
+        </select>
+        {% render 'icon-chevron' %}
+      </span>
+    </div>
+    <button class="btn btn--primary filters__apply" type="submit">{{ 'collection.apply' | t }}</button>
+  </form>
 </aside>
 
 {% schema %}
 {
   "name": "Collection filters",
-  "settings": []
+  "tag": "aside",
+  "class": "section-collection-filters",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_counts",
+      "label": "Show result counts on filter values",
+      "default": true
+    }
+  ],
+  "enabled_on": {
+    "templates": ["collection", "search"]
+  }
 }
 {% endschema %}

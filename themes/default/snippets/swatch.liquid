@@ -1,5 +1,49 @@
-<div class="swatches" role="group" aria-label="Colour">
-  {% for value in product.options_by_name['Colour'].values %}
-    <button type="button" class="swatch" aria-label="{{ value | escape }}">{{ value | escape }}</button>
-  {% endfor %}
-</div>
+{% comment %}
+  Colour swatches. Expects `product`. Optional `option_name` (default "Colour").
+  A colour with no available variant is shown crossed out but stays clickable.
+{% endcomment %}
+{% assign swatch_option_name = option_name | default: 'Colour' %}
+{% assign colour_index = 0 %}
+{% for option in product.options %}
+  {% if option.name == swatch_option_name %}
+    {% assign colour_index = forloop.index %}
+  {% endif %}
+{% endfor %}
+{% assign selected_colour = blank %}
+{% if colour_index == 1 %}
+  {% assign selected_colour = product.selected_or_first_available_variant.option1 %}
+{% elsif colour_index == 2 %}
+  {% assign selected_colour = product.selected_or_first_available_variant.option2 %}
+{% elsif colour_index == 3 %}
+  {% assign selected_colour = product.selected_or_first_available_variant.option3 %}
+{% endif %}
+{% for option in product.options %}
+  {% if option.name == swatch_option_name %}
+    <div class="swatches" role="group" aria-label="{{ 'product.select_colour' | t }}">
+      {% for value in option.values %}
+        {% assign colour_available = false %}
+        {% for variant in product.variants %}
+          {% case colour_index %}
+            {% when 1 %}
+              {% if variant.option1 == value and variant.available %}{% assign colour_available = true %}{% endif %}
+            {% when 2 %}
+              {% if variant.option2 == value and variant.available %}{% assign colour_available = true %}{% endif %}
+            {% when 3 %}
+              {% if variant.option3 == value and variant.available %}{% assign colour_available = true %}{% endif %}
+          {% endcase %}
+        {% endfor %}
+        <button
+          type="button"
+          class="swatch{% if value == selected_colour %} swatch--selected{% endif %}{% unless colour_available %} swatch--unavailable{% endunless %}"
+          data-option="{{ swatch_option_name | escape }}"
+          data-value="{{ value | escape }}"
+          aria-label="{{ value | escape }}"
+          aria-pressed="{% if value == selected_colour %}true{% else %}false{% endif %}"
+          {% unless colour_available %}aria-disabled="true"{% endunless %}
+        >
+          <span class="swatch__label">{{ value | escape }}</span>
+        </button>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endfor %}

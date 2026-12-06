@@ -1,8 +1,40 @@
-<section class="section-article">{{ content_for_layout }}</section>
+<article class="article-page" data-section-type="article" data-section-id="{{ section.id }}">
+  {% if article.image %}
+    {% assign article_alt = article.image.alt | default: article.title %}
+    {{ article.image | image_url: width: 1200 | img_tag: article_alt, loading: 'lazy', width: article.image.width, height: article.image.height }}
+  {% endif %}
+  <h1 class="article-page__title">{{ article.title | escape }}</h1>
+  <p class="article-page__meta">
+    {% if section.settings.show_author %}{{ 'article.by_author' | t: author: article.author }}{% endif %}{% if section.settings.show_author and section.settings.show_date %} · {% endif %}{% if section.settings.show_date %}{{ article.published_at | date: "%d %B %Y" }}{% endif %}
+  </p>
+  {% if article.excerpt != blank %}
+    <p class="article-page__excerpt">{{ article.excerpt | strip_html | escape }}</p>
+  {% endif %}
+  <div class="article-page__content">{{ article.content | raw }}</div>
+  <p class="article-page__back"><a href="/">{{ 'general.home' | t }}</a></p>
+</article>
 
 {% schema %}
 {
   "name": "Article",
-  "settings": []
+  "tag": "article",
+  "class": "section-article",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "label": "Show author",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "label": "Show publish date",
+      "default": true
+    }
+  ],
+  "enabled_on": {
+    "templates": ["article"]
+  }
 }
 {% endschema %}

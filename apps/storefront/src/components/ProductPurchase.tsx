@@ -23,6 +23,11 @@ export interface PurchaseSettings {
   returnsText: string;
   paymentText: string;
   reviewsEnabled: boolean;
+  /** Size-chart settings (spec §7): default unit + contact channel. */
+  defaultUnit?: "cm" | "in";
+  contactWhatsapp?: string;
+  contactEmail?: string;
+  contactPhone?: string;
 }
 
 const RECENT_KEY = "rarehaul-recently-viewed-v1";
@@ -162,7 +167,7 @@ export default function ProductPurchase({
         <fieldset>
           <legend className="font-semibold flex items-center justify-between w-full">
             <span>{t("product.select_size")}{selectedSize ? `: ${selectedSize}` : ""}</span>
-            {chart && <SizeGuideModal chart={chart} selectedSize={selectedSize} />}
+            {chart && <SizeGuideModal chart={chart} selectedSize={selectedSize} defaultUnit={settings.defaultUnit ?? "cm"} contact={{ whatsapp: settings.contactWhatsapp, email: settings.contactEmail, phone: settings.contactPhone }} />}
           </legend>
           <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label={t("product.select_size")}>
             {sizesWithStock.map((s) => (

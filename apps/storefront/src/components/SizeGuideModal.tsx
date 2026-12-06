@@ -9,13 +9,18 @@ import { cmToInches, type SeedSizeChart } from "@/lib/catalog";
  */
 export default function SizeGuideModal({
   chart, selectedSize, triggerLabel = "Size guide",
+  defaultUnit = "cm", contact,
 }: {
   chart: SeedSizeChart;
   selectedSize?: string;
   triggerLabel?: string;
+  /** Default unit from the theme's size-chart settings (spec §7). */
+  defaultUnit?: "cm" | "in";
+  contact?: { whatsapp?: string; email?: string; phone?: string };
 }) {
   const [open, setOpen] = useState(false);
-  const [unit, setUnit] = useState<"cm" | "in">("cm");
+  const [unit, setUnit] = useState<"cm" | "in">(defaultUnit);
+  const [tab, setTab] = useState<"chart" | "measure" | "fit">("chart");
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -59,6 +64,14 @@ export default function SizeGuideModal({
   const fmt = (cm: number) => (unit === "cm" ? `${cm}` : `${cmToInches(cm)}`);
   const cellFor = (measurement: string, size: string) =>
     chart.cells.find((c) => c.measurement === measurement && c.size === size);
+  const cellText = (measurement: string, size: string) => {
+    const cell = cellFor(measurement, size);
+    if (!cell) return "—";
+    if (cell.maxCm === null || cell.maxCm === undefined) return fmt(cell.minCm);
+    return `${fmt(cell.minCm)}–${fmt(cell.maxCm)}`;
+  };
+  const hasFitGuide = Boolean(chart.fitGuide?.trim());
+  const waNumber = contact?.whatsapp?.replace(/[^0-9]/g, "");
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Size guide">
@@ -82,37 +95,82 @@ export default function SizeGuideModal({
             </button>
           ))}
         </div>
-        <table className="w-full mt-4 text-sm border-collapse">
-          <thead>
-            <tr>
-              <th className="border border-[var(--color-border)] p-2 text-left bg-[var(--color-surface)]">Measurement ({unit})</th>
-              {chart.sizes.map((s) => (
-                <th key={s.label} className={`border border-[var(--color-border)] p-2 ${selectedSize === s.label ? "bg-[var(--color-primary)] text-white" : "bg-[var(--color-surface)]"}`}>
-                  {s.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {chart.measurements.map((m) => (
-              <tr key={m.name}>
-                <td className="border border-[var(--color-border)] p-2 font-semibold">{m.name}</td>
-                {chart.sizes.map((s) => {
-                  const cell = cellFor(m.name, s.label);
-                  return (
-                    <td key={s.label} className={`border border-[var(--color-border)] p-2 text-center ${selectedSize === s.label ? "bg-[var(--color-surface)] font-bold" : ""}`}>
-                      {cell ? `${fmt(cell.minCm)}–${fmt(cell.maxCm)}` : "—"}
-                    </td>
-                  );
-                })}
-              </tr>
+        <div className="flex gap-2 mt-4 border-b border-[var(--color-border)]" role="tablist" aria-label="Size guide sections">
+          {([
+            ["chart", "Size chart"],
+            ["measure", "How to measure"],
+            ...(hasFitGuide ? [["fit", "Fit guide"]] as const : []),
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              aria-controls={`size-guide-panel-${key}`}
+              onClick={() => setTab(key)}
+              className={`px-3 py-2 text-sm font-semibold ${tab === key ? "border-b-2 border-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === "chart" && (
+          <div role="tabpanel" id="size-guide-panel-chart" aria-label="Size chart">
+            <table className="w-full mt-4 text-sm border-collapse">
+              <thead>
+                <tr>
+                  <th className="border border-[var(--color-border)] p-2 text-left bg-[var(--color-surface)]">Measurement ({unit})</th>
+                  {chart.sizes.map((s) => (
+                    <th key={s.label} className={`border border-[var(--color-border)] p-2 ${selectedSize === s.label ? "bg-[var(--color-primary)] text-white" : "bg-[var(--color-surface)]"}`}>
+                      {s.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {chart.measurements.map((m) => (
+                  <tr key={m.name}>
+                    <td className="border border-[var(--color-border)] p-2 font-semibold">{m.name}</td>
+                    {chart.sizes.map((s) => (
+                      <td key={s.label} className={`border border-[var(--color-border)] p-2 text-center ${selectedSize === s.label ? "bg-[var(--color-surface)] font-bold" : ""}`}>
+                        {cellText(m.name, s.label)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {chart.sizes.filter((s) => s.fitNote).map((s) => (
+              <p key={s.label} className="text-sm mt-2"><strong>{s.label}:</strong> {s.fitNote}</p>
             ))}
-          </tbody>
-        </table>
-        <h3 className="font-bold mt-6">How to measure</h3>
-        <p className="text-sm mt-1">{chart.howToMeasure}</p>
-        <p className="text-sm mt-4 text-[var(--color-text-muted)]">
-          Not sure? Contact us on WhatsApp or email — details in the footer.
+          </div>
+        )}
+        {tab === "measure" && (
+          <div role="tabpanel" id="size-guide-panel-measure" aria-label="How to measure">
+            <p className="text-sm mt-4">{chart.howToMeasure}</p>
+            {chart.howToMeasureImage && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={chart.howToMeasureImage} alt="How to measure" className="mt-4 max-w-full" loading="lazy" />
+            )}
+            <ul className="text-sm mt-4 space-y-1 list-disc pl-5">
+              {chart.measurements.filter((m) => m.howToMeasure).map((m) => (
+                <li key={m.name}><strong>{m.name}:</strong> {m.howToMeasure}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {tab === "fit" && hasFitGuide && (
+          <div role="tabpanel" id="size-guide-panel-fit" aria-label="Fit guide">
+            <p className="text-sm mt-4">{chart.fitGuide}</p>
+          </div>
+        )}
+        <p className="text-sm mt-6 text-[var(--color-text-muted)]">
+          Not sure?{" "}
+          {waNumber && <a className="underline" href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener">Chat on WhatsApp</a>}
+          {waNumber && contact?.email && " · "}
+          {contact?.email && <a className="underline" href={`mailto:${contact.email}`}>Email us</a>}
+          {contact?.phone && <> · <a className="underline" href={`tel:${contact.phone.replace(/[^0-9+]/g, "")}`}>{contact.phone}</a></>}
+          {!waNumber && !contact?.email && !contact?.phone && "Contact details are in the footer."}
         </p>
       </div>
     </div>

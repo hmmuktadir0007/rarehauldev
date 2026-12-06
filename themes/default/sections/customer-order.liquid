@@ -1,8 +1,83 @@
-<section class="section-customer-order">{{ content_for_layout }}</section>
+<section class="customer-order" data-section-type="customer-order" data-section-id="{{ section.id }}">
+  {% if order %}
+    <p class="customer-order__back"><a href="{{ routes.account_url }}">{{ 'account.back_to_account' | t }}</a></p>
+    <h1 class="customer-order__title">{{ 'account.order_number' | t: number: order.name }}</h1>
+    {% assign order_date = order.created_at | date: "%d %B %Y" %}
+    <p class="customer-order__date">{{ 'account.order_date' | t: date: order_date }}</p>
+    <p class="customer-order__status">
+      <span>{{ 'account.order_status' | t }}: {{ order.financial_status | escape }}</span>
+      {% if order.fulfillment_status != blank %}
+        <span>· {{ order.fulfillment_status | escape }}</span>
+      {% endif %}
+    </p>
+    <h2>{{ 'account.line_items' | t }}</h2>
+    <table class="customer-order__table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'account.line_items' | t }}</th>
+          <th scope="col">{{ 'account.quantity' | t }}</th>
+          <th scope="col">{{ 'account.price' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line_item in order.line_items %}
+          <tr>
+            <td>{{ line_item.title | escape }}</td>
+            <td>{{ line_item.quantity }}</td>
+            <td>{{ line_item.price | money }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="customer-order__subtotal">
+      <span>{{ 'account.subtotal' | t }}</span>
+      <span>{{ order.subtotal_price | money }}</span>
+    </p>
+    <p class="customer-order__total">
+      <span>{{ 'account.order_total' | t }}</span>
+      <span>{{ order.total_price | money }}</span>
+    </p>
+    <div class="customer-order__addresses">
+      {% if order.shipping_address %}
+        <div>
+          <h2>{{ 'account.shipping_address' | t }}</h2>
+          <p>{{ order.shipping_address.name | escape }}</p>
+          <p>{{ order.shipping_address.address1 | escape }}</p>
+          {% if order.shipping_address.address2 != blank %}
+            <p>{{ order.shipping_address.address2 | escape }}</p>
+          {% endif %}
+          <p>{{ order.shipping_address.city | escape }}{% if order.shipping_address.zip != blank %}, {{ order.shipping_address.zip | escape }}{% endif %}</p>
+          <p>{{ order.shipping_address.country | escape }}</p>
+        </div>
+      {% endif %}
+      {% if order.billing_address %}
+        <div>
+          <h2>{{ 'account.billing_address' | t }}</h2>
+          <p>{{ order.billing_address.name | escape }}</p>
+          <p>{{ order.billing_address.address1 | escape }}</p>
+          {% if order.billing_address.address2 != blank %}
+            <p>{{ order.billing_address.address2 | escape }}</p>
+          {% endif %}
+          <p>{{ order.billing_address.city | escape }}{% if order.billing_address.zip != blank %}, {{ order.billing_address.zip | escape }}{% endif %}</p>
+          <p>{{ order.billing_address.country | escape }}</p>
+        </div>
+      {% endif %}
+    </div>
+  {% else %}
+    <h1 class="customer-order__title">{{ 'account.order_detail' | t }}</h1>
+    <p>{{ 'account.no_order_found' | t }}</p>
+    <a class="btn btn--primary" href="{{ routes.account_url }}">{{ 'account.back_to_account' | t }}</a>
+  {% endif %}
+</section>
 
 {% schema %}
 {
   "name": "Customer Order",
-  "settings": []
+  "tag": "section",
+  "class": "section-customer-order",
+  "settings": [],
+  "enabled_on": {
+    "templates": ["customers/order"]
+  }
 }
 {% endschema %}

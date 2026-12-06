@@ -99,21 +99,44 @@ model Collection {
 }
 
 model SizeChart {
-  id           String   @id @default(uuid())
-  name         String   @unique
-  category     String?
-  description  String?
-  howToMeasure String?  // rich text
-  status       String   @default("active")
-  version      Int      @default(1)
-  measurements Json     // [{ name, howToMeasure, order }]
-  sizes        Json     // [{ label, order, fitNote? }]
-  cells        Json     // [{ measurement, size, minCm, maxCm | null }]
-  products     Product[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                String             @id @default(uuid())
+  name              String             @unique
+  category          String?
+  description       String?
+  howToMeasure      String?            // rich text
+  howToMeasureImage String?            // optional image URL for how-to-measure
+  fitGuide          String?            // rich text; Fit guide tab shows only when set
+  status            String             @default("active")
+  version           Int                @default(1)
+  measurements      Json               // [{ name, howToMeasure, order }]
+  sizes             Json               // [{ label, order, fitNote? }]
+  cells             Json               // [{ measurement, size, minCm, maxCm | null }]
+  products          Product[]
+  versions          SizeChartVersion[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@map("size_charts")
+}
+
+/**
+ * Immutable snapshot of a chart version (spec §7.3). When a chart that is
+ * in use is edited, the current content is snapshotted here before the new
+ * version is saved, so past orders keep the version they were placed with.
+ * OrderLine.sizeChartVersion already points at these versions (Phase 6
+ * writes it at order time).
+ */
+model SizeChartVersion {
+  id        String    @id @default(uuid())
+  chartId   String
+  chart     SizeChart @relation(fields: [chartId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  Json      // full chart content as it was at this version
+  createdBy String
+  createdAt DateTime  @default(now())
+
+  @@unique([chartId, version])
+  @@map("size_chart_versions")
 }
 
 model Product {
@@ -341,4 +364,87 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+enum ThemeStatus {
+  DRAFT
+  LIVE
+  ARCHIVED
+}
+
+/**
+ * Theme (spec §3A.11). `files` is the full theme file map
+ * (Record<string, string>) — the live theme's files are the source of
+ * truth for Liquid rendering; the repo copy in themes/default is the
+ * seed. Every save creates a ThemeVersion snapshot.
+ */
+model Theme {
+  id            String              @id @default(uuid())
+  name          String
+  status        ThemeStatus         @default(DRAFT)
+  files         Json
+  createdBy     String
+  updatedBy     String
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  versions      ThemeVersion[]
+  previewTokens ThemePreviewToken[]
+
+  @@map("themes")
+}
+
+model ThemeVersion {
+  id        String   @id @default(uuid())
+  themeId   String
+  theme     Theme    @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  version   Int
+  summary   String
+  files     Json
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@unique([themeId, version])
+  @@map("theme_versions")
+}
+
+model ThemePreviewToken {
+  id        String   @id @default(uuid())
+  themeId   String
+  theme     Theme    @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@map("theme_preview_tokens")
+}
+
+/** One row per theme page render (live + preview). Drives auto-rollback (§3A.11). */
+model ThemeRenderLog {
+  id         String   @id @default(uuid())
+  themeId    String?
+  template   String
+  success    Boolean
+  error      String?
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([themeId, createdAt])
+  @@map("theme_render_logs")
+}
+
+/** Email/SMS notification templates (spec §3A.13): Liquid only, sending not connected. */
+model NotificationTemplate {
+  id         String   @id @default(uuid())
+  key        String   @unique
+  channel    String
+  subject    String?
+  bodyLiquid String
+  locale     String   @default("en")
+  updatedBy  String
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
+
+  @@map("notification_templates")
 }

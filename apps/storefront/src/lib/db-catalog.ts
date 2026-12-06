@@ -27,20 +27,34 @@ export interface DbCollectionRow {
 /** Cached DB reachability probe — a dead DB must not hang every page. */
 let probeAt = 0;
 let probeOk = false;
+let probePromise: Promise<boolean> | null = null;
 export async function dbAvailable(): Promise<boolean> {
   const now = Date.now();
-  if (now - probeAt < 10_000) return probeOk;
-  probeAt = now;
-  try {
-    await Promise.race([
-      prisma.$queryRaw`SELECT 1`,
-      new Promise((_, reject) => setTimeout(() => reject(new Error("db probe timeout")), 2000)),
-    ]);
-    probeOk = true;
-  } catch {
-    probeOk = false;
+  if (now - probeAt < 10_000) {
+    // A probe is in flight: wait for it instead of returning the stale
+    // cached value. Returning a stale `false` while the first probe is
+    // still running made every concurrent page fall back to seed data
+    // (and 404 for products that only exist in the DB) right after a
+    // server restart, when the Prisma engine is still cold.
+    if (probePromise) return probePromise;
+    return probeOk;
   }
-  return probeOk;
+  probePromise = (async () => {
+    try {
+      await Promise.race([
+        prisma.$queryRaw`SELECT 1`,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("db probe timeout")), 2000)),
+      ]);
+      probeOk = true;
+    } catch {
+      probeOk = false;
+    } finally {
+      probeAt = Date.now();
+      probePromise = null;
+    }
+    return probeOk;
+  })();
+  return probePromise;
 }
 
 type DbProductRow = Awaited<ReturnType<typeof fetchProductRows>>[number];
@@ -161,6 +175,8 @@ export async function getDbSizeCharts(): Promise<SeedSizeChart[]> {
     category: s.category ?? "",
     description: s.description ?? "",
     howToMeasure: s.howToMeasure ?? "",
+    howToMeasureImage: s.howToMeasureImage ?? null,
+    fitGuide: s.fitGuide ?? null,
     status: s.status,
     version: s.version,
     measurements: (s.measurements ?? []) as SeedSizeChart["measurements"],

@@ -1,8 +1,64 @@
-<section class="section-customer-account">{{ content_for_layout }}</section>
+<section class="customer-account" data-section-type="customer-account" data-section-id="{{ section.id }}">
+  {% if customer %}
+    <h1 class="customer-account__title">{{ 'account.welcome' | t: name: customer.first_name }}</h1>
+    <p class="customer-account__email">{{ 'account.signed_in_as' | t: email: customer.email }}</p>
+    <div class="customer-account__layout">
+      <div class="customer-account__orders">
+        <h2>{{ 'account.order_history' | t }}</h2>
+        {% if customer.orders.size > 0 %}
+          <table class="customer-account__table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'account.order_number' | t: number: '' }}</th>
+                <th scope="col">{{ 'account.order_date' | t: date: '' }}</th>
+                <th scope="col">{{ 'account.order_status' | t }}</th>
+                <th scope="col">{{ 'account.order_total' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in customer.orders %}
+                <tr>
+                  <td>
+                    <a href="{{ routes.account_url }}/orders/{{ order.name | remove: '#' }}">{{ order.name | escape }}</a>
+                  </td>
+                  <td>{{ order.created_at | date: "%d %B %Y" }}</td>
+                  <td>{{ order.financial_status | escape }}{% if order.fulfillment_status != blank %} · {{ order.fulfillment_status | escape }}{% endif %}</td>
+                  <td>{{ order.total_price | money }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p>{{ 'account.no_orders' | t }}</p>
+          <a class="btn btn--primary" href="{{ routes.collections_url }}">{{ 'account.no_orders_cta' | t }}</a>
+        {% endif %}
+      </div>
+      <div class="customer-account__side">
+        <h2>{{ 'account.details' | t }}</h2>
+        <p>{{ customer.first_name | escape }} {{ customer.last_name | escape }}</p>
+        <p>{{ customer.email | escape }}</p>
+        <h2>{{ 'account.your_wishlist' | t }}</h2>
+        <p>{{ 'account.wishlist_empty' | t }}</p>
+        <h2>{{ 'account.addresses' | t }}</h2>
+        <p>{{ 'account.no_addresses' | t }}</p>
+        <p><a href="/account/logout">{{ 'general.sign_out' | t }}</a></p>
+      </div>
+    </div>
+  {% else %}
+    <h1 class="customer-account__title">{{ 'account.overview' | t }}</h1>
+    <p>{{ 'account.no_account' | t }}</p>
+    <a class="btn btn--primary" href="{{ routes.account_login_url }}">{{ 'account.sign_in' | t }}</a>
+  {% endif %}
+</section>
 
 {% schema %}
 {
   "name": "Customer Account",
-  "settings": []
+  "tag": "section",
+  "class": "section-customer-account",
+  "settings": [],
+  "enabled_on": {
+    "templates": ["customers/account"]
+  }
 }
 {% endschema %}

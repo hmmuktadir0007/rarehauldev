@@ -14,19 +14,41 @@
     },
     "rail-new": {
       "type": "product-rail",
-      "settings": {},
+      "settings": {
+        "heading": "New arrivals",
+        "collection": "new"
+      },
       "blocks": {},
       "block_order": []
     },
     "tiles": {
       "type": "category-tiles",
-      "settings": {},
+      "settings": {
+        "heading": "Shop by category",
+        "collections": [
+          "men",
+          "women",
+          "kids"
+        ]
+      },
       "blocks": {},
       "block_order": []
     },
     "rail-sale": {
       "type": "product-rail",
-      "settings": {},
+      "settings": {
+        "heading": "Sale",
+        "collection": "sale"
+      },
+      "blocks": {},
+      "block_order": []
+    },
+    "rail-best": {
+      "type": "product-rail",
+      "settings": {
+        "heading": "Best sellers",
+        "collection": "best-sellers"
+      },
       "blocks": {},
       "block_order": []
     },
@@ -43,6 +65,7 @@
     "rail-new",
     "tiles",
     "rail-sale",
+    "rail-best",
     "newsletter"
   ]
 }

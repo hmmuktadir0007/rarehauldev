@@ -22,7 +22,8 @@
     "./audit": "./src/audit.ts",
     "./time": "./src/time.ts",
     "./password": "./src/password.ts",
-    "./storefront": "./src/storefront.ts"
+    "./storefront": "./src/storefront.ts",
+    "./sizecharts": "./src/sizecharts.ts"
   },
   "scripts": {
     "test": "vitest run --coverage",

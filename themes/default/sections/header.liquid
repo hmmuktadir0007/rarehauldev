@@ -1,19 +1,54 @@
-<header class="site-header" role="banner">
-  <a class="logo" href="{{ routes.root_url }}">{{ shop.name }}</a>
-  <nav aria-label="Primary">
-    {% for link in linklists.main-menu.links %}
-      <a href="{{ link.url }}">{{ link.title | escape }}</a>
-    {% endfor %}
-  </nav>
-  <div class="header-actions">
-    <a href="{{ routes.search_url }}" aria-label="{{ 'general.search' | t }}">Search</a>
-    <a href="{{ routes.cart_url }}" aria-label="{{ 'general.bag' | t }}">Bag ({{ cart.item_count }})</a>
+<a class="skip-link" href="#main">{{ 'header.skip_to_content' | t }}</a>
+<header class="site-header{% if section.settings.sticky %} site-header--sticky{% endif %}" role="banner" data-section-type="header" data-section-id="{{ section.id }}">
+  <div class="site-header__inner">
+    <a class="logo" href="/">{{ shop.name | escape }}</a>
+    {% assign header_menu_handle = section.settings.menu | default: 'main-menu' %}
+    {% assign header_menu = linklists[header_menu_handle] %}
+    {% if header_menu == blank %}
+      {% assign header_menu = linklists.main-menu %}
+    {% endif %}
+    <nav class="site-header__nav" aria-label="Primary">
+      {% for link in header_menu.links %}
+        <a class="site-header__nav-link{% if request.path == link.url %} site-header__nav-link--active{% endif %}" href="{{ link.url }}"{% if request.path == link.url %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+      {% endfor %}
+    </nav>
+    <div class="header-actions">
+      <a class="header-actions__search" href="{{ routes.search_url }}" aria-label="{{ 'general.search' | t }}">
+        {% render 'icon-search' %}
+        <span class="header-actions__label">{{ 'general.search' | t }}</span>
+      </a>
+      <a class="header-actions__wishlist" href="{{ routes.account_url }}" aria-label="{{ 'header.wishlist' | t }}">
+        {% render 'icon-heart' %}
+        <span class="header-actions__label">{{ 'header.wishlist' | t }}</span>
+      </a>
+      {% if customer %}
+        <a class="header-actions__account" href="{{ routes.account_url }}" aria-label="{{ 'header.account' | t }}">
+          {% render 'icon-user' %}
+          <span class="header-actions__label">{{ customer.first_name | escape }}</span>
+        </a>
+      {% else %}
+        <a class="header-actions__account" href="{{ routes.account_login_url }}" aria-label="{{ 'general.sign_in' | t }}">
+          {% render 'icon-user' %}
+          <span class="header-actions__label">{{ 'general.sign_in' | t }}</span>
+        </a>
+      {% endif %}
+      <a class="header-actions__bag" href="{{ routes.cart_url }}" aria-label="{{ 'header.bag_count' | t: count: cart.item_count }}">
+        {% render 'icon-bag' %}
+        <span class="header-actions__label">{{ 'general.bag' | t }}</span>
+        <span class="header-actions__count" aria-hidden="true">({{ cart.item_count }})</span>
+      </a>
+      {% if section.settings.show_language %}
+        <span class="header-actions__language" lang="{{ localization.language.iso_code }}">{{ localization.language.iso_code | upcase }}</span>
+      {% endif %}
+    </div>
   </div>
 </header>
 
 {% schema %}
 {
   "name": "Header",
+  "tag": "header",
+  "class": "section-header",
   "settings": [
     {
       "type": "link_list",
@@ -25,6 +60,12 @@
       "type": "checkbox",
       "id": "sticky",
       "label": "Sticky header",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_language",
+      "label": "Show current language",
       "default": true
     }
   ]

@@ -941,6 +941,9 @@ Done when: a manually imported product (variants, images, prices converted with 
 Phase 8: Settings, discounts, polish, hardening
 Full settings panel, discounts, reporting, accessibility audit, security review, load test (500 concurrent storefront users, p95 response under 800 ms for product pages), backup and restore procedure documented.
 Done when: the final acceptance checklist in Section 17 is fully ticked.
+Phase 9: MCP server (AI-agent connector) — added 2026-12-06 at the user's decision
+An MCP server built into the store (Streamable HTTP transport at /mcp) so AI assistants (Muse, Claude, Cursor, etc.) can connect to the store the way they connect to other MCP servers. Tools are gated by the store's existing RBAC roles and every call is written to the audit log. Read-only tools first (search products, check stock, list orders, store stats); write tools (draft a product, adjust stock) only after the audit trail proves itself. Authentication is scoped tokens per staff member (created in admin, revocable, per-role scopes) — never one master key. Built after Phase 6, because the useful tools need orders and payments to exist first.
+Done when: an MCP client can connect with a scoped token, list products and orders, check stock, and every call appears in the audit log; a token with read-only scope cannot perform a write; a revoked token is refused.
 17. Final acceptance checklist
 [ ] A product with 3 option axes and up to 250 variants can be created, with auto-generated variants and SKUs, and published.
 [ ] Single product creation and batch upload both enforce every rule in Sections 5 and 6.

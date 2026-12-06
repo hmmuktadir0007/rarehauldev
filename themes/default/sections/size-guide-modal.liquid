@@ -1,11 +1,100 @@
-<dialog id="size-guide" class="size-guide" aria-label="{{ 'product.size_guide' | t }}">
-  <h2>{{ 'product.size_guide' | t }}</h2>
-  {{ product | size_chart_table }}
+{% comment %}
+  Size guide modal (spec §7.4). Renders the product's assigned size chart
+  as a real table (values stored in cm; the unit toggle swaps to inches
+  client-side from the data-cm / data-in attributes). Tabs: Size chart,
+  How to measure, and Fit guide (only when the chart has fit-guide content
+  and both the section and the global setting allow it). The <dialog>
+  element gives Escape-to-close and focus return natively; theme.js adds
+  the tab switching, unit persistence and selected-size highlighting.
+{% endcomment %}
+{% assign chart = product.size_chart %}
+{% assign default_unit = settings.size_charts_default_unit | default: "cm" %}
+{% assign size_index = -1 %}
+{% for option in product.options %}
+  {% if option.name == "Size" %}{% assign size_index = forloop.index0 %}{% endif %}
+{% endfor %}
+{% assign selected_size = nil %}
+{% assign sel = product.selected_or_first_available_variant %}
+{% if sel %}
+  {% if size_index == 0 %}{% assign selected_size = sel.option1 %}
+  {% elsif size_index == 1 %}{% assign selected_size = sel.option2 %}
+  {% elsif size_index == 2 %}{% assign selected_size = sel.option3 %}
+  {% endif %}
+{% endif %}
+{% assign has_fit_guide = false %}
+{% if chart.fit_guide != blank and section.settings.show_fit_guide and settings.size_charts_show_fit_guide %}{% assign has_fit_guide = true %}{% endif %}
+
+<dialog id="size-guide" class="size-guide" aria-label="{{ 'product.size_guide' | t }}" data-section-type="size-guide-modal" data-section-id="{{ section.id }}" data-default-unit="{{ default_unit }}">
+  <form method="dialog" class="size-guide__close-form">
+    <button type="submit" class="size-guide__close" aria-label="{{ 'general.close' | t }}">
+      {% render 'icon-close' %}
+    </button>
+  </form>
+  <h2 class="size-guide__title">{{ 'product.size_guide' | t }} — {{ product.title | escape }}</h2>
+  {% if chart %}
+    <div class="size-guide__units" role="group" aria-label="{{ 'size_guide.size_chart' | t }}">
+      <button type="button" class="size-guide__unit" data-unit="cm" aria-pressed="{% if default_unit == 'cm' %}true{% else %}false{% endif %}">{{ 'size_guide.unit_cm' | t }}</button>
+      <button type="button" class="size-guide__unit" data-unit="in" aria-pressed="{% if default_unit == 'in' %}true{% else %}false{% endif %}">{{ 'size_guide.unit_in' | t }}</button>
+    </div>
+    <div class="size-guide__tabs" role="tablist" aria-label="{{ 'product.size_guide' | t }}">
+      <button type="button" role="tab" id="size-guide-tab-chart" aria-controls="size-guide-panel-chart" aria-selected="true" data-tab="chart">{{ 'size_guide.size_chart' | t }}</button>
+      <button type="button" role="tab" id="size-guide-tab-measure" aria-controls="size-guide-panel-measure" aria-selected="false" tabindex="-1" data-tab="measure">{{ 'size_guide.how_to_measure' | t }}</button>
+      {% if has_fit_guide %}
+      <button type="button" role="tab" id="size-guide-tab-fit" aria-controls="size-guide-panel-fit" aria-selected="false" tabindex="-1" data-tab="fit">{{ 'size_guide.fit_guide' | t }}</button>
+      {% endif %}
+    </div>
+    <div class="size-guide__panel" role="tabpanel" id="size-guide-panel-chart" aria-labelledby="size-guide-tab-chart" data-panel="chart">
+      {% if chart.description != blank %}<p class="size-guide__description">{{ chart.description | escape }}</p>{% endif %}
+      <div class="size-guide__table">{{ product | size_chart_table: default_unit, selected_size }}</div>
+      {% for s in chart.sizes %}
+        {% if s.fitNote != blank %}<p class="size-guide__fit-note"><strong>{{ s.label | escape }}:</strong> {{ s.fitNote | escape }}</p>{% endif %}
+      {% endfor %}
+    </div>
+    <div class="size-guide__panel" role="tabpanel" id="size-guide-panel-measure" aria-labelledby="size-guide-tab-measure" data-panel="measure" hidden>
+      {% if chart.how_to_measure != blank %}<div class="size-guide__measure-text">{{ chart.how_to_measure | raw }}</div>{% endif %}
+      {% if chart.how_to_measure_image != blank %}<img src="{{ chart.how_to_measure_image | escape }}" alt="{{ 'size_guide.how_to_measure' | t }}" class="size-guide__measure-image" loading="lazy">{% endif %}
+      <ul class="size-guide__measure-list">
+        {% for m in chart.measurements %}
+          {% if m.howToMeasure != blank %}<li><strong>{{ m.name | escape }}:</strong> {{ m.howToMeasure | escape }}</li>{% endif %}
+        {% endfor %}
+      </ul>
+    </div>
+    {% if has_fit_guide %}
+    <div class="size-guide__panel" role="tabpanel" id="size-guide-panel-fit" aria-labelledby="size-guide-tab-fit" data-panel="fit" hidden>
+      <div class="size-guide__fit-text">{{ chart.fit_guide | raw }}</div>
+    </div>
+    {% endif %}
+    <p class="size-guide__not-sure">{{ 'size_guide.not_sure' | t }}
+      {% if settings.contact_whatsapp != blank %}<a href="https://wa.me/{{ settings.contact_whatsapp | replace: ' ', '' | replace: '+', '' }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+      {% if settings.contact_email != blank %}<a href="mailto:{{ settings.contact_email | escape }}">{{ 'size_guide.contact_us' | t }} (Email)</a>{% endif %}
+      {% if settings.contact_phone != blank %}<a href="tel:{{ settings.contact_phone | replace: ' ', '' }}">{{ 'size_guide.contact_us' | t }} ({{ settings.contact_phone | escape }})</a>{% endif %}
+    </p>
+  {% else %}
+    <p class="size-guide__empty">{{ 'size_guide.no_chart' | t }}</p>
+  {% endif %}
 </dialog>
 
 {% schema %}
 {
   "name": "Size guide modal",
-  "settings": []
+  "tag": "div",
+  "class": "section-size-guide-modal",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_how_to_measure",
+      "label": "Show how to measure tab",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_fit_guide",
+      "label": "Show fit guide tab",
+      "default": true
+    }
+  ],
+  "enabled_on": {
+    "templates": ["product"]
+  }
 }
 {% endschema %}

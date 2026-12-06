@@ -206,3 +206,197 @@ owner says otherwise. Every choice below was made, not asked.
   `scripts/e2e-catalogue.mjs` purges the test product's rows directly
   so re-runs work. Pinned by a db test ("soft-deleted handle/SKU stay
   reserved until purged").
+
+## Phase 3A — Theme engine (2026-12-06)
+
+- **Hybrid rendering (Liquid vs Phase 3 React):** home, collection and
+  product pages render their template sections through the Liquid engine
+  using the LIVE theme's files from Postgres; any render failure falls
+  back to the existing React sections (the "last working version").
+  The React shell (header/footer from the root layout) stays in place —
+  Liquid `layout/theme.liquid` header/footer sections are not rendered
+  by the storefront yet; template sections only. Checkout and
+  account-security flows stay platform code per §3A.13 (branding only
+  from the theme). Rationale: the acceptance bar is about template
+  sections (order, hero, colour, badge style), and a full shell swap
+  would have risked the verified Phase 3 storefront. A future phase can
+  move the shell to Liquid once the editor is proven in daily use.
+- **`raw` filter role gate at EDIT time, not render time:** the linter
+  and save validation flag `| raw` for non-developer roles; at render
+  time `raw` just marks output unescaped. Admin-authored content is
+  sanitised on save; user input is never passed through Liquid.
+  (Spec §3A.2 says raw is "only for the theme developer role" — the
+  edit-time gate is the enforceable interpretation, since render-time
+  roles are not available to the engine.)
+- **LiquidJS API findings (verified by probes, 2026-12-06):** v10.31.
+  `templates` option → in-memory MapFS; `render 'snippets/price'`
+  works, bare `'price'` does not (the engine's DepthRenderTag resolves
+  short names); `outputEscape` must be the string `"escape"` or a
+  function (boolean throws); `| raw` bypasses escaping; native
+  `renderLimit` throws "template render limit exceeded"; `renderFile`
+  fails lookup — parse source strings directly; custom `for` tag
+  overrides must consume tokens via `parser.parseStream` or
+  `{% endfor %}` errors; `Context.spawn()` shares `renderLimit`/
+  `memoryLimit` and passes `globals` through (same reference) — depth
+  and content_for tracking use Symbol keys on the shared globals
+  object; Tag constructors take 3 args (token, remainTokens, liquid)
+  and the parser passes a 4th `parser` arg; the `raw` filter's
+  escaping exemption works via the `{raw: true, handler}` object form;
+  `Context.get()` takes a path ARRAY (`get(["request"])`), not a
+  string — a string silently looks up its first character.
+  The loader appends the `.liquid` extension itself, so path resolvers
+  must NOT add it.
+- **Hero slide images:** `settings.hero_slides` store `image_handle`
+  (a product handle); the storefront wiring resolves it to an image
+  object (`{url, alt}`) at render time via `resolveSlideImages`.
+  Section settings of type `collection`/`collection_list`/`product`/
+  `product_list` store handles in template JSON and are resolved to
+  objects by the storefront wiring (`resolveSectionHandles`) before
+  rendering — the Liquid sections expect objects.
+- **Local dev CLI: NOT implemented (spec says OPTIONAL).** The editor
+  and code editor cover the workflow; a CLI would duplicate the
+  API routes for little gain. Revisit only if the owner asks for
+  local theme development.
+- **Git integration: out of scope** (spec §3A.10) — the code already
+  lives in the private GitHub repo hmmuktadir0007/rarehauldev.
+- **Auto-rollback measurement (§3A.11):** `ThemeRenderLog` records one
+  row per theme page render (live + preview). After a failed live
+  render, `checkAutoRollback` counts the live theme's renders in the
+  last 5 minutes; if at least 10 renders happened and the error rate
+  is above 2% (env `RAREHAUL_AUTO_ROLLBACK_THRESHOLD_PCT`, disable
+  with `RAREHAUL_AUTO_ROLLBACK_ENABLED=0`), the theme's files revert
+  to the newest version whose files actually differ from the live
+  files, a new "Auto-rollback" version is created, and an audit entry
+  is written. The 2% threshold and the 5-minute window are defaults;
+  a settings UI toggle arrives in Phase 8.
+- **Live theme edits blocked:** saving files to a LIVE theme is
+  rejected — staff duplicate it to a draft and edit that instead.
+  This keeps the live site stable and makes every live change go
+  through publish validation.
+- **Publish creates a "Published (live)" version snapshot** so
+  auto-rollback and manual rollback always have a known-good state.
+- **Notification templates are Liquid only; sending is not
+  connected.** The admin UI says so plainly. Sending arrives with
+  the Phase 6/8 email work.
+- **Linter filename rule:** underscores and dots are allowed
+  (`settings_schema.json`, `en.default.json`, `gift_card.json` are
+  required §3A.3 names). The original "hyphens only" rule rejected
+  the spec's own files.
+- **JSON-LD script blocks are data, not code:** the publish check
+  exempts `<script type="application/ld+json">` from the inline-script
+  ban (product-info.liquid uses one).
+- **E2E boundary (§3A acceptance):** `scripts/e2e-theme.mjs` drives
+  the editor flow at the API level (duplicate → edit → preview →
+  publish → live reflects → broken Liquid blocks publish → rollback
+  → cleanup). Dragging sections in the visual editor UI and typing in
+  the code editor in a real browser are manual acceptance — the UI
+  calls the same endpoints the script exercises.
+- **Locale files are nested; `t` walks dotted paths.** The theme's
+  `locales/*.json` nest keys (`collection: { no_results: ... }`) while
+  the engine's first `translate` did flat lookups, so every translated
+  string rendered as a raw key. Fixed in filters.ts (walk the path,
+  flat-key fallback, bn → en → key). LiquidJS passes named filter
+  args as `[name, value]` tuples, and interpolation accepts
+  `{{ count }}` and `{{count}}`.
+- **sharp is lazy-loaded in the image pipeline.** Next.js bundling
+  `image-processing.ts` into a server chunk breaks sharp's native
+  binding at build time ("Failed to collect page data");
+  `serverExternalPackages: ["sharp"]` did not fix it. `processImage`
+  now dynamic-imports sharp at call time, where node_modules
+  resolution works. Uploads verified working after the change
+  (catalogue E2E 15/15).
+- **Root layout reads live theme settings.** CSS variables and
+  announcement copy come from the live theme in Postgres (fallback:
+  repo files), so a published colour change recolours the shell as
+  well as the Liquid sections. Rendered sections also prepend a
+  `:root` variables block so draft previews show their own colours
+  even though the shell keeps the live theme's variables.
+
+## Phase 4 — Size charts (2026-12-06)
+
+- **Versioning semantics (§7.3):** editing a chart that is in use
+  snapshots the current content into `SizeChartVersion` and bumps
+  `SizeChart.version`; editing a chart with no products edits in place
+  (version unchanged). The snapshot is the full chart content
+  (measurements, sizes, cells, description, how-to-measure, fit guide),
+  so a restore reproduces the old chart exactly. Optimistic locking
+  via `expectedVersion` — a stale editor gets a conflict banner and
+  keeps its edits (it does not silently overwrite).
+- **Phase 6 handoff (orders):** `OrderLine.sizeChartVersion` already
+  exists in the schema (noted in the size-chart service header). Phase 6
+  must write the chart version + the selected size on the order line at
+  order time, reading the version from the product's assigned chart at
+  that moment — past orders then keep the version they were placed with,
+  even after the chart is edited. The admin versions panel explains
+  this to staff. No order-side code was written in Phase 4 (orders do
+  not exist yet).
+- **"Row and column" highlight (§7.4):** the selected size identifies
+  a column; its header and cells get `is-selected` (both Liquid and
+  React). There is no selected measurement row to highlight — the spec
+  wording is read as the selected size's column (and its cells).
+  Server-side highlight comes from the selected variant in the URL
+  (`?variant=`); theme.js re-applies it when a size pill is clicked.
+- **Unit toggle persistence:** the visitor's unit is stored in both
+  localStorage (`rarehaul-size-unit`) and a cookie of the same name,
+  so the Liquid server render and the React fallback agree. The
+  server renders the theme's default unit; JS swaps cell text from
+  `data-cm`/`data-in` on load when a saved unit exists.
+- **Repo theme files vs the live theme:** the storefront renders from
+  the live theme's file map in Postgres, never from the repo. Repo
+  edits reach the live theme via `scripts/reseed-theme.mjs` (create
+  draft from repo files → publish → delete the old theme), a ZIP
+  upload, or the code editor. The live theme can never be edited in
+  place (`saveThemeFiles` refuses it). On a fresh database the library
+  seeds Default from the repo on first use.
+- **theme.js is now loaded:** the root layout loads
+  `/theme-assets/theme.js` (`afterInteractive`). Before Phase 4 no
+  page loaded it, so no section init ever ran — the size-guide modal
+  is the first section that needs JS; other sections' inits (if any
+  are added) will now run too.
+- **Cell input shape:** `SizeChartCellInput` carries `min`/`max` in
+  the admin's entry unit plus a `unit` field; the service converts to
+  canonical cm and validates 0–300 cm after conversion. The editor
+  sends entered values as-is (it never converts before save); the
+  entry-unit switch converts displayed values client-side. The
+  cm→in→cm round trip is lossy at one decimal (39.4 in × 2.54 =
+  100.076 → 100.1 cm); the spec accepts one-decimal rounding.
+- **Name uniqueness:** `SizeChart.name` has a case-sensitive DB
+  `@unique` index; case-insensitive uniqueness ("Men's Tops" vs
+  "men's tops") is enforced by the service's `assertNameFree` check.
+  Charts are hard-deleted by the service (not soft-deleted), and
+  delete is blocked while products use the chart, so no
+  soft-delete reservation issue arises (unlike products, whose
+  handles/SKUs stay reserved after soft-delete).
+- **Seed chart assignment:** the seed "Men's Tops" chart is assigned
+  to the Slim Fit Panjabi and Linen Kurta only (per `seed-data.json`);
+  the Classic Cotton Tee has no chart, so its PDP shows the size-guide
+  empty state. That is correct behaviour for an unassigned product,
+  not a bug.
+
+## Phase 9: MCP server (decided 2026-12-06, user decision)
+- The store will expose an MCP server (Streamable HTTP at /mcp) so AI
+  assistants (Muse, Claude, Cursor, etc.) can connect to Rarehaul like any
+  other MCP server. Rationale: the user already runs his business by
+  connecting AI assistants to his tools; it is a differentiator over
+  Shopify-style stores.
+- Built AFTER Phase 6 (checkout/orders/payments), because the useful tools
+  need orders and payments to exist. Read-only tools first (search products,
+  check stock, list orders, store stats); write tools (draft product, adjust
+  stock) only after the audit trail proves itself.
+- Auth: scoped tokens per staff member, created in admin, revocable,
+  per-role scopes; never one master key. All MCP calls gated by existing
+  RBAC and written to the audit log. Spec §16 Phase 9 added.
+
+## Cold-start DB probe race (found in Phase 4 verification, 2026-12-06)
+- `dbAvailable()` (`apps/storefront/src/lib/db-catalog.ts`) cached the
+  probe timestamp *before* the probe finished. Concurrent renders during
+  the first cold Prisma probe (e.g. the PDP's `generateMetadata` and the
+  page itself) got the stale cached `false`, fell back to seed data, and
+  404'd for any product that exists only in the DB. It only showed up
+  right after a server restart, which is why earlier warm-server runs
+  passed. Fix: the probe is now a shared promise — concurrent callers
+  await the in-flight probe, and the timestamp is set when it completes.
+- Regression cover: `scripts/e2e-catalogue.mjs` asserts the PDP of a
+  just-created product returns 200. That only catches this bug when the
+  script runs against a freshly started server, so verification runs
+  must start the server fresh before the catalogue E2E.
