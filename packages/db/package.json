@@ -5,7 +5,8 @@
     "@prisma/client": "^6.19.0",
     "pdfkit": "^0.21.0",
     "sharp": "^0.34.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "@ecommerce/importers": "file:../importers"
   },
   "devDependencies": {
     "@types/pdfkit": "^0.17.7",
@@ -30,7 +31,8 @@
     "./inventory": "./src/inventory.ts",
     "./orders": "./src/orders.ts",
     "./invoice": "./src/invoice.ts",
-    "./notifications": "./src/notifications.ts"
+    "./notifications": "./src/notifications.ts",
+    "./source-imports": "./src/source-imports.ts"
   },
   "name": "@ecommerce/db",
   "private": true,

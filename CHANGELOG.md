@@ -1,5 +1,319 @@
 # CHANGELOG.md
 
+## 0.8.0 — Phase 7: Import from other websites (2026-12-06)
+
+> Backend (schema, adapters, pricing, service, tests) and admin UI
+> + API routes + scripted E2E — Phase 7 complete. Deviations from
+> the task spec are listed in DECISIONS.md, Phase 7. Nothing is
+> deployed.
+
+### Built
+
+- **Schema (§8.1)** — migration
+  `20261206220000_phase7_source_imports` (additive, applied to both
+  `ecommerce` and `ecommerce_test`): `Product` gained `sourceUrl`,
+  `sourceSku`, `rightsConfirmed` (default false), `autoSyncPrices`
+  (default false), `importAdapterId` (indexes on `sourceUrl`,
+  `sourceSku`); `Variant` gained `sourcePriceMinor`,
+  `sourceCurrency`, `sourceSku`; new `SourceImportItem` (job FK
+  `import_jobs` SetNull, `adapterId`, `ref`, status string
+  pending|fetching|imported|skipped|blocked|failed|needs_review|
+  published, `reason`, `rawData`/`mappedData`/`diff` JSON,
+  `priceAlert`, `retryCount`, `nextRetryAt`, `rightsConfirmed`,
+  `productId` FK SetNull, `createdById`; indexes on jobId, status,
+  productId); new `AttributeMapping` (adapterId default `"global"`,
+  unique on adapterId + sourceAttribute + sourceValue); new
+  `SourceCredential` (adapterId unique, `encryptedBlob` AES-256-GCM
+  via `core/secrets`, never plain text). `ImportJob` gained the
+  `sourceImportItems` relation; job kind `"source-import"` and the
+  new job status `"paused"` need no schema change (status is a plain
+  string; the duplicate choice lives in the job's `preview` JSON).
+- **Adapters (`packages/importers/src`, §8.2)** — `ManualPasteAdapter`
+  ("manual-paste", live): JSON paste validated by hand (title
+  3–150 chars, images http(s), variants accept `sourcePrice` minor
+  units > `price` major units > `pricePaisa`) or CSV via the Phase 5
+  core batch parser; title-only paste → one default variant with no
+  price. `GenericPageAdapter` ("generic-page", live): robots.txt
+  first (24h in-process cache; 404 = allowed, other HTTP errors =
+  allowed, network failure = NetworkError; named-agent group beats
+  wildcard, longest rule wins, Allow beats Disallow on a tie),
+  `RarehaulBot/1.0 (+<contact>)` user-agent, JSON-LD Product parsing
+  (offers → variants with sku/price/currency, availability →
+  stock, no offers → one priceless variant), 1 request per 3s per
+  domain, 429/503 retried 3× (3s/6s/12s) then RateLimited, 401/403/
+  402/CAPTCHA markers/login redirect → Blocked, page bodies cached
+  24h per URL. `AmazonSpApiAdapter` ("amazon-spapi",
+  credential-gated): LWA token exchange + SigV4-signed GET to the
+  SP-API Catalog Items endpoint; no credentials → AuthFailed with a
+  clear message; catalog returns no price, so all variants need
+  review. `Alibaba1688Adapter` ("1688-open", credential-gated):
+  MD5-signed POST to the 1688 open-platform item API; signing and
+  mapping unit-tested with canned responses — **not verified against
+  the live sandbox** (no credentials exist yet), same honesty rule
+  as the Phase 6 Nagad adapter. `ManualCsvAdapter` kept (its
+  fetchProduct refusal stays — CSV goes through Phase 5). Registry
+  order: amazon-spapi, 1688-open, manual-paste, manual-csv,
+  generic-page (manual adapters precede generic-page so `.csv` URLs
+  and `manual:` refs are not shadowed); `adapterFor`,
+  `registerAdapter`/`unregisterAdapter`, `createAdapter(adapterId,
+  deps)` factory. Shein has NO adapter: generic-page refuses
+  shein.com (and amazon.*/1688.com) hosts with Unsupported. Host
+  helpers (`isAmazonHost`, `extractAsin`, …), `DomainRateLimiter`
+  (injectable clock/sleep), `TtlCache` (24h), robots parser and
+  `applyAttributeMappings` (adapter row beats global, case-insensitive
+  match, unmapped flagged never guessed) are separate modules with
+  unit tests. `MAX_IMPORT_BATCH = 100`.
+- **Pricing (`packages/core/src/source-pricing.ts`, §8.3)** — pure
+  functions: `convertToBdtPaisa` (converted = round(sourceMinor ×
+  rate); BDT rate 1; unknown currency → typed
+  `UnknownCurrencyError` "No exchange rate set for USD"),
+  `applyMarkup` (integer paisa, markup share rounded half-up),
+  `roundPrice` with modes `"nearest10-end9"` (smallest BDT amount
+  ≥ input whose whole-BDT part ends in 9 — ৳1,250 → ৳1,259; 0 →
+  ৳9), `"nearest10-end0"` (ceil to next multiple of ৳10; exact
+  multiples stay), `"none"`, and `priceImportedVariant` returning
+  the full review-screen breakdown incl. `shippingWarning: true`.
+  Note: the end-9 rule DIFFERS from core `roundUpToNearest10("9")`
+  (which gives ৳1,249 for ৳1,250); the import flow uses the new
+  module. `applyMarkup` name clash with `pricing.ts` is resolved by
+  explicit re-exports in `core/src/index.ts`; canonical path
+  `@ecommerce/core/source-pricing`.
+- **Import settings (`packages/db/src/settings.ts`, §8.4)** —
+  `importSettingsSchema` (zod) under key `"import"`:
+  `markupPct` (≥ 0, default 0), `fixedFeePaisa` (int ≥ 0, default 0),
+  `rounding` (default `"nearest10-end9"`), `exchangeRates` (currency
+  → `{ rate, date }`, default `{}`), `rateSource` (literal
+  `"manual"` only — no rate-provider integration), `crawlerContact`
+  (email or empty, default `""` — falls back to the store contact
+  email), `defaultAdapter` (default `"manual-paste"`).
+  `getImportSettings()` / `updateImportSettings(patch, actor)`
+  (merge + validate + audit).
+- **Service (`packages/db/src/source-imports.ts`, §8.4–8.6)** — the
+  only place that writes source-import data; follows the batch.ts
+  conventions (actor param, `import.source.*` audit entries,
+  per-product transactions). Exact exported API (the UI worker's
+  contract): `createSourceImportJob` (refs max 100, each non-empty;
+  creates ImportJob kind `"source-import"` status `"uploaded"` +
+  one pending `SourceImportItem` per ref; does NOT kick the runner),
+  `runPendingSourceImportJobs` (claims unclaimed jobs, 5-min stale
+  window, one pass at a time, safe to call repeatedly),
+  `processSourceImportJob(jobId, opts?: { adapter?; maxRunMs? })`
+  (one adapter instance per job; 30-min default cap → status
+  `"paused"` after the current item; items whose `nextRetryAt` is in
+  the future are skipped and the job stays `"uploaded"` so a later
+  tick picks them up; error-report CSV at
+  `imports/<jobId>/source-errors.csv` when any item failed/blocked),
+  `listSourceImportItems` / `getSourceImportItem` (view with draft,
+  per-variant price breakdown, diff, unmapped list, linked product),
+  `updateSourceImportDraft` (title/description/prices/sizeChartId/
+  variants/machineTranslated; writes through to the linked draft
+  product immediately), `publishSourceImportItem` (REQUIRES
+  `rightsConfirmed: true`, else the "Tick 'I have the rights…'"
+  error; uses catalogue `publishProduct`, so a no-image draft fails
+  with the catalogue message) + `publishSourceImportItems` (per-item
+  results), `resolveDuplicate` ("prices" | "everything" | "skip"),
+  `getSourceImportJobReport` (totals, duration, counts by status,
+  per-item list, `errorReportKey`), `resumeSourceImportJob`
+  (paused → `"uploaded"`, kicks the runner), `retryFailedSourceImportItems`
+  (retryCount < 3 → pending with `nextRetryAt = now + 60s ×
+  2^retryCount`, re-opens the job to `"uploaded"`; at the limit the
+  item stays failed with reason "retry limit reached"),
+  `listAttributeMappings` / `upsertAttributeMapping` /
+  `deleteAttributeMapping`, `getSourceCredentialStatus` (masked via
+  `maskSecret`) / `saveSourceCredential` (validates JSON, encrypts,
+  upserts; never logs or returns the plain value) /
+  `deleteSourceCredential` / server-only
+  `getDecryptedSourceCredential`, `translateSourceText` (no provider
+  → original text, `machineTranslated: false`, `provider: null` —
+  never fabricates) / `confirmTranslation` (clears the flag),
+  `getSourceImportJob` / `listSourceImportJobs`. Per-item flow:
+  fetch → sanitise description → apply attribute mappings → price
+  with current import settings → duplicate check by `sourceUrl` OR
+  `sourceSku` (live product with `autoSyncPrices` gets prices+stock
+  applied immediately with `priceAlert` when a price moved;
+  otherwise needs_review with a field-level diff) → create the
+  Product as Draft (`allowActiveWithoutImages`, source fields set,
+  `rightsConfirmed: false`) → download images (max 20, 15s timeout,
+  10MB cap, validated like manual uploads; a failed image flags the
+  product `imageMissing` and is recorded, never fails the item).
+  Missing price / unknown currency / >3 option axes / duplicate
+  variant keys / final price ≤ 0 → needs_review with a reason.
+  Handle collisions auto-suffixed (`-2`, `-3`, …). Source data
+  never carries a weight — drafts get 100g flagged
+  `weightDefaulted: true`.
+- **Tests** — core 16 new pricing tests (247 total, was 231);
+  importers 82 tests in 9 files (registration + canHandle incl.
+  Shein/Amazon routing, robots allow/disallow incl. wildcard +
+  named-agent, rate limiter + backoff, generic-page JSON-LD mapping
+  + blocked detection + cache TTL, Amazon/1688 credential gating +
+  SigV4/MD5 signing + canned-response mapping, manual-paste JSON +
+  CSV, mapping helper, translation provider); db 20 new tests
+  (117 total, was 97) against `ecommerce_test` covering the full
+  service flow (create → process with the real manual-paste adapter
+  → draft with source fields + ৳1,259 price → publish rights gate →
+  duplicate + three resolutions + price-alert diff → auto-sync →
+  retry limit → 30-min pause + resume → blocked item + batch
+  continues → missing exchange rate → needs_review → markup/fee →
+  unmapped flagging → credentials encrypted/masked → settings
+  defaults/validation → draft edits → translation never fabricated
+  → job report + error CSV). Full suite after the UI work: **549
+  tests passing** (39 storefront + 247 core + 118 db + 82 importers
+  + 10 payments + 53 theme-engine). `npm run build` green. All
+  three typechecks green.
+
+### Fixed during verification
+
+- **VM replaced mid-phase; dev Postgres wiped (again).** The
+  replacement VM had Postgres 16 installed but the cluster down
+  and `/var/lib/postgresql` empty (fresh initdb — no `ecommerce`
+  role, no databases). Recovered per the README pattern: started
+  the cluster, recreated the `ecommerce` role + `ecommerce` /
+  `ecommerce_test` databases from `.env`, `prisma migrate deploy`
+  (all migrations incl. Phase 7), `npm run seed` (10 products, 3
+  categories, 1 size chart). Same standing warning: the dev DB is
+  rebuildable from the repo but NOT durable — real data belongs on
+  the VPS.
+- **Retry re-queue could never run.** `retryFailedSourceImportItems`
+  re-queued failed items on a `completed` job, which no worker ever
+  picks up — it now re-opens the job to `"uploaded"` (claimedAt /
+  completedAt cleared) when items are re-queued.
+- **A run that only skips future-retry items must not complete the
+  job.** `processSourceImportJob` now marks the job `"completed"`
+  only when no pending/fetching items remain; otherwise it leaves
+  the job `"uploaded"`. `runPendingSourceImportJobs` tracks the jobs
+  handled in one pass so it never spins on the same waiting job.
+- **Robots.txt group precedence.** The first version applied the
+  wildcard group AND a named-agent group together; now the
+  most-specific matching group wins.
+- **Adapter order shadowing.** Generic-page matched any https URL,
+  so `.csv` URLs went to it instead of manual-csv; manual adapters
+  now precede generic-page in the registry.
+- **Importers typecheck:** `NoTranslationProvider.translate` was
+  declared with no parameters (interface requires two); fixed.
+
+### UI (added 2026-12-06, same release)
+
+- **Admin pages** (all under the admin shell, RBAC
+  `imports.run` / `imports.review`, audit-logged):
+  `/admin/imports/sources` (job list, filter by status/adapter),
+  `/admin/imports/sources/new` (paste URLs/IDs up to 100 or upload
+  a file of links, adapter select with live auto-detection, per-
+  adapter live vs needs-credentials statement with a link to
+  settings, onDuplicate choice up front, manual-paste JSON/CSV
+  textarea with a worked example + link to the Phase 5 bulk
+  upload; redirects to the job detail with live progress),
+  `/admin/imports/sources/[id]` (job detail: progress, per-item
+  statuses + reasons, report totals/duration, retry-failed with
+  retry-limit state, resume for paused jobs, error-CSV download,
+  bulk publish behind the rights checkbox),
+  `/admin/imports/sources/items/[itemId]` (review: title/
+  description edit, machine-translated badge + confirm button with
+  an honest "translation is not connected" note, images, variant
+  grid with the full per-variant price breakdown — source price +
+  currency, exchange rate + its date, converted, markup %, fixed
+  fee, final price — shipping/customs warning, 100 g default-weight
+  flag, size-chart select, unmapped attributes flagged with a
+  mapping link, field-level diff, price-change alert, duplicate
+  resolution buttons, publish gated on the rights tick),
+  `/admin/imports/sources/mappings` (mapping dictionary:
+  list/add/edit/delete, uniqueness rule shown, prefill from the
+  review page), `/admin/imports/sources/settings` (credentials per
+  adapter masked, save/delete; pricing: markup %, fixed fee,
+  rounding, exchange-rates table, crawler contact, default
+  adapter). Sidebar gained an "Import Sources" entry; the imports
+  index links the new pages. The batch list links source-import
+  jobs to their source job detail (the batch detail page would
+  render them wrongly).
+- **API routes** under `/api/admin/sources/` (consistent subtree,
+  distinct from Phase 5 `/api/admin/imports/`): jobs (list with
+  `?status=&adapter=`, create 201, run, get + items + report,
+  retry, resume, errors.csv), items (get, patch draft, publish,
+  resolve-duplicate, confirm-translation, bulk publish), mappings
+  (GET/POST/DELETE), credentials (statuses, save, delete),
+  settings (GET/PATCH). All: Auth.js session + RBAC + zod +
+  audit. Create-job kicks `runPendingSourceImportJobs()` via
+  `after()`; `/api/jobs/tick` also kicks it now, so retry-delayed
+  items are picked up by the minute cron. Decrypted credentials
+  are never returned.
+- **Permissions.** Reads `imports.review`; mutations
+  `imports.run`; import pricing settings `settings.edit`
+  (Owner/Admin — Catalogue Managers run imports but don't set
+  pricing); source API credentials `settings.payments`
+  (Owner-only, same rule as Phase 6 payment gateway credentials);
+  mappings CRUD `imports.run`.
+- **Scripted E2E** `scripts/e2e-import.mjs`: **59/59 checks
+  passed** against a freshly started production server — manual
+  CSV import → review → edit title/price → publish with the rights
+  tick → product live on the PDP with converted + marked-up prices
+  (USD 12.50 × 120 × 1.10 → ৳1,379 end-9); paste import of the same
+  shape (৳1,659); duplicate detection with all three choices
+  (live price unchanged on "prices" until approved, changed after
+  approval; "skip" leaves it unchanged); robots-disallowed page
+  reported blocked with the batch continuing (local 127.0.0.1 test
+  server — the generic-page adapter accepts local hosts as-is, so
+  no test-only allowance was needed); price-change alert with
+  field-level diff and no live change without approval; publish
+  without the rights tick fails 422; retry-failed ×3 then the
+  limit enforced; mappings CRUD; credential status/save validation;
+  bulk publish with/without the tick. Cleans up after itself
+  (purges its own test products at start) unless `E2E_KEEP=1`.
+- **Regression re-run on the same server:** catalogue 15/15,
+  storefront 36/36, theme 28/28, sizecharts 36/36, batch 40/41
+  (same known pre-restart serving limitation) + 7/7 serve checks
+  after restart, checkout 57/57; zero server errors in the log.
+- **Backend fix found by the UI work (genuine bug).** Price-missing
+  items (Amazon — the catalog returns no price — and missing-
+  exchange-rate items) landed in `needs_review` with a draft but
+  NO draft product, so `updateSourceImportDraft` threw "This item
+  has no draft product yet" and the admin could never enter a price
+  on review — contradicting the requirement that Amazon imports get
+  a price entered on review. Fixed in `packages/db/src/source-
+  imports.ts`: draft-product creation extracted into shared helper
+  `createDraftProductFromDraft`; `updateSourceImportDraft` now
+  applies the patch to the stored draft first, and if no product
+  exists and every variant is priced > 0 it runs the same duplicate
+  + SKU-collision checks as the worker, creates the draft product
+  and flips the item to "imported" (or links the duplicate and
+  keeps needs_review with the diff); if any variant is still ≤ ৳0
+  it saves the draft only and stays needs_review. New db test
+  "lets the review screen price a priceless item, then publish it".
+- **Server-side image downloads were broken on this VM — fixed.**
+  Every server-side image download failed ("Could not load the
+  \"sharp\" module using the linux-x64 runtime"): webpack bundles
+  the dynamic `import("sharp")` in `packages/db/src/image-
+  processing.ts` into a server chunk despite
+  `serverExternalPackages: ["sharp"]`, and the bundled copy cannot
+  load its native `.node` binding. This broke source imports,
+  batch image uploads and product image uploads alike (the batch
+  E2E's image checks would have failed too). Fixed in
+  `loadSharp` (`image-processing.ts`): try the native dynamic
+  import first (works in tests and `next dev`); on failure, find
+  the installed sharp package's `main` entry on disk (0.34.x
+  `lib/index.js`, 0.35.x `dist/index.cjs`) and load it with a
+  dynamic `import()` evaluated through indirect `eval`, which
+  webpack cannot see — the eval'd code runs as plain Node. Two
+  approaches that did NOT survive webpack are recorded in the code
+  comment: `createRequire` (compiled to `(void 0)("sharp")`) and a
+  direct file-URL `import()` (replaced by webpack's chunk loader).
+  Verified: `scripts/e2e-import.mjs` 59/59, `scripts/e2e-batch.mjs`
+  40/41 + 7/7 serve checks, db tests 118/118.
+- **Form/E2E correction (adapter contract).** `sourceCurrency` is
+  read per VARIANT by `mapPastedVariant` (`packages/importers/src/
+  manual-paste.ts`); a top-level `sourceCurrency` on the pasted
+  JSON is ignored. The new-import form's example JSON and the E2E
+  paste payload now put `sourceCurrency: "USD"` on the variant.
+
+### Not done (later phases)
+
+- No real translation provider is connected (translation is
+  on-demand via `translateSourceText` + `updateSourceImportDraft`;
+  the UI says translation isn't connected until one is added).
+  Amazon SP-API / 1688 live verification still needs the user's
+  stored credentials. No manual browser click-through of the new
+  admin pages yet.
+- No rate-provider integration (`rateSource: "manual"`); no
+  scheduled publish; no per-variant dimensions on the import form.
+
 ## 0.7.0 — Phase 6: Checkout, orders, payments, inventory (2026-12-06)
 
 > **Backend + UI complete.** The service layer below plus the

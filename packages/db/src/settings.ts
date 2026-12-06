@@ -99,6 +99,31 @@ const gatewayConfigSchema = z.object({
   credentials: z.record(z.string(), z.string()).optional(),
 });
 
+/**
+ * Import settings (Phase 7, spec §8.4/§13): markup + rounding rules,
+ * manually-set exchange rates, the crawler contact for the user-agent,
+ * and the default adapter. Exchange rates are MANUAL only for now —
+ * no rate-provider integration is built; the admin sets rates and
+ * their dates by hand (rateSource is the literal "manual").
+ */
+const importSettingsSchema = z.object({
+  markupPct: z.number().min(0).max(1000).default(0),
+  fixedFeePaisa: z.number().int().min(0).default(0),
+  rounding: z.enum(["nearest10-end9", "nearest10-end0", "none"]).default("nearest10-end9"),
+  exchangeRates: z
+    .record(z.string(), z.object({ rate: z.number().positive(), date: z.string() }))
+    .default({}),
+  rateSource: z.literal("manual").default("manual"),
+  crawlerContact: z
+    .string()
+    .default("")
+    .refine(
+      (v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+      "crawlerContact must be a valid email address",
+    ),
+  defaultAdapter: z.string().default("manual-paste"),
+});
+
 const paymentGatewaysSchema = z.record(z.string(), gatewayConfigSchema);
 
 const SETTING_SCHEMAS: Record<string, z.ZodTypeAny> = {
@@ -107,6 +132,7 @@ const SETTING_SCHEMAS: Record<string, z.ZodTypeAny> = {
   store_details: storeDetailsSchema,
   notifications: notificationSettingsSchema,
   payment_gateways: paymentGatewaysSchema,
+  import: importSettingsSchema,
 };
 
 function validateSetting(key: string, value: unknown): unknown {
@@ -145,6 +171,27 @@ export type NotificationSettings = z.infer<typeof notificationSettingsSchema>;
 export async function getNotificationSettings(): Promise<NotificationSettings> {
   const raw = await getRaw("notifications");
   return notificationSettingsSchema.parse(raw ?? {});
+}
+
+/* ------------------------------------------------------------------ */
+/* Import settings (Phase 7, spec §8.4)                                */
+/* ------------------------------------------------------------------ */
+
+export type ImportSettings = z.infer<typeof importSettingsSchema>;
+export async function getImportSettings(): Promise<ImportSettings> {
+  const raw = await getRaw("import");
+  return importSettingsSchema.parse(raw ?? {});
+}
+
+/** Merge a patch over the stored import settings (validated, audit-logged). */
+export async function updateImportSettings(
+  patch: Partial<ImportSettings>,
+  actor?: SettingActor,
+): Promise<ImportSettings> {
+  const current = await getImportSettings();
+  const merged = { ...current, ...patch };
+  await setSetting("import", merged, actor);
+  return getImportSettings();
 }
 
 /* ------------------------------------------------------------------ */

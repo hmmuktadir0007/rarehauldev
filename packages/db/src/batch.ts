@@ -606,14 +606,14 @@ export async function retryParseJob(jobId: string, actor: Actor): Promise<void> 
 /* Commit                                                              */
 /* ------------------------------------------------------------------ */
 
-/** Full product snapshot (for rollback of an updated product). */
+/** Full product snapshot (for rollback of an updated product). Exported for the Phase 7 source-import service, which reuses it to rebuild a save input from a live product when resolving duplicates. */
 interface ProductSnapshot {
   input: ProductSaveInput;
   version: number;
   variantIds: string[];
 }
 
-function productToSaveInput(
+export function productToSaveInput(
   p: NonNullable<Awaited<ReturnType<typeof getProductForEdit>>>,
 ): { input: ProductSaveInput; version: number; variantIds: string[] } {
   const variants: VariantRowInput[] = p.variants.map((v, i) => {

@@ -3,6 +3,7 @@
 export function kindLabel(kind: string): string {
   if (kind === "bulk-images") return "Batch images";
   if (kind === "bulk-upload-images") return "Product images";
+  if (kind === "source-import") return "Source import";
   return "Bulk upload";
 }
 

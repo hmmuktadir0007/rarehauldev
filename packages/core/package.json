@@ -27,7 +27,8 @@
     "./batch": "./src/batch.ts",
     "./skucodes": "./src/skucodes.ts",
     "./checkout": "./src/checkout.ts",
-    "./secrets": "./src/secrets.ts"
+    "./secrets": "./src/secrets.ts",
+    "./source-pricing": "./src/source-pricing.ts"
   },
   "scripts": {
     "test": "vitest run --coverage",

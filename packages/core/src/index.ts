@@ -19,3 +19,14 @@ export * from "./batch";
 export * from "./skucodes";
 export * from "./checkout";
 export * from "./secrets";
+// NOTE: source-pricing's applyMarkup intentionally does NOT come
+// through this barrel — pricing.ts already exports an applyMarkup with
+// a different signature. Import source-pricing functions from
+// "@ecommerce/core/source-pricing" (its own subpath export).
+export {
+  convertToBdtPaisa,
+  roundPrice,
+  priceImportedVariant,
+  UnknownCurrencyError,
+} from "./source-pricing";
+export type { RoundingRule, ExchangeRate, ExchangeRates, PriceBreakdown } from "./source-pricing";

@@ -753,3 +753,215 @@ owner says otherwise. Every choice below was made, not asked.
   "Bangladesh delivery address", no "Phase 6" text) — the form
   heading renders client-side after the bag loads, so SSR-visible
   text is the stable assertion.
+
+## Phase 7 — Import from other websites (2026-12-06, backend only)
+
+- **Backend-only release (§0.8.0).** Schema, adapters, pricing,
+  service and tests only — no admin UI pages, no API routes, no E2E
+  script. The UI worker builds those on the exported service API in
+  `packages/db/src/source-imports.ts` (signatures are the contract;
+  deviations from the task spec are listed at the end of this
+  section).
+- **Adapters live vs credential-gated.** Live now: manual-paste
+  (no network) and generic-page (JSON-LD only). Credential-gated:
+  amazon-spapi and 1688-open — without stored credentials
+  `fetchProduct` throws AuthFailed with a clear "add them in
+  Settings → Import sources" message; with credentials they call
+  the real APIs (LWA + SigV4 for Amazon; MD5-signed POST for
+  1688). Shein has NO adapter at all: generic-page refuses
+  shein.com hosts with Unsupported, and the server never scrapes
+  Shein or Amazon — Amazon product data comes only from SP-API,
+  1688 only from its open platform.
+- **1688 signing/endpoint unverified against live sandbox.** The
+  signing scheme (`sign1688Params`: MD5 of
+  `appSecret + sorted key+value concat + appSecret`, uppercase hex)
+  and the `alibaba.product.get` endpoint follow the published 1688
+  docs, but no credentials exist yet so no live call has been made.
+  Same honesty rule as the Phase 6 Nagad adapter: do not claim live
+  verification until the user's credentials are stored and a real
+  call succeeds.
+- **Amazon catalog returns no price.** The SP-API Catalog Items
+  endpoint gives titles, descriptions, images and attributes, but
+  no price — every Amazon-imported variant therefore lands in the
+  review queue with no price (`sourcePrice: null` → needs_review
+  "Price not provided by the source"). This is a property of the
+  API, not a bug; pricing is an admin decision on the review screen.
+- **Translation state: no provider connected, never fabricates.**
+  `translateSourceText` returns the original text with
+  `machineTranslated: false, provider: null` when no provider is
+  configured (the default `NoTranslationProvider` throws, and the
+  service catches that into the no-provider result). Processing
+  does NOT auto-translate — translation is on-demand via
+  `translateSourceText` + `updateSourceImportDraft`, and the UI
+  must say translation isn't connected. `confirmTranslation`
+  clears the `machineTranslated` flag (human confirmation). No real
+  provider integration is built.
+- **Robots / rate-limit / cache decisions.** Generic-page checks
+  robots.txt before every new origin (24h in-process cache): 404 =
+  allowed; other HTTP errors = treated as allowed; a network
+  failure fetching robots.txt = NetworkError (fail closed on the
+  fetch, fail open on the HTTP status). Named-agent group beats
+  wildcard; longest matching rule wins; Allow beats Disallow on a
+  tie. Rate limit: max 1 request per 3s per domain (in-process
+  per-domain timestamps); 429/503 retried up to 3 times with 3s/6s/
+  12s backoff, then RateLimited. Page bodies cached per URL for
+  24h (in-process Map with TTL). **Multi-instance caveat:** the
+  robots cache, page cache and rate limiter are in-process — a
+  multi-instance deployment needs a shared cache/rate limiter or
+  the limits will not hold across instances.
+- **Pricing defaults.** markupPct 0, fixedFeePaisa 0, rounding
+  `"nearest10-end9"`, exchange rates empty (admin sets them
+  manually), `rateSource: "manual"` only — a rate-provider
+  integration is NOT built. Shipping/customs are NOT included in
+  the imported price unless entered manually; the review screen
+  must warn about this (the service exposes `shippingWarning:
+  true` on every priced variant; the UI renders it).
+- **The nearest-10-end-9 rule, pinned.** "nearest10-end9" = the
+  smallest BDT amount ≥ the input whose whole-BDT part ends in
+  digit 9 (paisa ≡ 900 mod 1000): computed as ceil-to-1000 minus
+  100 paisa, plus 1000 if that falls below the input. So ৳1,250 →
+  ৳1,259; ৳1,251 → ৳1,259; ৳1,249 → ৳1,249; ৳1,259.50 → ৳1,269;
+  0 → ৳9. "nearest10-end0" = ceil to the next multiple of ৳10
+  (exact multiples stay: ৳1,250 → ৳1,250). This DIFFERS from the
+  existing core helper `roundUpToNearest10(paisa, "9")`, which
+  gives ৳1,249 for ৳1,250 (it rounds down at exact multiples of
+  ৳10). The import flow uses the new `source-pricing.ts`, not the
+  core helper — do not "fix" one to match the other.
+- **30-minute pause + retry design.** A job running longer than 30
+  minutes stops after the current item, saves progress and sets
+  status `"paused"` (a plain-string status, no schema change);
+  `resumeSourceImportJob` sets it back to `"uploaded"` and kicks
+  the runner. Retry: `retryFailedSourceImportItems` re-queues
+  failed items with `retryCount < 3`, `nextRetryAt = now + 60s ×
+  2^retryCount` (60s, 120s, 240s — the delay uses the retryCount
+  BEFORE increment); at the limit the item stays failed with
+  reason "retry limit reached". The worker skips items whose
+  `nextRetryAt` is in the future; a run that only skips such items
+  leaves the job `"uploaded"` (not completed) so a later tick
+  picks it up, and the worker never re-picks the same waiting job
+  twice in one pass. Retrying also re-opens a completed job to
+  `"uploaded"` — otherwise re-queued items would never run.
+- **Source-policy calls.** Never scrape Amazon/1688/Shein
+  (generic-page refuses those hosts). Never follow login walls or
+  paywalls: a redirect to a login path or a 402 → Blocked. A page
+  with CAPTCHA markers → Blocked. JSON-LD availability is an enum,
+  not a quantity, so generic-page reports `stock: false` in its
+  capabilities (InStock → stock undefined, OutOfStock → 0,
+  `inventoryLevel` number → that number).
+- **Default weight 100g, flagged.** Source data never carries a
+  weight and the catalogue requires one, so imported draft variants
+  get `weightGrams: 100` with `weightDefaulted: true` on the draft
+  — the review screen must show the admin that the weight is a
+  guess.
+- **Draft price edits: validated ≥ 0, catalogue enforces > 0.**
+  `updateSourceImportDraft` accepts integer paisa ≥ 0 (the task
+  spec's bound), but the catalogue layer rejects a ৳0 price on
+  apply with its own message — so a ৳0 draft price is stored on the
+  draft but the product keeps its previous price until a positive
+  price is entered. This is the catalogue's rule winning over the
+  draft validation, not a bug.
+- **`onDuplicate` stored in the job preview JSON.** The job-level
+  duplicate choice (`prices` | `everything` | `skip`) lives in
+  `ImportJob.preview` (`{ adapterId, onDuplicate, totalRefs }`),
+  not as a column. A live product's price NEVER changes on
+  re-import without explicit approval, unless the product has
+  `autoSyncPrices` enabled — then a re-import applies price+stock
+  changes automatically and records it (`priceAlert`, reason
+  "auto-synced").
+- **`createSourceImportJob` does not kick the runner.** The job is
+  created `"uploaded"` and the caller (UI route / tick) kicks
+  `runPendingSourceImportJobs`. `resumeSourceImportJob` is the
+  exception: it kicks the runner fire-and-forget.
+- **Test injection: `opts.adapter` / `opts.maxRunMs`.**
+  `processSourceImportJob(jobId, { adapter, maxRunMs })` accepts an
+  optional adapter override (a stub adapter for the whole job) and
+  a run-cap override — for tests only; the UI path calls it without
+  overrides. The 30-min pause is tested with a 100ms injected cap
+  and a stub that delays the first fetch by 150ms.
+- **`RawProduct.pricePaisa` is always recomputed by the service.**
+  Adapters may fill `pricePaisa` as a convenience, but the service
+  recomputes every variant price from `sourcePrice` + currency
+  through the import settings (conversion → markup → rounding);
+  a stale or wrong `pricePaisa` from an adapter can never reach
+  the draft.
+- **Deviations from the task contract (for the UI worker):**
+  1. The 1688 adapter class is `Alibaba1688Adapter`, not
+     `1688Adapter` — a JS identifier cannot start with a digit.
+     Its adapter id is still `"1688-open"`.
+  2. `processSourceImportJob` takes the optional second argument
+     `{ adapter?; maxRunMs? }` (test injection; see above) — the
+     task spec's signature has no options.
+  3. `createSourceImportJob` returns a `SourceImportJobView`
+     (status is a plain string, incl. `"paused"`), not the Prisma
+     `ImportJob` — the batch `ImportJobView` status union has no
+     `"paused"`.
+  4. `resolveDuplicate` returns the updated
+     `SourceImportItemView`, not void.
+  5. `retryFailedSourceImportItems` re-opens the job to
+     `"uploaded"` when items are re-queued (the spec did not say
+     this; without it re-queued items never run).
+  6. `updateSourceImportDraft` also accepts `machineTranslated`
+     in the patch (used by the translation-confirm flow).
+  7. `getSourceImportJobReport` includes `countsByStatus` in
+     addition to `totals`.
+  8. The manual-paste JSON validation is hand-written, not zod
+     (the task said "validate with zod" — the paste shape is
+     validated field-by-field with the same rules; the CSV path
+     does use the Phase 5 zod-validated batch parser).
+
+## Phase 7 — UI (2026-12-06, same release)
+
+- **API subtree: `/api/admin/sources/`.** Chosen over extending
+  `/api/admin/imports/` — the Phase 5 batch flow and the source
+  flow are distinct jobs with distinct views; one subtree per flow
+  keeps the routes and their RBAC obvious. Admin pages live under
+  `/admin/imports/sources/` (list, `new`, `[id]`, `items/[itemId]`,
+  `mappings`, `settings`).
+- **Permissions.** Reads `imports.review`; mutations `imports.run`;
+  import pricing settings `settings.edit` (Owner/Admin —
+  Catalogue Managers run imports but don't set pricing); source API
+  credentials `settings.payments` (Owner-only, same rule as the
+  Phase 6 payment gateway credentials); mappings CRUD `imports.run`
+  (same gating as the SKU-code editor).
+- **`/api/jobs/tick` also kicks source imports.** The create-job
+  route kicks `runPendingSourceImportJobs()` via `after()`; the
+  minute tick now calls it too, so retry-delayed items (whose
+  `nextRetryAt` is in the future when first re-queued) are picked
+  up without another manual kick. Idempotent — the runner only
+  claims `"uploaded"` jobs.
+- **No test-only local-host allowance was needed.** The
+  generic-page adapter accepts 127.0.0.1/localhost URLs as-is, so
+  the E2E's robots-blocked check runs against a local test HTTP
+  server with no production-code allowance and nothing to document
+  as test-only.
+- **Priceless-item review fix (genuine backend bug).** See
+  CHANGELOG.md §0.8.0: `updateSourceImportDraft` could never
+  create a draft product for a price-missing item, so Amazon
+  imports (no price from the catalog) could never be priced on
+  review. Fixed by extracting `createDraftProductFromDraft` and
+  letting the draft update create the product once every variant
+  is priced > 0, with the same duplicate + SKU-collision checks as
+  the worker. Test-authoring note: a title-only paste defaults the
+  variant SKU to the `sourceSku`, not `manual-1`.
+- **Server-side sharp loading (genuine environment bug).** See
+  CHANGELOG.md §0.8.0: webpack bundles the dynamic
+  `import("sharp")` despite `serverExternalPackages`, breaking
+  every server-side image download on this VM. `loadSharp` in
+  `packages/db/src/image-processing.ts` now tries the native
+  import first and falls back to loading the installed package's
+  `main` entry via an indirect-eval dynamic import. The fallback
+  is needed only in the production server; tests use the native
+  path (vitest rejects eval'd dynamic imports).
+- **`sourceCurrency` is per-variant, not top-level.** The
+  manual-paste adapter reads it from each variant record; the
+  form example and the E2E payload were corrected to match. A
+  top-level `sourceCurrency` in pasted JSON is silently ignored
+  (adapter behaviour, unchanged).
+- **Client-side adapter detection mirrors the server registry.**
+  `apps/storefront/src/lib/source-import-ui.ts` is a pure,
+  client-safe helper (does not import `@ecommerce/importers`,
+  which pulls in node:crypto): bare 10-char ASIN → amazon-spapi,
+  bare ≥6-digit id → 1688-open, `.csv` URL → manual-csv,
+  shein.com detects as generic-page with a warning that the
+  server will refuse it. The `isAmazonHost` regex must match
+  `amazon.co.uk` (`/^amazon\.[a-z]{2,}(\.[a-z]{2,})?$/`).

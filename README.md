@@ -94,18 +94,19 @@ server-side (`packages/core/src/rbac.ts`).
 ## Tests
 
 ```bash
-npm test                          # Vitest, packages/core, with coverage (231 tests)
+npm test                          # Vitest, packages/core, with coverage (247 tests)
 npm test --workspace=@ecommerce/theme-engine  # Liquid engine: renderer, schema, linter, ZIP, scope (53 tests)
-npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (97 tests incl. 25 orders/inventory + 3 invoice tests)
+npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (118 tests incl. source imports)
 npm test --workspace=@ecommerce/payments  # payment adapters, simulation mode, webhook idempotency (10 tests)
-npm test --workspace=@ecommerce/storefront  # storefront lib tests (27 incl. checkout + webhook store)
-npm run test:all                  # all workspace test suites (418 tests)
+npm test --workspace=@ecommerce/storefront  # storefront lib tests (39 incl. checkout + webhook store + source-import UI helpers)
+npm run test:all                  # all workspace test suites (549 tests)
 npx tsx scripts/e2e-catalogue.mjs # end-to-end vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-storefront.mjs # Phase 3 storefront checks vs a running server (needs ADMIN_PASSWORD)
 node scripts/e2e-theme.mjs      # Phase 3A theme checks vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-sizecharts.mjs # Phase 4 size-chart checks vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-batch.mjs   # Phase 5 batch-import checks vs a freshly started server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-checkout.mjs # Phase 6 checkout/orders/payments checks vs a freshly started server (needs ADMIN_PASSWORD; reads DATABASE_URL, JOB_TICK_KEY, ENCRYPTION_KEY from apps/storefront/.env)
+npx tsx scripts/e2e-import.mjs  # Phase 7 source-import checks vs a freshly started server (needs ADMIN_PASSWORD; runs its own local robots/image test servers on 127.0.0.1)
 node scripts/reseed-theme.mjs   # dev: sync repo theme files into the live theme (needs ADMIN_PASSWORD)
 ```
 

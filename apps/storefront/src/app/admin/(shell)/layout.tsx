@@ -20,6 +20,7 @@ const NAV: Array<{ href: string; label: string; section?: string }> = [
   { href: "/admin/discounts", label: "Discounts" },
   { href: "/admin/size-charts", label: "Size Charts" },
   { href: "/admin/imports", label: "Imports" },
+  { href: "/admin/imports/sources", label: "Import Sources" },
   { href: "/admin/online-store", label: "Online Store" },
   { href: "/admin/content", label: "Content" },
   { href: "/admin/analytics", label: "Analytics" },

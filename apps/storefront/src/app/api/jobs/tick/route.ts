@@ -10,6 +10,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@ecommerce/db/client";
 import { releaseExpiredReservations, runPendingOrderJobs } from "@ecommerce/db/orders";
+import { runPendingSourceImportJobs } from "@ecommerce/db/source-imports";
 
 export const runtime = "nodejs";
 
@@ -31,6 +32,9 @@ export async function GET(req: Request) {
   });
   const released = await releaseExpiredReservations(now);
   await runPendingOrderJobs();
+  // Source imports (Phase 7): picks up jobs whose retry delay has
+  // passed and any job left "uploaded" by a previous pass. Idempotent.
+  await runPendingSourceImportJobs();
   const dueAfter = await prisma.product.count({
     where: { status: "draft", scheduledPublishAt: { lte: now } },
   });

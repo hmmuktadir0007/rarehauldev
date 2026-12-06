@@ -169,6 +169,16 @@ model Product {
   /// the product stays sellable but is flagged in admin until an image
   /// succeeds. Cleared automatically when an image download succeeds.
   imageMissing Boolean       @default(false)
+  /// Phase 7 source import (§8): where this product came from, so a
+  /// re-import can find it for the duplicate check / diff.
+  sourceUrl      String?
+  sourceSku      String?
+  /// Rights must be confirmed by an admin before publishing (§8.1).
+  rightsConfirmed Boolean    @default(false)
+  /// When true, a re-import applies price changes automatically (§8.3).
+  autoSyncPrices Boolean     @default(false)
+  importAdapterId String?
+  sourceImportItems SourceImportItem[]
   variants     Variant[]
   images       Image[]
   createdAt    DateTime      @default(now())
@@ -176,6 +186,8 @@ model Product {
 
   @@index([status])
   @@index([categoryId])
+  @@index([sourceUrl])
+  @@index([sourceSku])
   @@map("products")
 }
 
@@ -199,6 +211,13 @@ model Variant {
   imageIds       String[]      @default([])
   position       Int           @default(0)
   status         VariantStatus @default(active)
+  /// Phase 7 (§8.4): the price as listed on the source, in the source
+  /// currency's minor units, plus that currency and the source SKU.
+  /// The store price (pricePaisa, BDT) is computed from these by the
+  /// import pricing rule — never trust the source's own currency math.
+  sourcePriceMinor Int?
+  sourceCurrency   String?
+  sourceSku        String?
   inventory      InventoryLevel[]
   orderLines     OrderLine[]
   createdAt      DateTime      @default(now())
@@ -550,10 +569,12 @@ model NotificationLog {
 model ImportJob {
   id               String   @id @default(uuid())
   /// "bulk-upload" (parse + commit) or "bulk-upload-images" (per product).
+  /// Phase 7 adds "source-import" (one SourceImportItem per ref).
   kind             String   @default("bulk-upload")
   parentId         String?
   parent           ImportJob? @relation("ImportJobChildren", fields: [parentId], references: [id], onDelete: Cascade)
   children         ImportJob[] @relation("ImportJobChildren")
+  sourceImportItems SourceImportItem[]
   fileName         String
   fileKey          String
   fileSizeBytes    Int
@@ -733,4 +754,77 @@ model SkuCounter {
   updatedAt  DateTime @updatedAt
 
   @@map("sku_counters")
+}
+
+/**
+ * One item of a Phase 7 source-import job (§8.3, §8.6). A failed item
+ * never stops the batch: each item ends as imported | skipped | blocked
+ * | failed | needs_review | published, with a reason. `rawData` is the
+ * adapter's RawProduct as fetched; `mappedData` is the internal draft
+ * shown in the review queue (title, description, images, variant grid
+ * with the price breakdown, sizeChartId, unmapped values, translation
+ * flag); `diff` is the field-level diff when a duplicate exists.
+ */
+model SourceImportItem {
+  id              String    @id @default(uuid())
+  jobId           String?
+  job             ImportJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  adapterId       String
+  ref             String
+  /// pending | fetching | imported | skipped | blocked | failed | needs_review | published
+  status          String    @default("pending")
+  reason          String?
+  rawData         Json?
+  mappedData      Json?
+  diff            Json?
+  priceAlert      Boolean   @default(false)
+  retryCount      Int       @default(0)
+  nextRetryAt     DateTime?
+  rightsConfirmed Boolean   @default(false)
+  productId       String?
+  product         Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  createdById     String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([jobId])
+  @@index([status])
+  @@index([productId])
+  @@map("source_import_items")
+}
+
+/**
+ * Admin-editable dictionary mapping a source's attribute values to
+ * store option values (§8.5). `adapterId` "global" applies to every
+ * adapter unless an adapter-specific row wins. Unmapped values are
+ * flagged on the import item, never guessed.
+ */
+model AttributeMapping {
+  id              String   @id @default(uuid())
+  adapterId       String   @default("global")
+  sourceAttribute String
+  sourceValue     String
+  storeValue      String
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([adapterId, sourceAttribute, sourceValue])
+  @@map("attribute_mappings")
+}
+
+/**
+ * Encrypted credentials for one source API adapter (§8.1). The blob is
+ * AES-256-GCM ciphertext (see @ecommerce/core/secrets) — never plain
+ * text, never returned in full. One row per adapter.
+ */
+model SourceCredential {
+  id            String   @id @default(uuid())
+  adapterId     String   @unique
+  encryptedBlob String
+  updatedBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("source_credentials")
 }

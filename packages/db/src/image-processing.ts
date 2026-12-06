@@ -21,6 +21,72 @@ import type { ImageStorage } from "./storage";
 // module into a server chunk at build time ("Failed to collect page
 // data"); loading it dynamically at call time resolves it from
 // node_modules, where it works. Uploads are the only caller.
+//
+// 2026-12-06 (Phase 7): loading sharp in the production server took
+// three attempts — webpack defeats every normal route:
+//  1. bare `await import("sharp")` is bundled into a server chunk
+//     despite `serverExternalPackages: ["sharp"]` (the import sits in
+//     transpiled workspace code), and the bundled copy cannot load its
+//     native .node binding ("Could not load the \"sharp\" module using
+//     the linux-x64 runtime");
+//  2. `createRequire` from node:module is compiled to `(void 0)("sharp")`;
+//  3. `import()` of a runtime file URL is replaced by webpack's chunk
+//     loader, which cannot resolve `file://` ("Cannot find module").
+// The working route is `loadSharp` below: find the installed package's
+// `main` entry on disk (0.34.x uses `lib/index.js`, 0.35.x uses
+// `dist/index.cjs`) and load it with a dynamic `import()` evaluated
+// through indirect `eval`, which webpack cannot see — the eval'd code
+// runs as plain Node, not as a bundle. The URL is built only from
+// filesystem paths (never user input). Every server-side image
+// download depends on this — source imports, batch image uploads and
+// product image uploads alike.
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+type SharpModule = typeof import("sharp");
+
+/** Find the installed sharp package's entry file (walk up from cwd). */
+function findSharpEntry(): string {
+  let dir = process.cwd();
+  for (let i = 0; i < 8; i++) {
+    const pkgDir = join(dir, "node_modules", "sharp");
+    const pkgJsonPath = join(pkgDir, "package.json");
+    if (existsSync(pkgJsonPath)) {
+      const main = (JSON.parse(readFileSync(pkgJsonPath, "utf8")) as { main?: string }).main ?? "lib/index.js";
+      const entry = join(pkgDir, main);
+      if (existsSync(entry)) return entry;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  throw new Error("Could not find the sharp package in node_modules.");
+}
+
+/** Load the real sharp package from node_modules (never the bundled copy). */
+async function loadSharp(): Promise<SharpModule> {
+  try {
+    // Native dynamic import: works in tests and in `next dev`, where the
+    // import resolves to the real package in node_modules.
+    const { default: sharp } = await import("sharp");
+    return sharp;
+  } catch (nativeError) {
+    // Production server: webpack bundled the import above, and the
+    // bundled copy cannot load its native .node binding. Fall back to
+    // the real package file, loaded through an indirect eval that
+    // webpack cannot see (see the note at the top of this file).
+    try {
+      const url = pathToFileURL(findSharpEntry()).href;
+      // eslint-disable-next-line no-eval
+      const mod = (await (0, eval)(`import(${JSON.stringify(url)})`)) as { default?: SharpModule } & SharpModule;
+      return (mod.default ?? mod) as SharpModule;
+    } catch (fallbackError) {
+      const detail = (e: unknown) => (e instanceof Error ? e.message : String(e));
+      throw new Error(`Could not load sharp (bundled import failed: ${detail(nativeError)}; file import failed: ${detail(fallbackError)})`);
+    }
+  }
+}
 
 export interface ProcessedImage {
   /** Storage key of the original file. */
@@ -61,7 +127,7 @@ export async function processImage(
   let { mime } = inspected;
   const { width, height } = inspected;
 
-  const { default: sharp } = await import("sharp");
+  const sharp = await loadSharp();
 
   let buffer = input.buffer;
   if (input.canonicalWebp && mime !== "image/webp") {

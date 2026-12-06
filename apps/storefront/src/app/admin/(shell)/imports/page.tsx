@@ -40,6 +40,11 @@ export default async function AdminImportsPage() {
         <a href="/api/admin/imports/template?format=xlsx" className="underline">Download XLSX template</a>
         <span className="text-[#E5E5E5]">|</span>
         <Link href="/admin/imports/sku-codes" className="underline">Item codes</Link>
+        <span className="text-[#E5E5E5]">|</span>
+        <Link href="/admin/imports/sources" className="underline">Import sources</Link>
+        <Link href="/admin/imports/sources/new" className="underline">New source import</Link>
+        <Link href="/admin/imports/sources/mappings" className="underline">Mapping dictionary</Link>
+        <Link href="/admin/imports/sources/settings" className="underline">Import sources settings</Link>
       </div>
 
       {loadError && (
@@ -69,7 +74,7 @@ export default async function AdminImportsPage() {
               {jobs.map((job) => (
                 <tr key={job.id} className="border-b border-[#E5E5E5] last:border-0">
                   <td className="p-3">
-                    <Link href={`/admin/imports/${job.id}`} className="font-semibold hover:underline">{job.fileName}</Link>
+                    <Link href={job.kind === "source-import" ? `/admin/imports/sources/${job.id}` : `/admin/imports/${job.id}`} className="font-semibold hover:underline">{job.fileName}</Link>
                     <span className="block text-[#757575] text-xs">{(job.fileSizeBytes / 1024).toFixed(1)} KB · {job.totalRows > 0 ? `${job.totalRows} rows` : "—"}</span>
                   </td>
                   <td className="p-3">{kindLabel(job.kind)}</td>
@@ -77,7 +82,7 @@ export default async function AdminImportsPage() {
                   <td className="p-3 min-w-32"><ProgressBar pct={job.progressPct} /></td>
                   <td className="p-3 whitespace-nowrap">{formatDhakaDateTime(job.createdAt)}</td>
                   <td className="p-3 whitespace-nowrap">
-                    <Link href={`/admin/imports/${job.id}`} className="underline">View</Link>
+                    <Link href={job.kind === "source-import" ? `/admin/imports/sources/${job.id}` : `/admin/imports/${job.id}`} className="underline">View</Link>
                   </td>
                 </tr>
               ))}
@@ -89,7 +94,9 @@ export default async function AdminImportsPage() {
       <p className="text-sm text-[#757575] mt-6">
         Spec §8: only import from sources that allow it, using their official APIs with the store&apos;s own
         credentials. The server never scrapes a site, never bypasses login walls, CAPTCHAs or rate limits.
-        Amazon SP-API and 1688 open-platform adapters land in Phase 7.
+        Import from a website or paste product data at{" "}
+        <Link href="/admin/imports/sources" className="underline">Import sources</Link> — every import lands
+        as a draft in the review queue and is only published after the rights confirmation.
       </p>
     </div>
   );
