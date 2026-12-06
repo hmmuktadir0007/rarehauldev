@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "search": {
+      "type": "search-results",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "search"
+  ]
+}

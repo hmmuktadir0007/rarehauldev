@@ -1,0 +1,344 @@
+// Prisma schema — spec §5. Postgres 16.
+// Money is stored as integer minor units (paisa). Times are stored in UTC.
+// Inventory: on_hand >= 0 AND reserved >= 0 enforced by DB check constraints
+// (see migrations/001_init/migration.sql). available = on_hand - reserved.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProductStatus {
+  draft
+  active
+  archived
+}
+
+enum VariantStatus {
+  active
+  archived
+}
+
+enum OrderStatus {
+  pending_payment
+  paid
+  preparing
+  shipped
+  delivered
+  cancelled
+  refunded
+  returned
+  on_hold
+}
+
+enum PaymentStatus {
+  unpaid
+  partially_paid
+  paid
+  refunded
+  partially_refunded
+  payment_failed
+}
+
+enum Role {
+  Owner
+  Admin
+  Catalogue_Manager
+  Order_Manager
+  Support
+  Read_only
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String?  // null for Google-only accounts
+  name         String?
+  role         Role     @default(Read_only)
+  twoFactorEnabled Boolean @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String     @id @default(uuid())
+  name        String
+  slug        String     @unique
+  description String?
+  imageUrl    String?
+  parentId    String?
+  parent      Category?  @relation("CategoryChildren", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryChildren")
+  products    Product[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("categories")
+}
+
+model Collection {
+  id        String   @id @default(uuid())
+  title     String
+  handle    String   @unique
+  kind      String   @default("manual") // manual | automated
+  rules     Json?    // automated-collection rules, e.g. { "tag": "sale", "price_lt": 200000 }
+  imageUrl  String?
+  productIds String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("collections")
+}
+
+model SizeChart {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  category     String?
+  description  String?
+  howToMeasure String?  // rich text
+  status       String   @default("active")
+  version      Int      @default(1)
+  measurements Json     // [{ name, howToMeasure, order }]
+  sizes        Json     // [{ label, order, fitNote? }]
+  cells        Json     // [{ measurement, size, minCm, maxCm | null }]
+  products     Product[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("size_charts")
+}
+
+model Product {
+  id           String        @id @default(uuid())
+  handle       String        @unique
+  title        String
+  description  String        @default("")
+  status       ProductStatus @default(draft)
+  brand        String?
+  vendor       String?
+  categoryId   String?
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  productType  String?
+  tags         String[]      @default([])
+  gender       String?
+  ageGroup     String?
+  sizeChartId  String?
+  sizeChart    SizeChart?    @relation(fields: [sizeChartId], references: [id])
+  optionNames  String[]      @default([]) // up to 3 axes, e.g. ["Size","Colour","Material"]
+  optionValues Json          @default("{}") // { "Size": [{value, swatchHex?, order}], ... }
+  publishedAt  DateTime?
+  scheduledPublishAt DateTime?
+  hsCode       String?
+  version      Int           @default(1) // optimistic locking
+  seoTitle     String?
+  seoDescription String?
+  isDeleted    Boolean       @default(false)
+  deletedAt    DateTime?
+  variants     Variant[]
+  images       Image[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([status])
+  @@index([categoryId])
+  @@map("products")
+}
+
+model Variant {
+  id             String        @id @default(uuid())
+  productId      String
+  product        Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku            String        @unique
+  optionValues   Json          // { "Size": "M", "Colour": "Black" }
+  variantKey     String        // normalised combination key, unique per product
+  pricePaisa     Int           // integer paisa — never floats
+  compareAtPaisa Int?
+  costPaisa      Int?
+  barcode        String?       @unique
+  weightGrams    Int
+  lengthCm       Float?
+  widthCm        Float?
+  heightCm       Float?
+  requiresShipping Boolean     @default(true)
+  taxable        Boolean       @default(true)
+  imageIds       String[]      @default([])
+  position       Int           @default(0)
+  status         VariantStatus @default(active)
+  inventory      InventoryLevel[]
+  orderLines     OrderLine[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([productId, variantKey])
+  @@index([productId])
+  @@map("variants")
+}
+
+model Location {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  address   String?
+  isDefault Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  inventory InventoryLevel[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("locations")
+}
+
+model InventoryLevel {
+  id                 String   @id @default(uuid())
+  variantId          String
+  variant            Variant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  locationId         String
+  location           Location @relation(fields: [locationId], references: [id])
+  onHand             Int      @default(0)
+  reserved           Int      @default(0)
+  lowStockThreshold  Int      @default(0)
+  trackInventory     Boolean  @default(true)
+  allowBackorder     Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+
+  @@unique([variantId, locationId])
+  @@map("inventory_levels")
+}
+
+model Image {
+  id         String   @id @default(uuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url        String
+  altText    String
+  width      Int
+  height     Int
+  fileSize   Int
+  sortOrder  Int      @default(0)
+  variantIds String[] @default([])
+  createdAt  DateTime @default(now())
+
+  @@index([productId])
+  @@map("images")
+}
+
+/// Price list stub — Phase 1 ships only the default price list (spec §5.1).
+model PriceList {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  currency  String   @default("BDT")
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("price_lists")
+}
+
+model Customer {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String?  // null for guest-checkout customers who never set a password
+  addresses    Json     @default("[]") // CustomerAddress[] — see apps/storefront/src/lib/customers.ts
+  phone        String?  // normalised +8801XXXXXXXXX
+  firstName    String?
+  lastName     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+
+  @@map("customers")
+}
+
+/// Newsletter sign-ups (Phase 3). No email is sent yet — sending arrives
+/// in a later phase; this table only records the subscription.
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  locale    String   @default("en")
+  createdAt DateTime @default(now())
+
+  @@map("newsletter_subscribers")
+}
+
+/// Back-in-stock notification requests (Phase 3). No email is sent yet.
+model StockNotifyRequest {
+  id            String    @id @default(uuid())
+  email         String
+  variantId     String
+  productHandle String
+  createdAt     DateTime  @default(now())
+  notifiedAt    DateTime?
+
+  @@index([variantId])
+  @@map("stock_notify_requests")
+}
+
+model Order {
+  id             String        @id @default(uuid())
+  orderNumber    String        @unique // e.g. ORD-10001
+  customerId     String?
+  customer       Customer?     @relation(fields: [customerId], references: [id])
+  status         OrderStatus   @default(pending_payment)
+  paymentStatus  PaymentStatus @default(unpaid)
+  subtotalPaisa  Int
+  discountPaisa  Int           @default(0)
+  shippingPaisa  Int           @default(0)
+  taxPaisa       Int           @default(0)
+  totalPaisa     Int
+  currency       String        @default("BDT")
+  shippingAddress Json?
+  billingAddress  Json?
+  notes          String?
+  tags           String[]      @default([])
+  paymentMethod  String?
+  idempotencyKey String?       @unique
+  lines          OrderLine[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderLine {
+  id              String   @id @default(uuid())
+  orderId         String
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId       String
+  variant         Variant  @relation(fields: [variantId], references: [id])
+  productTitle    String
+  sku             String
+  size            String?
+  colour          String?
+  quantity        Int
+  unitPricePaisa  Int      // price at time of order
+  discountPaisa   Int      @default(0)
+  sizeChartVersion Int?
+  createdAt       DateTime @default(now())
+
+  @@map("order_lines")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

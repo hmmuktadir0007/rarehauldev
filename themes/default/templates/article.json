@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "article": {
+      "type": "article",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "article"
+  ]
+}

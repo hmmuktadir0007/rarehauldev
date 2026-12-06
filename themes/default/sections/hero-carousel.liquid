@@ -1,0 +1,85 @@
+<section class="hero" id="hero-{{ section.id }}" aria-label="Featured">
+  {% for block in section.blocks %}
+    <div class="hero__slide" {{ block.shopify_attributes }}>
+      {{ block.settings.image | image_url: width: 2000 | img_tag: block.settings.image.alt, loading: 'lazy' }}
+      <h2>{{ block.settings.heading | escape }}</h2>
+      {% if block.settings.button_label != blank %}
+        <a class="btn" href="{{ block.settings.button_link }}">{{ block.settings.button_label | escape }}</a>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% if section.blocks.size == 0 %}<p>Add your first slide</p>{% endif %}
+</section>
+
+{% schema %}
+{
+  "name": "Hero carousel",
+  "tag": "section",
+  "class": "section-hero",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "autoplay",
+      "label": "Autoplay",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "interval",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "label": "Slide interval",
+      "default": 5
+    }
+  ],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "Slide",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "New arrivals"
+        },
+        {
+          "type": "text",
+          "id": "button_label",
+          "label": "Button label",
+          "default": "Shop now"
+        },
+        {
+          "type": "url",
+          "id": "button_link",
+          "label": "Button link"
+        },
+        {
+          "type": "color",
+          "id": "text_color",
+          "label": "Text colour",
+          "default": "#FFFFFF"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 5,
+  "presets": [
+    {
+      "name": "Hero carousel",
+      "blocks": [
+        {
+          "type": "slide"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

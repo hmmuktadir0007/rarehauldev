@@ -1,0 +1,23 @@
+:root {
+  --color-primary: #111111;
+  --color-background: #FFFFFF;
+  --color-surface: #F5F5F5;
+  --color-text-muted: #757575;
+  --color-border: #E5E5E5;
+  --color-sale: #D30005;
+  --color-success: #007D48;
+  --color-focus: #1151FF;
+  --font-body: "Inter", system-ui, sans-serif;
+  --page-max-width: 1600px;
+  --button-radius: 999px;
+  --card-radius: 0;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-body); color: var(--color-primary); background: var(--color-background); font-size: 16px; }
+a { color: inherit; }
+.btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--button-radius); background: var(--color-primary); color: var(--color-background); border: 1px solid var(--color-primary); cursor: pointer; text-transform: uppercase; font-weight: 700; }
+.btn:hover { opacity: 0.85; }
+.price--sale { color: var(--color-sale); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

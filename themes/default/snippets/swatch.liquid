@@ -1,0 +1,5 @@
+<div class="swatches" role="group" aria-label="Colour">
+  {% for value in product.options_by_name['Colour'].values %}
+    <button type="button" class="swatch" aria-label="{{ value | escape }}">{{ value | escape }}</button>
+  {% endfor %}
+</div>

@@ -1,0 +1,10 @@
+{% if settings.announcement_text != blank %}
+<div class="announcement-bar" role="note">{{ settings.announcement_text | escape }}</div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Announcement bar",
+  "settings": []
+}
+{% endschema %}

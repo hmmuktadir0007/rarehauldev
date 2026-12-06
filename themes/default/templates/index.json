@@ -1,0 +1,48 @@
+{
+  "sections": {
+    "announcement-bar": {
+      "type": "announcement-bar",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    },
+    "hero": {
+      "type": "hero-carousel",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    },
+    "rail-new": {
+      "type": "product-rail",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    },
+    "tiles": {
+      "type": "category-tiles",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    },
+    "rail-sale": {
+      "type": "product-rail",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    },
+    "newsletter": {
+      "type": "newsletter",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "announcement-bar",
+    "hero",
+    "rail-new",
+    "tiles",
+    "rail-sale",
+    "newsletter"
+  ]
+}

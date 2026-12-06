@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "register": {
+      "type": "customer-register",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "register"
+  ]
+}

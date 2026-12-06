@@ -1,0 +1,29 @@
+<div class="gallery" aria-label="Product images">
+  {% for image in product.images %}
+    {{ image | image_url: width: 1200 | img_tag: image.alt, loading: 'lazy' }}
+  {% endfor %}
+</div>
+
+{% schema %}
+{
+  "name": "Product gallery",
+  "settings": [
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        {
+          "value": "stacked",
+          "label": "Stacked"
+        },
+        {
+          "value": "carousel",
+          "label": "Carousel"
+        }
+      ],
+      "default": "stacked"
+    }
+  ]
+}
+{% endschema %}

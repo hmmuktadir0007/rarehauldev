@@ -1,0 +1,13 @@
+<div class="collection-grid">
+  {% for product in collection.products %}
+    {% render 'product-card', product: product %}
+  {% endfor %}
+  {% if collection.products_count == 0 %}<p>No products match these filters</p>{% endif %}
+</div>
+
+{% schema %}
+{
+  "name": "Collection grid",
+  "settings": []
+}
+{% endschema %}

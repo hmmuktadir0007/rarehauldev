@@ -1,0 +1,12 @@
+<aside class="filters" aria-label="Filters">
+  {% for filter in collection.filters %}
+    <fieldset><legend>{{ filter.label | escape }}</legend></fieldset>
+  {% endfor %}
+</aside>
+
+{% schema %}
+{
+  "name": "Collection filters",
+  "settings": []
+}
+{% endschema %}

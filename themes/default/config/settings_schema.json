@@ -1,0 +1,317 @@
+[
+  {
+    "name": "Colours",
+    "settings": [
+      {
+        "type": "color",
+        "id": "color_primary",
+        "label": "Primary colour",
+        "default": "#111111"
+      },
+      {
+        "type": "color",
+        "id": "color_background",
+        "label": "Background",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "color_surface",
+        "label": "Surface",
+        "default": "#F5F5F5"
+      },
+      {
+        "type": "color",
+        "id": "color_text_muted",
+        "label": "Muted text",
+        "default": "#757575"
+      },
+      {
+        "type": "color",
+        "id": "color_border",
+        "label": "Border",
+        "default": "#E5E5E5"
+      },
+      {
+        "type": "color",
+        "id": "color_sale",
+        "label": "Sale red",
+        "default": "#D30005"
+      },
+      {
+        "type": "color",
+        "id": "color_success",
+        "label": "Success green",
+        "default": "#007D48"
+      },
+      {
+        "type": "color",
+        "id": "color_focus",
+        "label": "Focus ring",
+        "default": "#1151FF"
+      },
+      {
+        "type": "color",
+        "id": "color_text_secondary",
+        "label": "Secondary text",
+        "default": "#424242"
+      },
+      {
+        "type": "color",
+        "id": "color_warning",
+        "label": "Warning amber",
+        "default": "#FFB703"
+      },
+      {
+        "type": "color",
+        "id": "color_warning_bg",
+        "label": "Warning background",
+        "default": "#FFF8EC"
+      }
+    ]
+  },
+  {
+    "name": "Typography",
+    "settings": [
+      {
+        "type": "font_picker",
+        "id": "font_heading",
+        "label": "Heading font",
+        "default": "Inter"
+      },
+      {
+        "type": "font_picker",
+        "id": "font_body",
+        "label": "Body font",
+        "default": "Inter"
+      },
+      {
+        "type": "range",
+        "id": "base_font_size",
+        "label": "Base font size",
+        "min": 14,
+        "max": 18,
+        "step": 1,
+        "unit": "px",
+        "default": 16
+      }
+    ]
+  },
+  {
+    "name": "Layout",
+    "settings": [
+      {
+        "type": "range",
+        "id": "page_max_width",
+        "label": "Page max width",
+        "min": 1200,
+        "max": 1920,
+        "step": 40,
+        "unit": "px",
+        "default": 1600
+      },
+      {
+        "type": "range",
+        "id": "page_padding_desktop",
+        "label": "Desktop side padding",
+        "min": 16,
+        "max": 64,
+        "step": 8,
+        "unit": "px",
+        "default": 48
+      }
+    ]
+  },
+  {
+    "name": "Buttons",
+    "settings": [
+      {
+        "type": "range",
+        "id": "button_radius",
+        "label": "Button radius",
+        "min": 0,
+        "max": 999,
+        "step": 1,
+        "unit": "px",
+        "default": 999
+      },
+      {
+        "type": "checkbox",
+        "id": "button_uppercase",
+        "label": "Uppercase button text",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Product cards",
+    "settings": [
+      {
+        "type": "select",
+        "id": "card_aspect_ratio",
+        "label": "Image aspect ratio",
+        "options": [
+          {
+            "value": "1/1",
+            "label": "Square"
+          },
+          {
+            "value": "4/5",
+            "label": "Portrait 4:5"
+          }
+        ],
+        "default": "1/1"
+      },
+      {
+        "type": "checkbox",
+        "id": "card_show_badges",
+        "label": "Show badges",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "card_hover_image",
+        "label": "Show second image on hover",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Announcement bar",
+    "settings": [
+      {
+        "type": "text",
+        "id": "announcement_text",
+        "label": "Announcement text",
+        "default": "Free delivery on orders over ৳2,000"
+      },
+      {
+        "type": "checkbox",
+        "id": "announcement_dismissible",
+        "label": "Dismissible",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Hero carousel",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "hero_autoplay",
+        "label": "Auto-advance slides",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "hero_slides_note",
+        "label": "Slides",
+        "default": "Slides are defined in settings_data.json as hero_slides (up to 5: image_handle, headline, subheadline, cta_label, cta_url, text_color). The visual editor in Phase 3A edits them as blocks."
+      }
+    ]
+  },
+  {
+    "name": "Delivery and returns",
+    "settings": [
+      {
+        "type": "text",
+        "id": "delivery_text",
+        "label": "Delivery info line",
+        "default": "Delivery: ৳70 inside Dhaka, ৳120 outside Dhaka. Free over ৳2,000."
+      },
+      {
+        "type": "text",
+        "id": "returns_text",
+        "label": "Returns info line",
+        "default": "Returns: 7-day easy returns on unworn items."
+      },
+      {
+        "type": "text",
+        "id": "payment_text",
+        "label": "Payment info line",
+        "default": "Payment: Cash on Delivery, bKash, Nagad and cards at checkout."
+      }
+    ]
+  },
+  {
+    "name": "Product page",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "reviews_enabled",
+        "label": "Show reviews section",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "max_quantity_per_item",
+        "label": "Maximum quantity per item",
+        "min": 1,
+        "max": 20,
+        "step": 1,
+        "default": 10
+      }
+    ]
+  },
+  {
+    "name": "Social links",
+    "settings": [
+      {
+        "type": "url",
+        "id": "social_facebook",
+        "label": "Facebook URL"
+      },
+      {
+        "type": "url",
+        "id": "social_instagram",
+        "label": "Instagram URL"
+      }
+    ]
+  },
+  {
+    "name": "Footer",
+    "settings": [
+      {
+        "type": "text",
+        "id": "footer_about",
+        "label": "About line",
+        "default": "Quality apparel for men, women and kids — made for Bangladesh."
+      },
+      {
+        "type": "text",
+        "id": "footer_copyright",
+        "label": "Copyright line",
+        "default": "© Rarehaul. All rights reserved."
+      }
+    ]
+  },
+  {
+    "name": "Editorial banner",
+    "settings": [
+      {
+        "type": "text",
+        "id": "editorial_banner_headline",
+        "label": "Headline",
+        "default": "Free delivery over ৳2,000"
+      },
+      {
+        "type": "text",
+        "id": "editorial_banner_text",
+        "label": "Text",
+        "default": "Inside Dhaka ৳70 · Outside Dhaka ৳120 · Cash on Delivery available on every order."
+      },
+      {
+        "type": "text",
+        "id": "editorial_banner_cta_label",
+        "label": "Button label",
+        "default": "Shop now"
+      },
+      {
+        "type": "text",
+        "id": "editorial_banner_cta_url",
+        "label": "Button link",
+        "default": "/collections/new"
+      }
+    ]
+  }
+]

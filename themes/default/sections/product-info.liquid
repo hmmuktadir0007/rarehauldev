@@ -1,0 +1,24 @@
+<div class="product-info">
+  <p class="product-info__category">{{ product.type | escape }}</p>
+  <h1>{{ product.title | escape }}</h1>
+  <p class="price">{{ product.selected_or_first_available_variant.price | money }}</p>
+  {% render 'swatch', product: product %}
+  <a href="#size-guide">{{ 'product.size_guide' | t }}</a>
+  <form action="{{ routes.cart_add_url }}" method="post">
+    <button class="btn btn--primary" type="submit">{{ 'product.add_to_bag' | t }}</button>
+  </form>
+</div>
+
+{% schema %}
+{
+  "name": "Product info",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "label": "Show vendor",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

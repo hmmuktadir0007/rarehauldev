@@ -1,0 +1,3432 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06T06:10:08.019Z",
+  "note": "SEED DATA ONLY (spec §18). Production code paths must not contain placeholder content.",
+  "settings": {
+    "storeName": "Rarehaul",
+    "currency": "BDT",
+    "timezone": "Asia/Dhaka",
+    "deliveryChargeInsideDhakaPaisa": 7000,
+    "deliveryChargeOutsideDhakaPaisa": 12000,
+    "maxQuantityPerItem": 10,
+    "announcement": "Free delivery on orders over ৳2,000"
+  },
+  "locations": [
+    {
+      "id": "loc-main",
+      "name": "Main Warehouse",
+      "address": "Dhaka, Bangladesh",
+      "isDefault": true
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat-men",
+      "name": "Men",
+      "slug": "men",
+      "description": "Menswear — tees, shirts, panjabis and more.",
+      "parentId": null
+    },
+    {
+      "id": "cat-women",
+      "name": "Women",
+      "slug": "women",
+      "description": "Womenswear — kurtas, dresses, jackets and more.",
+      "parentId": null
+    },
+    {
+      "id": "cat-kids",
+      "name": "Kids",
+      "slug": "kids",
+      "description": "Kids 2–8 years — frocks, polos and everyday wear.",
+      "parentId": null
+    }
+  ],
+  "collections": [
+    {
+      "id": "col-new",
+      "title": "New",
+      "handle": "new",
+      "kind": "automated",
+      "rules": {
+        "tag": "new"
+      }
+    },
+    {
+      "id": "col-bestsellers",
+      "title": "Best sellers",
+      "handle": "best-sellers",
+      "kind": "automated",
+      "rules": {
+        "tag": "bestseller"
+      }
+    },
+    {
+      "id": "col-sale",
+      "title": "Sale",
+      "handle": "sale",
+      "kind": "automated",
+      "rules": {
+        "compare_at_present": true
+      }
+    }
+  ],
+  "sizeCharts": [
+    {
+      "id": "mens-tops-cm",
+      "name": "Men's Tops",
+      "category": "Men",
+      "description": "Measure over a light shirt, tape level, in centimetres.",
+      "howToMeasure": "Chest: measure around the fullest part of the chest, keeping the tape level. Length: measure from the highest shoulder point to the hem.",
+      "status": "active",
+      "version": 1,
+      "measurements": [
+        {
+          "name": "Chest",
+          "howToMeasure": "Around the fullest part of the chest",
+          "order": 0
+        },
+        {
+          "name": "Shoulder",
+          "howToMeasure": "Seam to seam across the shoulders",
+          "order": 1
+        },
+        {
+          "name": "Length",
+          "howToMeasure": "Highest shoulder point to hem",
+          "order": 2
+        },
+        {
+          "name": "Sleeve",
+          "howToMeasure": "Shoulder seam to cuff",
+          "order": 3
+        }
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "order": 0
+        },
+        {
+          "label": "M",
+          "order": 1
+        },
+        {
+          "label": "L",
+          "order": 2
+        },
+        {
+          "label": "XL",
+          "order": 3
+        },
+        {
+          "label": "XXL",
+          "order": 4
+        }
+      ],
+      "cells": [
+        {
+          "measurement": "Chest",
+          "size": "S",
+          "minCm": 96,
+          "maxCm": 100
+        },
+        {
+          "measurement": "Chest",
+          "size": "M",
+          "minCm": 101,
+          "maxCm": 105
+        },
+        {
+          "measurement": "Chest",
+          "size": "L",
+          "minCm": 106,
+          "maxCm": 110
+        },
+        {
+          "measurement": "Chest",
+          "size": "XL",
+          "minCm": 111,
+          "maxCm": 116
+        },
+        {
+          "measurement": "Chest",
+          "size": "XXL",
+          "minCm": 117,
+          "maxCm": 122
+        },
+        {
+          "measurement": "Shoulder",
+          "size": "S",
+          "minCm": 42,
+          "maxCm": 43
+        },
+        {
+          "measurement": "Shoulder",
+          "size": "M",
+          "minCm": 44,
+          "maxCm": 45
+        },
+        {
+          "measurement": "Shoulder",
+          "size": "L",
+          "minCm": 46,
+          "maxCm": 47
+        },
+        {
+          "measurement": "Shoulder",
+          "size": "XL",
+          "minCm": 48,
+          "maxCm": 49
+        },
+        {
+          "measurement": "Shoulder",
+          "size": "XXL",
+          "minCm": 50,
+          "maxCm": 51
+        },
+        {
+          "measurement": "Length",
+          "size": "S",
+          "minCm": 68,
+          "maxCm": 69
+        },
+        {
+          "measurement": "Length",
+          "size": "M",
+          "minCm": 70,
+          "maxCm": 71
+        },
+        {
+          "measurement": "Length",
+          "size": "L",
+          "minCm": 72,
+          "maxCm": 73
+        },
+        {
+          "measurement": "Length",
+          "size": "XL",
+          "minCm": 74,
+          "maxCm": 75
+        },
+        {
+          "measurement": "Length",
+          "size": "XXL",
+          "minCm": 76,
+          "maxCm": 77
+        },
+        {
+          "measurement": "Sleeve",
+          "size": "S",
+          "minCm": 60,
+          "maxCm": 61
+        },
+        {
+          "measurement": "Sleeve",
+          "size": "M",
+          "minCm": 62,
+          "maxCm": 63
+        },
+        {
+          "measurement": "Sleeve",
+          "size": "L",
+          "minCm": 64,
+          "maxCm": 65
+        },
+        {
+          "measurement": "Sleeve",
+          "size": "XL",
+          "minCm": 66,
+          "maxCm": 67
+        },
+        {
+          "measurement": "Sleeve",
+          "size": "XXL",
+          "minCm": 68,
+          "maxCm": 69
+        }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-classic-cotton-tee",
+      "handle": "classic-cotton-tee",
+      "title": "Classic Cotton Tee",
+      "description": "A wardrobe essential. Soft combed cotton, regular fit, ribbed crew neck. Pre-shrunk and garment-washed for everyday comfort in Dhaka weather.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "men",
+      "productType": "T-Shirt",
+      "tags": [
+        "new",
+        "bestseller",
+        "cotton"
+      ],
+      "gender": "men",
+      "ageGroup": null,
+      "sizeChart": null,
+      "optionNames": [
+        "Size",
+        "Colour",
+        "Material"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "XS",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "S",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "M",
+            "swatchHex": null,
+            "order": 2
+          },
+          {
+            "value": "L",
+            "swatchHex": null,
+            "order": 3
+          },
+          {
+            "value": "XL",
+            "swatchHex": null,
+            "order": 4
+          }
+        ],
+        "Colour": [
+          {
+            "value": "Black",
+            "swatchHex": "#111111",
+            "order": 0
+          },
+          {
+            "value": "White",
+            "swatchHex": "#F5F5F5",
+            "order": 1
+          },
+          {
+            "value": "Navy",
+            "swatchHex": "#1F2A44",
+            "order": 2
+          },
+          {
+            "value": "Red",
+            "swatchHex": "#D30005",
+            "order": 3
+          }
+        ],
+        "Material": [
+          {
+            "value": "Cotton",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "Linen",
+            "swatchHex": null,
+            "order": 1
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-classic-cotton-tee-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23111111'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3ETEE%20%C2%B7%20Black%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Classic Cotton Tee in Black",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "Black"
+          ]
+        },
+        {
+          "id": "img-classic-cotton-tee-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23F5F5F5'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3ETEE%20%C2%B7%20White%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Classic Cotton Tee in White",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "White"
+          ]
+        },
+        {
+          "id": "img-classic-cotton-tee-3",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%231F2A44'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3ETEE%20%C2%B7%20Navy%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Classic Cotton Tee in Navy",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 2,
+          "colours": [
+            "Navy"
+          ]
+        },
+        {
+          "id": "img-classic-cotton-tee-4",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23D30005'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3ETEE%20%C2%B7%20Red%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Classic Cotton Tee in Red",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 3,
+          "colours": [
+            "Red"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-tee-1",
+          "sku": "TEE-XS-BLACK-COTTON",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "Black",
+            "Material": "Cotton"
+          },
+          "variantKey": "XS|Black|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000000074",
+          "weightGrams": 180,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-2",
+          "sku": "TEE-XS-BLACK-LINEN",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "Black",
+            "Material": "Linen"
+          },
+          "variantKey": "XS|Black|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000000142",
+          "weightGrams": 180,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-3",
+          "sku": "TEE-XS-WHITE-COTTON",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "White",
+            "Material": "Cotton"
+          },
+          "variantKey": "XS|White|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000000210",
+          "weightGrams": 180,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-4",
+          "sku": "TEE-XS-WHITE-LINEN",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "White",
+            "Material": "Linen"
+          },
+          "variantKey": "XS|White|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000000289",
+          "weightGrams": 180,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-5",
+          "sku": "TEE-XS-NAVY-COTTON",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "Navy",
+            "Material": "Cotton"
+          },
+          "variantKey": "XS|Navy|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000000357",
+          "weightGrams": 180,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-6",
+          "sku": "TEE-XS-NAVY-LINEN",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "Navy",
+            "Material": "Linen"
+          },
+          "variantKey": "XS|Navy|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000000425",
+          "weightGrams": 180,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-7",
+          "sku": "TEE-XS-RED-COTTON",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "Red",
+            "Material": "Cotton"
+          },
+          "variantKey": "XS|Red|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000000494",
+          "weightGrams": 180,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-8",
+          "sku": "TEE-XS-RED-LINEN",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "Red",
+            "Material": "Linen"
+          },
+          "variantKey": "XS|Red|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000000562",
+          "weightGrams": 180,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-9",
+          "sku": "TEE-S-BLACK-COTTON",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Black",
+            "Material": "Cotton"
+          },
+          "variantKey": "S|Black|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000000630",
+          "weightGrams": 180,
+          "stock": 21,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-10",
+          "sku": "TEE-S-BLACK-LINEN",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Black",
+            "Material": "Linen"
+          },
+          "variantKey": "S|Black|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000000708",
+          "weightGrams": 180,
+          "stock": 8,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-11",
+          "sku": "TEE-S-WHITE-COTTON",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "White",
+            "Material": "Cotton"
+          },
+          "variantKey": "S|White|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000000777",
+          "weightGrams": 180,
+          "stock": 15,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-12",
+          "sku": "TEE-S-WHITE-LINEN",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "White",
+            "Material": "Linen"
+          },
+          "variantKey": "S|White|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000000845",
+          "weightGrams": 180,
+          "stock": 22,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-13",
+          "sku": "TEE-S-NAVY-COTTON",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Navy",
+            "Material": "Cotton"
+          },
+          "variantKey": "S|Navy|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000000913",
+          "weightGrams": 180,
+          "stock": 9,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-14",
+          "sku": "TEE-S-NAVY-LINEN",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Navy",
+            "Material": "Linen"
+          },
+          "variantKey": "S|Navy|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000000982",
+          "weightGrams": 180,
+          "stock": 16,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-15",
+          "sku": "TEE-S-RED-COTTON",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Red",
+            "Material": "Cotton"
+          },
+          "variantKey": "S|Red|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000001057",
+          "weightGrams": 180,
+          "stock": 23,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-16",
+          "sku": "TEE-S-RED-LINEN",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Red",
+            "Material": "Linen"
+          },
+          "variantKey": "S|Red|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000001125",
+          "weightGrams": 180,
+          "stock": 10,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-17",
+          "sku": "TEE-M-BLACK-COTTON",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Black",
+            "Material": "Cotton"
+          },
+          "variantKey": "M|Black|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000001194",
+          "weightGrams": 180,
+          "stock": 17,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-18",
+          "sku": "TEE-M-BLACK-LINEN",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Black",
+            "Material": "Linen"
+          },
+          "variantKey": "M|Black|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000001262",
+          "weightGrams": 180,
+          "stock": 24,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-19",
+          "sku": "TEE-M-WHITE-COTTON",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "White",
+            "Material": "Cotton"
+          },
+          "variantKey": "M|White|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000001330",
+          "weightGrams": 180,
+          "stock": 11,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-20",
+          "sku": "TEE-M-WHITE-LINEN",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "White",
+            "Material": "Linen"
+          },
+          "variantKey": "M|White|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000001408",
+          "weightGrams": 180,
+          "stock": 18,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-21",
+          "sku": "TEE-M-NAVY-COTTON",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Navy",
+            "Material": "Cotton"
+          },
+          "variantKey": "M|Navy|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000001477",
+          "weightGrams": 180,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-22",
+          "sku": "TEE-M-NAVY-LINEN",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Navy",
+            "Material": "Linen"
+          },
+          "variantKey": "M|Navy|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000001545",
+          "weightGrams": 180,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-23",
+          "sku": "TEE-M-RED-COTTON",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Red",
+            "Material": "Cotton"
+          },
+          "variantKey": "M|Red|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000001613",
+          "weightGrams": 180,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-24",
+          "sku": "TEE-M-RED-LINEN",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Red",
+            "Material": "Linen"
+          },
+          "variantKey": "M|Red|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000001682",
+          "weightGrams": 180,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-25",
+          "sku": "TEE-L-BLACK-COTTON",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Black",
+            "Material": "Cotton"
+          },
+          "variantKey": "L|Black|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000001750",
+          "weightGrams": 180,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-26",
+          "sku": "TEE-L-BLACK-LINEN",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Black",
+            "Material": "Linen"
+          },
+          "variantKey": "L|Black|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000001828",
+          "weightGrams": 180,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-27",
+          "sku": "TEE-L-WHITE-COTTON",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "White",
+            "Material": "Cotton"
+          },
+          "variantKey": "L|White|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000001897",
+          "weightGrams": 180,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-28",
+          "sku": "TEE-L-WHITE-LINEN",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "White",
+            "Material": "Linen"
+          },
+          "variantKey": "L|White|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000001965",
+          "weightGrams": 180,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-29",
+          "sku": "TEE-L-NAVY-COTTON",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Navy",
+            "Material": "Cotton"
+          },
+          "variantKey": "L|Navy|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000002030",
+          "weightGrams": 180,
+          "stock": 21,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-30",
+          "sku": "TEE-L-NAVY-LINEN",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Navy",
+            "Material": "Linen"
+          },
+          "variantKey": "L|Navy|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000002108",
+          "weightGrams": 180,
+          "stock": 8,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-31",
+          "sku": "TEE-L-RED-COTTON",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Red",
+            "Material": "Cotton"
+          },
+          "variantKey": "L|Red|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000002177",
+          "weightGrams": 180,
+          "stock": 15,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-32",
+          "sku": "TEE-L-RED-LINEN",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Red",
+            "Material": "Linen"
+          },
+          "variantKey": "L|Red|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000002245",
+          "weightGrams": 180,
+          "stock": 22,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-33",
+          "sku": "TEE-XL-BLACK-COTTON",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Black",
+            "Material": "Cotton"
+          },
+          "variantKey": "XL|Black|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000002313",
+          "weightGrams": 180,
+          "stock": 9,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-34",
+          "sku": "TEE-XL-BLACK-LINEN",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Black",
+            "Material": "Linen"
+          },
+          "variantKey": "XL|Black|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000002382",
+          "weightGrams": 180,
+          "stock": 16,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-tee-35",
+          "sku": "TEE-XL-WHITE-COTTON",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "White",
+            "Material": "Cotton"
+          },
+          "variantKey": "XL|White|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000002450",
+          "weightGrams": 180,
+          "stock": 23,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-36",
+          "sku": "TEE-XL-WHITE-LINEN",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "White",
+            "Material": "Linen"
+          },
+          "variantKey": "XL|White|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000002528",
+          "weightGrams": 180,
+          "stock": 10,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-tee-37",
+          "sku": "TEE-XL-NAVY-COTTON",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Navy",
+            "Material": "Cotton"
+          },
+          "variantKey": "XL|Navy|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000002597",
+          "weightGrams": 180,
+          "stock": 17,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-38",
+          "sku": "TEE-XL-NAVY-LINEN",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Navy",
+            "Material": "Linen"
+          },
+          "variantKey": "XL|Navy|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000002665",
+          "weightGrams": 180,
+          "stock": 24,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-tee-39",
+          "sku": "TEE-XL-RED-COTTON",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Red",
+            "Material": "Cotton"
+          },
+          "variantKey": "XL|Red|Cotton",
+          "pricePaisa": 125000,
+          "compareAtPaisa": 175000,
+          "costPaisa": 68750,
+          "barcode": "8900000002733",
+          "weightGrams": 180,
+          "stock": 11,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-tee-40",
+          "sku": "TEE-XL-RED-LINEN",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Red",
+            "Material": "Linen"
+          },
+          "variantKey": "XL|Red|Linen",
+          "pricePaisa": 125000,
+          "compareAtPaisa": null,
+          "costPaisa": 68750,
+          "barcode": "8900000002801",
+          "weightGrams": 180,
+          "stock": 18,
+          "status": "active",
+          "imageColour": "Red"
+        }
+      ],
+      "seoTitle": "Classic Cotton Tee",
+      "seoDescription": "A wardrobe essential. Soft combed cotton, regular fit, ribbed crew neck. Pre-shrunk and garment-washed for everyday comfort in Dhaka weather.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-slim-fit-panjabi",
+      "handle": "slim-fit-panjabi",
+      "title": "Slim Fit Panjabi",
+      "description": "A sharp slim-fit panjabi in breathable cotton, with a band collar and wooden buttons. Made for Eid mornings and wedding evenings.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "men",
+      "productType": "Panjabi",
+      "tags": [
+        "eid",
+        "festive"
+      ],
+      "gender": "men",
+      "ageGroup": null,
+      "sizeChart": "mens-tops-cm",
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "S",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "M",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "L",
+            "swatchHex": null,
+            "order": 2
+          },
+          {
+            "value": "XL",
+            "swatchHex": null,
+            "order": 3
+          }
+        ],
+        "Colour": [
+          {
+            "value": "White",
+            "swatchHex": "#F5F5F5",
+            "order": 0
+          },
+          {
+            "value": "Navy",
+            "swatchHex": "#1F2A44",
+            "order": 1
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-slim-fit-panjabi-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23F5F5F5'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EPANJABI%20%C2%B7%20White%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Slim Fit Panjabi in White",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "White"
+          ]
+        },
+        {
+          "id": "img-slim-fit-panjabi-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%231F2A44'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EPANJABI%20%C2%B7%20Navy%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Slim Fit Panjabi in Navy",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Navy"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-panjabi-1",
+          "sku": "PANJABI-S-WHITE",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "White"
+          },
+          "variantKey": "S|White",
+          "pricePaisa": 245000,
+          "compareAtPaisa": null,
+          "costPaisa": 134750,
+          "barcode": "8900000002870",
+          "weightGrams": 320,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-panjabi-2",
+          "sku": "PANJABI-S-NAVY",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Navy"
+          },
+          "variantKey": "S|Navy",
+          "pricePaisa": 245000,
+          "compareAtPaisa": null,
+          "costPaisa": 134750,
+          "barcode": "8900000002948",
+          "weightGrams": 320,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-panjabi-3",
+          "sku": "PANJABI-M-WHITE",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "White"
+          },
+          "variantKey": "M|White",
+          "pricePaisa": 245000,
+          "compareAtPaisa": null,
+          "costPaisa": 134750,
+          "barcode": "8900000003013",
+          "weightGrams": 320,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-panjabi-4",
+          "sku": "PANJABI-M-NAVY",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Navy"
+          },
+          "variantKey": "M|Navy",
+          "pricePaisa": 245000,
+          "compareAtPaisa": null,
+          "costPaisa": 134750,
+          "barcode": "8900000003082",
+          "weightGrams": 320,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-panjabi-5",
+          "sku": "PANJABI-L-WHITE",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "White"
+          },
+          "variantKey": "L|White",
+          "pricePaisa": 245000,
+          "compareAtPaisa": null,
+          "costPaisa": 134750,
+          "barcode": "8900000003150",
+          "weightGrams": 320,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-panjabi-6",
+          "sku": "PANJABI-L-NAVY",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Navy"
+          },
+          "variantKey": "L|Navy",
+          "pricePaisa": 245000,
+          "compareAtPaisa": null,
+          "costPaisa": 134750,
+          "barcode": "8900000003228",
+          "weightGrams": 320,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-panjabi-7",
+          "sku": "PANJABI-XL-WHITE",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "White"
+          },
+          "variantKey": "XL|White",
+          "pricePaisa": 245000,
+          "compareAtPaisa": null,
+          "costPaisa": 134750,
+          "barcode": "8900000003297",
+          "weightGrams": 320,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-panjabi-8",
+          "sku": "PANJABI-XL-NAVY",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Navy"
+          },
+          "variantKey": "XL|Navy",
+          "pricePaisa": 245000,
+          "compareAtPaisa": null,
+          "costPaisa": 134750,
+          "barcode": "8900000003365",
+          "weightGrams": 320,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "Navy"
+        }
+      ],
+      "seoTitle": "Slim Fit Panjabi",
+      "seoDescription": "A sharp slim-fit panjabi in breathable cotton, with a band collar and wooden buttons. Made for Eid mornings and wedding evenings.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-oxford-shirt",
+      "handle": "oxford-shirt",
+      "title": "Oxford Shirt",
+      "description": "Crisp Oxford weave shirt with a button-down collar. Tuck it in for the office or wear it open over a tee.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "men",
+      "productType": "Shirt",
+      "tags": [
+        "office",
+        "formal"
+      ],
+      "gender": "men",
+      "ageGroup": null,
+      "sizeChart": null,
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "S",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "M",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "L",
+            "swatchHex": null,
+            "order": 2
+          },
+          {
+            "value": "XL",
+            "swatchHex": null,
+            "order": 3
+          }
+        ],
+        "Colour": [
+          {
+            "value": "White",
+            "swatchHex": "#F5F5F5",
+            "order": 0
+          },
+          {
+            "value": "Sky",
+            "swatchHex": "#7FB3D5",
+            "order": 1
+          },
+          {
+            "value": "Grey",
+            "swatchHex": "#757575",
+            "order": 2
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-oxford-shirt-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23F5F5F5'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EOXFORD%20%C2%B7%20White%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Oxford Shirt in White",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "White"
+          ]
+        },
+        {
+          "id": "img-oxford-shirt-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%237FB3D5'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EOXFORD%20%C2%B7%20Sky%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Oxford Shirt in Sky",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Sky"
+          ]
+        },
+        {
+          "id": "img-oxford-shirt-3",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23757575'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EOXFORD%20%C2%B7%20Grey%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Oxford Shirt in Grey",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 2,
+          "colours": [
+            "Grey"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-oxford-1",
+          "sku": "OXFORD-S-WHITE",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "White"
+          },
+          "variantKey": "S|White",
+          "pricePaisa": 195000,
+          "compareAtPaisa": 245000,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-oxford-2",
+          "sku": "OXFORD-S-SKY",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Sky"
+          },
+          "variantKey": "S|Sky",
+          "pricePaisa": 195000,
+          "compareAtPaisa": null,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Sky"
+        },
+        {
+          "id": "var-oxford-3",
+          "sku": "OXFORD-S-GREY",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Grey"
+          },
+          "variantKey": "S|Grey",
+          "pricePaisa": 195000,
+          "compareAtPaisa": 245000,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-oxford-4",
+          "sku": "OXFORD-M-WHITE",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "White"
+          },
+          "variantKey": "M|White",
+          "pricePaisa": 195000,
+          "compareAtPaisa": null,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-oxford-5",
+          "sku": "OXFORD-M-SKY",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Sky"
+          },
+          "variantKey": "M|Sky",
+          "pricePaisa": 195000,
+          "compareAtPaisa": 245000,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Sky"
+        },
+        {
+          "id": "var-oxford-6",
+          "sku": "OXFORD-M-GREY",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Grey"
+          },
+          "variantKey": "M|Grey",
+          "pricePaisa": 195000,
+          "compareAtPaisa": null,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-oxford-7",
+          "sku": "OXFORD-L-WHITE",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "White"
+          },
+          "variantKey": "L|White",
+          "pricePaisa": 195000,
+          "compareAtPaisa": 245000,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-oxford-8",
+          "sku": "OXFORD-L-SKY",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Sky"
+          },
+          "variantKey": "L|Sky",
+          "pricePaisa": 195000,
+          "compareAtPaisa": null,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "Sky"
+        },
+        {
+          "id": "var-oxford-9",
+          "sku": "OXFORD-L-GREY",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Grey"
+          },
+          "variantKey": "L|Grey",
+          "pricePaisa": 195000,
+          "compareAtPaisa": 245000,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 21,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-oxford-10",
+          "sku": "OXFORD-XL-WHITE",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "White"
+          },
+          "variantKey": "XL|White",
+          "pricePaisa": 195000,
+          "compareAtPaisa": null,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 8,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-oxford-11",
+          "sku": "OXFORD-XL-SKY",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Sky"
+          },
+          "variantKey": "XL|Sky",
+          "pricePaisa": 195000,
+          "compareAtPaisa": 245000,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 15,
+          "status": "active",
+          "imageColour": "Sky"
+        },
+        {
+          "id": "var-oxford-12",
+          "sku": "OXFORD-XL-GREY",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Grey"
+          },
+          "variantKey": "XL|Grey",
+          "pricePaisa": 195000,
+          "compareAtPaisa": null,
+          "costPaisa": 107250,
+          "barcode": null,
+          "weightGrams": 260,
+          "stock": 22,
+          "status": "active",
+          "imageColour": "Grey"
+        }
+      ],
+      "seoTitle": "Oxford Shirt",
+      "seoDescription": "Crisp Oxford weave shirt with a button-down collar. Tuck it in for the office or wear it open over a tee.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-linen-kurta",
+      "handle": "linen-kurta",
+      "title": "Linen Kurta",
+      "description": "Airy linen kurta with a relaxed drape and three-quarter sleeves. Cool, light and easy for warm afternoons.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "women",
+      "productType": "Kurta",
+      "tags": [
+        "linen",
+        "summer"
+      ],
+      "gender": "women",
+      "ageGroup": null,
+      "sizeChart": "mens-tops-cm",
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "S",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "M",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "L",
+            "swatchHex": null,
+            "order": 2
+          }
+        ],
+        "Colour": [
+          {
+            "value": "Cream",
+            "swatchHex": "#FFF8EC",
+            "order": 0
+          },
+          {
+            "value": "Teal",
+            "swatchHex": "#0E7C7B",
+            "order": 1
+          },
+          {
+            "value": "Maroon",
+            "swatchHex": "#6B1F2A",
+            "order": 2
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-linen-kurta-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23FFF8EC'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EKURTA%20%C2%B7%20Cream%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Linen Kurta in Cream",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "Cream"
+          ]
+        },
+        {
+          "id": "img-linen-kurta-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%230E7C7B'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EKURTA%20%C2%B7%20Teal%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Linen Kurta in Teal",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Teal"
+          ]
+        },
+        {
+          "id": "img-linen-kurta-3",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%236B1F2A'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EKURTA%20%C2%B7%20Maroon%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Linen Kurta in Maroon",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 2,
+          "colours": [
+            "Maroon"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-kurta-1",
+          "sku": "KURTA-S-CREAM",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Cream"
+          },
+          "variantKey": "S|Cream",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "Cream"
+        },
+        {
+          "id": "var-kurta-2",
+          "sku": "KURTA-S-TEAL",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Teal"
+          },
+          "variantKey": "S|Teal",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Teal"
+        },
+        {
+          "id": "var-kurta-3",
+          "sku": "KURTA-S-MAROON",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Maroon"
+          },
+          "variantKey": "S|Maroon",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Maroon"
+        },
+        {
+          "id": "var-kurta-4",
+          "sku": "KURTA-M-CREAM",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Cream"
+          },
+          "variantKey": "M|Cream",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "Cream"
+        },
+        {
+          "id": "var-kurta-5",
+          "sku": "KURTA-M-TEAL",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Teal"
+          },
+          "variantKey": "M|Teal",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Teal"
+        },
+        {
+          "id": "var-kurta-6",
+          "sku": "KURTA-M-MAROON",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Maroon"
+          },
+          "variantKey": "M|Maroon",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Maroon"
+        },
+        {
+          "id": "var-kurta-7",
+          "sku": "KURTA-L-CREAM",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Cream"
+          },
+          "variantKey": "L|Cream",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "Cream"
+        },
+        {
+          "id": "var-kurta-8",
+          "sku": "KURTA-L-TEAL",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Teal"
+          },
+          "variantKey": "L|Teal",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "Teal"
+        },
+        {
+          "id": "var-kurta-9",
+          "sku": "KURTA-L-MAROON",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Maroon"
+          },
+          "variantKey": "L|Maroon",
+          "pricePaisa": 275000,
+          "compareAtPaisa": null,
+          "costPaisa": 151250,
+          "barcode": null,
+          "weightGrams": 300,
+          "stock": 21,
+          "status": "active",
+          "imageColour": "Maroon"
+        }
+      ],
+      "seoTitle": "Linen Kurta",
+      "seoDescription": "Airy linen kurta with a relaxed drape and three-quarter sleeves. Cool, light and easy for warm afternoons.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-floral-summer-dress",
+      "handle": "floral-summer-dress",
+      "title": "Floral Summer Dress",
+      "description": "A breezy floral dress with a smocked waist and flutter sleeves. The one to reach for on a sunny day out.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "women",
+      "productType": "Dress",
+      "tags": [
+        "new",
+        "summer",
+        "floral"
+      ],
+      "gender": "women",
+      "ageGroup": null,
+      "sizeChart": null,
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "XS",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "S",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "M",
+            "swatchHex": null,
+            "order": 2
+          },
+          {
+            "value": "L",
+            "swatchHex": null,
+            "order": 3
+          }
+        ],
+        "Colour": [
+          {
+            "value": "Pink",
+            "swatchHex": "#F2A7B8",
+            "order": 0
+          },
+          {
+            "value": "Yellow",
+            "swatchHex": "#FFB703",
+            "order": 1
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-floral-summer-dress-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23F2A7B8'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EDRESS%20%C2%B7%20Pink%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Floral Summer Dress in Pink",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "Pink"
+          ]
+        },
+        {
+          "id": "img-floral-summer-dress-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23FFB703'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EDRESS%20%C2%B7%20Yellow%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Floral Summer Dress in Yellow",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Yellow"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-dress-1",
+          "sku": "DRESS-XS-PINK",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "Pink"
+          },
+          "variantKey": "XS|Pink",
+          "pricePaisa": 225000,
+          "compareAtPaisa": 275000,
+          "costPaisa": 123750,
+          "barcode": null,
+          "weightGrams": 280,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "Pink"
+        },
+        {
+          "id": "var-dress-2",
+          "sku": "DRESS-XS-YELLOW",
+          "optionValues": {
+            "Size": "XS",
+            "Colour": "Yellow"
+          },
+          "variantKey": "XS|Yellow",
+          "pricePaisa": 225000,
+          "compareAtPaisa": null,
+          "costPaisa": 123750,
+          "barcode": null,
+          "weightGrams": 280,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Yellow"
+        },
+        {
+          "id": "var-dress-3",
+          "sku": "DRESS-S-PINK",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Pink"
+          },
+          "variantKey": "S|Pink",
+          "pricePaisa": 225000,
+          "compareAtPaisa": 275000,
+          "costPaisa": 123750,
+          "barcode": null,
+          "weightGrams": 280,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Pink"
+        },
+        {
+          "id": "var-dress-4",
+          "sku": "DRESS-S-YELLOW",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Yellow"
+          },
+          "variantKey": "S|Yellow",
+          "pricePaisa": 225000,
+          "compareAtPaisa": null,
+          "costPaisa": 123750,
+          "barcode": null,
+          "weightGrams": 280,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "Yellow"
+        },
+        {
+          "id": "var-dress-5",
+          "sku": "DRESS-M-PINK",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Pink"
+          },
+          "variantKey": "M|Pink",
+          "pricePaisa": 225000,
+          "compareAtPaisa": 275000,
+          "costPaisa": 123750,
+          "barcode": null,
+          "weightGrams": 280,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Pink"
+        },
+        {
+          "id": "var-dress-6",
+          "sku": "DRESS-M-YELLOW",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Yellow"
+          },
+          "variantKey": "M|Yellow",
+          "pricePaisa": 225000,
+          "compareAtPaisa": null,
+          "costPaisa": 123750,
+          "barcode": null,
+          "weightGrams": 280,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Yellow"
+        },
+        {
+          "id": "var-dress-7",
+          "sku": "DRESS-L-PINK",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Pink"
+          },
+          "variantKey": "L|Pink",
+          "pricePaisa": 225000,
+          "compareAtPaisa": 275000,
+          "costPaisa": 123750,
+          "barcode": null,
+          "weightGrams": 280,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "Pink"
+        },
+        {
+          "id": "var-dress-8",
+          "sku": "DRESS-L-YELLOW",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Yellow"
+          },
+          "variantKey": "L|Yellow",
+          "pricePaisa": 225000,
+          "compareAtPaisa": null,
+          "costPaisa": 123750,
+          "barcode": null,
+          "weightGrams": 280,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "Yellow"
+        }
+      ],
+      "seoTitle": "Floral Summer Dress",
+      "seoDescription": "A breezy floral dress with a smocked waist and flutter sleeves. The one to reach for on a sunny day out.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-denim-jacket",
+      "handle": "denim-jacket",
+      "title": "Denim Jacket",
+      "description": "A classic-fit denim jacket in mid-wash, with chest pockets and brass buttons. Ages well with every wear.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "women",
+      "productType": "Jacket",
+      "tags": [
+        "denim",
+        "bestseller"
+      ],
+      "gender": "women",
+      "ageGroup": null,
+      "sizeChart": null,
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "S",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "M",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "L",
+            "swatchHex": null,
+            "order": 2
+          }
+        ],
+        "Colour": [
+          {
+            "value": "Navy",
+            "swatchHex": "#1F2A44",
+            "order": 0
+          },
+          {
+            "value": "Black",
+            "swatchHex": "#111111",
+            "order": 1
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-denim-jacket-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%231F2A44'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EDENIM%20%C2%B7%20Navy%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Denim Jacket in Navy",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "Navy"
+          ]
+        },
+        {
+          "id": "img-denim-jacket-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23111111'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EDENIM%20%C2%B7%20Black%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Denim Jacket in Black",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Black"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-denim-1",
+          "sku": "DENIM-S-NAVY",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Navy"
+          },
+          "variantKey": "S|Navy",
+          "pricePaisa": 345000,
+          "compareAtPaisa": null,
+          "costPaisa": 189750,
+          "barcode": null,
+          "weightGrams": 620,
+          "stock": 2,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-denim-2",
+          "sku": "DENIM-S-BLACK",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Black"
+          },
+          "variantKey": "S|Black",
+          "pricePaisa": 345000,
+          "compareAtPaisa": null,
+          "costPaisa": 189750,
+          "barcode": null,
+          "weightGrams": 620,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-denim-3",
+          "sku": "DENIM-M-NAVY",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Navy"
+          },
+          "variantKey": "M|Navy",
+          "pricePaisa": 345000,
+          "compareAtPaisa": null,
+          "costPaisa": 189750,
+          "barcode": null,
+          "weightGrams": 620,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-denim-4",
+          "sku": "DENIM-M-BLACK",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Black"
+          },
+          "variantKey": "M|Black",
+          "pricePaisa": 345000,
+          "compareAtPaisa": null,
+          "costPaisa": 189750,
+          "barcode": null,
+          "weightGrams": 620,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-denim-5",
+          "sku": "DENIM-L-NAVY",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Navy"
+          },
+          "variantKey": "L|Navy",
+          "pricePaisa": 345000,
+          "compareAtPaisa": null,
+          "costPaisa": 189750,
+          "barcode": null,
+          "weightGrams": 620,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-denim-6",
+          "sku": "DENIM-L-BLACK",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Black"
+          },
+          "variantKey": "L|Black",
+          "pricePaisa": 345000,
+          "compareAtPaisa": null,
+          "costPaisa": 189750,
+          "barcode": null,
+          "weightGrams": 620,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Black"
+        }
+      ],
+      "seoTitle": "Denim Jacket",
+      "seoDescription": "A classic-fit denim jacket in mid-wash, with chest pockets and brass buttons. Ages well with every wear.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-kids-party-frock",
+      "handle": "kids-party-frock",
+      "title": "Kids Party Frock",
+      "description": "A twirl-ready party frock with a layered skirt and soft cotton lining. Made for birthdays, Eid and every celebration in between.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "kids",
+      "productType": "Frock",
+      "tags": [
+        "kids",
+        "party",
+        "new"
+      ],
+      "gender": "kids",
+      "ageGroup": "2-8 years",
+      "sizeChart": null,
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "2Y",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "4Y",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "6Y",
+            "swatchHex": null,
+            "order": 2
+          },
+          {
+            "value": "8Y",
+            "swatchHex": null,
+            "order": 3
+          }
+        ],
+        "Colour": [
+          {
+            "value": "Pink",
+            "swatchHex": "#F2A7B8",
+            "order": 0
+          },
+          {
+            "value": "Red",
+            "swatchHex": "#D30005",
+            "order": 1
+          },
+          {
+            "value": "Sky",
+            "swatchHex": "#7FB3D5",
+            "order": 2
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-kids-party-frock-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23F2A7B8'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EFROCK%20%C2%B7%20Pink%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Kids Party Frock in Pink",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "Pink"
+          ]
+        },
+        {
+          "id": "img-kids-party-frock-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23D30005'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EFROCK%20%C2%B7%20Red%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Kids Party Frock in Red",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Red"
+          ]
+        },
+        {
+          "id": "img-kids-party-frock-3",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%237FB3D5'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EFROCK%20%C2%B7%20Sky%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Kids Party Frock in Sky",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 2,
+          "colours": [
+            "Sky"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-frock-1",
+          "sku": "FROCK-2Y-PINK",
+          "optionValues": {
+            "Size": "2Y",
+            "Colour": "Pink"
+          },
+          "variantKey": "2Y|Pink",
+          "pricePaisa": 155000,
+          "compareAtPaisa": 205000,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "Pink"
+        },
+        {
+          "id": "var-frock-2",
+          "sku": "FROCK-2Y-RED",
+          "optionValues": {
+            "Size": "2Y",
+            "Colour": "Red"
+          },
+          "variantKey": "2Y|Red",
+          "pricePaisa": 155000,
+          "compareAtPaisa": null,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-frock-3",
+          "sku": "FROCK-2Y-SKY",
+          "optionValues": {
+            "Size": "2Y",
+            "Colour": "Sky"
+          },
+          "variantKey": "2Y|Sky",
+          "pricePaisa": 155000,
+          "compareAtPaisa": 205000,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Sky"
+        },
+        {
+          "id": "var-frock-4",
+          "sku": "FROCK-4Y-PINK",
+          "optionValues": {
+            "Size": "4Y",
+            "Colour": "Pink"
+          },
+          "variantKey": "4Y|Pink",
+          "pricePaisa": 155000,
+          "compareAtPaisa": null,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "Pink"
+        },
+        {
+          "id": "var-frock-5",
+          "sku": "FROCK-4Y-RED",
+          "optionValues": {
+            "Size": "4Y",
+            "Colour": "Red"
+          },
+          "variantKey": "4Y|Red",
+          "pricePaisa": 155000,
+          "compareAtPaisa": 205000,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-frock-6",
+          "sku": "FROCK-4Y-SKY",
+          "optionValues": {
+            "Size": "4Y",
+            "Colour": "Sky"
+          },
+          "variantKey": "4Y|Sky",
+          "pricePaisa": 155000,
+          "compareAtPaisa": null,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Sky"
+        },
+        {
+          "id": "var-frock-7",
+          "sku": "FROCK-6Y-PINK",
+          "optionValues": {
+            "Size": "6Y",
+            "Colour": "Pink"
+          },
+          "variantKey": "6Y|Pink",
+          "pricePaisa": 155000,
+          "compareAtPaisa": 205000,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "Pink"
+        },
+        {
+          "id": "var-frock-8",
+          "sku": "FROCK-6Y-RED",
+          "optionValues": {
+            "Size": "6Y",
+            "Colour": "Red"
+          },
+          "variantKey": "6Y|Red",
+          "pricePaisa": 155000,
+          "compareAtPaisa": null,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-frock-9",
+          "sku": "FROCK-6Y-SKY",
+          "optionValues": {
+            "Size": "6Y",
+            "Colour": "Sky"
+          },
+          "variantKey": "6Y|Sky",
+          "pricePaisa": 155000,
+          "compareAtPaisa": 205000,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 21,
+          "status": "active",
+          "imageColour": "Sky"
+        },
+        {
+          "id": "var-frock-10",
+          "sku": "FROCK-8Y-PINK",
+          "optionValues": {
+            "Size": "8Y",
+            "Colour": "Pink"
+          },
+          "variantKey": "8Y|Pink",
+          "pricePaisa": 155000,
+          "compareAtPaisa": null,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 8,
+          "status": "active",
+          "imageColour": "Pink"
+        },
+        {
+          "id": "var-frock-11",
+          "sku": "FROCK-8Y-RED",
+          "optionValues": {
+            "Size": "8Y",
+            "Colour": "Red"
+          },
+          "variantKey": "8Y|Red",
+          "pricePaisa": 155000,
+          "compareAtPaisa": 205000,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 15,
+          "status": "active",
+          "imageColour": "Red"
+        },
+        {
+          "id": "var-frock-12",
+          "sku": "FROCK-8Y-SKY",
+          "optionValues": {
+            "Size": "8Y",
+            "Colour": "Sky"
+          },
+          "variantKey": "8Y|Sky",
+          "pricePaisa": 155000,
+          "compareAtPaisa": null,
+          "costPaisa": 85250,
+          "barcode": null,
+          "weightGrams": 220,
+          "stock": 22,
+          "status": "active",
+          "imageColour": "Sky"
+        }
+      ],
+      "seoTitle": "Kids Party Frock",
+      "seoDescription": "A twirl-ready party frock with a layered skirt and soft cotton lining. Made for birthdays, Eid and every celebration in between.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-kids-polo-shirt",
+      "handle": "kids-polo-shirt",
+      "title": "Kids Polo Shirt",
+      "description": "A soft pique polo with a ribbed collar, sized for active kids. Durable enough for the playground, smart enough for family photos.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "kids",
+      "productType": "Polo",
+      "tags": [
+        "kids",
+        "school"
+      ],
+      "gender": "kids",
+      "ageGroup": "2-8 years",
+      "sizeChart": null,
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "2Y",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "4Y",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "6Y",
+            "swatchHex": null,
+            "order": 2
+          },
+          {
+            "value": "8Y",
+            "swatchHex": null,
+            "order": 3
+          }
+        ],
+        "Colour": [
+          {
+            "value": "White",
+            "swatchHex": "#F5F5F5",
+            "order": 0
+          },
+          {
+            "value": "Navy",
+            "swatchHex": "#1F2A44",
+            "order": 1
+          },
+          {
+            "value": "Yellow",
+            "swatchHex": "#FFB703",
+            "order": 2
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-kids-polo-shirt-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23F5F5F5'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EPOLO-K%20%C2%B7%20White%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Kids Polo Shirt in White",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "White"
+          ]
+        },
+        {
+          "id": "img-kids-polo-shirt-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%231F2A44'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EPOLO-K%20%C2%B7%20Navy%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Kids Polo Shirt in Navy",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Navy"
+          ]
+        },
+        {
+          "id": "img-kids-polo-shirt-3",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23FFB703'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EPOLO-K%20%C2%B7%20Yellow%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Kids Polo Shirt in Yellow",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 2,
+          "colours": [
+            "Yellow"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-polo-k-1",
+          "sku": "POLO-K-2Y-WHITE",
+          "optionValues": {
+            "Size": "2Y",
+            "Colour": "White"
+          },
+          "variantKey": "2Y|White",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-polo-k-2",
+          "sku": "POLO-K-2Y-NAVY",
+          "optionValues": {
+            "Size": "2Y",
+            "Colour": "Navy"
+          },
+          "variantKey": "2Y|Navy",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-polo-k-3",
+          "sku": "POLO-K-2Y-YELLOW",
+          "optionValues": {
+            "Size": "2Y",
+            "Colour": "Yellow"
+          },
+          "variantKey": "2Y|Yellow",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Yellow"
+        },
+        {
+          "id": "var-polo-k-4",
+          "sku": "POLO-K-4Y-WHITE",
+          "optionValues": {
+            "Size": "4Y",
+            "Colour": "White"
+          },
+          "variantKey": "4Y|White",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-polo-k-5",
+          "sku": "POLO-K-4Y-NAVY",
+          "optionValues": {
+            "Size": "4Y",
+            "Colour": "Navy"
+          },
+          "variantKey": "4Y|Navy",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-polo-k-6",
+          "sku": "POLO-K-4Y-YELLOW",
+          "optionValues": {
+            "Size": "4Y",
+            "Colour": "Yellow"
+          },
+          "variantKey": "4Y|Yellow",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Yellow"
+        },
+        {
+          "id": "var-polo-k-7",
+          "sku": "POLO-K-6Y-WHITE",
+          "optionValues": {
+            "Size": "6Y",
+            "Colour": "White"
+          },
+          "variantKey": "6Y|White",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-polo-k-8",
+          "sku": "POLO-K-6Y-NAVY",
+          "optionValues": {
+            "Size": "6Y",
+            "Colour": "Navy"
+          },
+          "variantKey": "6Y|Navy",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-polo-k-9",
+          "sku": "POLO-K-6Y-YELLOW",
+          "optionValues": {
+            "Size": "6Y",
+            "Colour": "Yellow"
+          },
+          "variantKey": "6Y|Yellow",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 21,
+          "status": "active",
+          "imageColour": "Yellow"
+        },
+        {
+          "id": "var-polo-k-10",
+          "sku": "POLO-K-8Y-WHITE",
+          "optionValues": {
+            "Size": "8Y",
+            "Colour": "White"
+          },
+          "variantKey": "8Y|White",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 8,
+          "status": "active",
+          "imageColour": "White"
+        },
+        {
+          "id": "var-polo-k-11",
+          "sku": "POLO-K-8Y-NAVY",
+          "optionValues": {
+            "Size": "8Y",
+            "Colour": "Navy"
+          },
+          "variantKey": "8Y|Navy",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 15,
+          "status": "active",
+          "imageColour": "Navy"
+        },
+        {
+          "id": "var-polo-k-12",
+          "sku": "POLO-K-8Y-YELLOW",
+          "optionValues": {
+            "Size": "8Y",
+            "Colour": "Yellow"
+          },
+          "variantKey": "8Y|Yellow",
+          "pricePaisa": 95000,
+          "compareAtPaisa": null,
+          "costPaisa": 52250,
+          "barcode": null,
+          "weightGrams": 160,
+          "stock": 22,
+          "status": "active",
+          "imageColour": "Yellow"
+        }
+      ],
+      "seoTitle": "Kids Polo Shirt",
+      "seoDescription": "A soft pique polo with a ribbed collar, sized for active kids. Durable enough for the playground, smart enough for family photos.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-everyday-hoodie",
+      "handle": "everyday-hoodie",
+      "title": "Everyday Hoodie",
+      "description": "A heavyweight fleece hoodie with a kangaroo pocket and drawstring hood. Your cold-morning companion.",
+      "status": "active",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "men",
+      "productType": "Hoodie",
+      "tags": [
+        "winter",
+        "bestseller"
+      ],
+      "gender": "unisex",
+      "ageGroup": null,
+      "sizeChart": null,
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "S",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "M",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "L",
+            "swatchHex": null,
+            "order": 2
+          },
+          {
+            "value": "XL",
+            "swatchHex": null,
+            "order": 3
+          }
+        ],
+        "Colour": [
+          {
+            "value": "Black",
+            "swatchHex": "#111111",
+            "order": 0
+          },
+          {
+            "value": "Grey",
+            "swatchHex": "#757575",
+            "order": 1
+          },
+          {
+            "value": "Olive",
+            "swatchHex": "#556B2F",
+            "order": 2
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-everyday-hoodie-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23111111'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EHOODIE%20%C2%B7%20Black%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Everyday Hoodie in Black",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "Black"
+          ]
+        },
+        {
+          "id": "img-everyday-hoodie-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23757575'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EHOODIE%20%C2%B7%20Grey%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Everyday Hoodie in Grey",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Grey"
+          ]
+        },
+        {
+          "id": "img-everyday-hoodie-3",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23556B2F'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EHOODIE%20%C2%B7%20Olive%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Everyday Hoodie in Olive",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 2,
+          "colours": [
+            "Olive"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-hoodie-1",
+          "sku": "HOODIE-S-BLACK",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Black"
+          },
+          "variantKey": "S|Black",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-hoodie-2",
+          "sku": "HOODIE-S-GREY",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Grey"
+          },
+          "variantKey": "S|Grey",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-hoodie-3",
+          "sku": "HOODIE-S-OLIVE",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Olive"
+          },
+          "variantKey": "S|Olive",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Olive"
+        },
+        {
+          "id": "var-hoodie-4",
+          "sku": "HOODIE-M-BLACK",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Black"
+          },
+          "variantKey": "M|Black",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-hoodie-5",
+          "sku": "HOODIE-M-GREY",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Grey"
+          },
+          "variantKey": "M|Grey",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-hoodie-6",
+          "sku": "HOODIE-M-OLIVE",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Olive"
+          },
+          "variantKey": "M|Olive",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Olive"
+        },
+        {
+          "id": "var-hoodie-7",
+          "sku": "HOODIE-L-BLACK",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Black"
+          },
+          "variantKey": "L|Black",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 7,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-hoodie-8",
+          "sku": "HOODIE-L-GREY",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Grey"
+          },
+          "variantKey": "L|Grey",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 14,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-hoodie-9",
+          "sku": "HOODIE-L-OLIVE",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Olive"
+          },
+          "variantKey": "L|Olive",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 21,
+          "status": "active",
+          "imageColour": "Olive"
+        },
+        {
+          "id": "var-hoodie-10",
+          "sku": "HOODIE-XL-BLACK",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Black"
+          },
+          "variantKey": "XL|Black",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 8,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-hoodie-11",
+          "sku": "HOODIE-XL-GREY",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Grey"
+          },
+          "variantKey": "XL|Grey",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 15,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-hoodie-12",
+          "sku": "HOODIE-XL-OLIVE",
+          "optionValues": {
+            "Size": "XL",
+            "Colour": "Olive"
+          },
+          "variantKey": "XL|Olive",
+          "pricePaisa": 185000,
+          "compareAtPaisa": null,
+          "costPaisa": 101750,
+          "barcode": null,
+          "weightGrams": 480,
+          "stock": 22,
+          "status": "active",
+          "imageColour": "Olive"
+        }
+      ],
+      "seoTitle": "Everyday Hoodie",
+      "seoDescription": "A heavyweight fleece hoodie with a kangaroo pocket and drawstring hood. Your cold-morning companion.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "prod-everyday-joggers",
+      "handle": "everyday-joggers",
+      "title": "Everyday Joggers",
+      "description": "Tapered joggers in soft French terry with an elastic waist and cuffed ankles. Draft only — coming soon.",
+      "status": "draft",
+      "brand": "Rarehaul",
+      "vendor": "Rarehaul",
+      "category": "men",
+      "productType": "Joggers",
+      "tags": [
+        "coming-soon"
+      ],
+      "gender": "men",
+      "ageGroup": null,
+      "sizeChart": null,
+      "optionNames": [
+        "Size",
+        "Colour"
+      ],
+      "optionValues": {
+        "Size": [
+          {
+            "value": "S",
+            "swatchHex": null,
+            "order": 0
+          },
+          {
+            "value": "M",
+            "swatchHex": null,
+            "order": 1
+          },
+          {
+            "value": "L",
+            "swatchHex": null,
+            "order": 2
+          }
+        ],
+        "Colour": [
+          {
+            "value": "Black",
+            "swatchHex": "#111111",
+            "order": 0
+          },
+          {
+            "value": "Grey",
+            "swatchHex": "#757575",
+            "order": 1
+          }
+        ]
+      },
+      "images": [
+        {
+          "id": "img-everyday-joggers-1",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23111111'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EJOGGER%20%C2%B7%20Black%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Everyday Joggers in Black",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 0,
+          "colours": [
+            "Black"
+          ]
+        },
+        {
+          "id": "img-everyday-joggers-2",
+          "url": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'1200'%3E%3Crect%20width%3D'1200'%20height%3D'1200'%20fill%3D'%23757575'%2F%3E%3Ctext%20x%3D'600'%20y%3D'620'%20font-family%3D'Arial'%20font-size%3D'72'%20fill%3D'%23ffffff'%20text-anchor%3D'middle'%3EJOGGER%20%C2%B7%20Grey%3C%2Ftext%3E%3C%2Fsvg%3E",
+          "altText": "Everyday Joggers in Grey",
+          "width": 1200,
+          "height": 1200,
+          "fileSize": 2048,
+          "sortOrder": 1,
+          "colours": [
+            "Grey"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var-jogger-1",
+          "sku": "JOGGER-S-BLACK",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Black"
+          },
+          "variantKey": "S|Black",
+          "pricePaisa": 145000,
+          "compareAtPaisa": null,
+          "costPaisa": 79750,
+          "barcode": null,
+          "weightGrams": 380,
+          "stock": 5,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-jogger-2",
+          "sku": "JOGGER-S-GREY",
+          "optionValues": {
+            "Size": "S",
+            "Colour": "Grey"
+          },
+          "variantKey": "S|Grey",
+          "pricePaisa": 145000,
+          "compareAtPaisa": null,
+          "costPaisa": 79750,
+          "barcode": null,
+          "weightGrams": 380,
+          "stock": 12,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-jogger-3",
+          "sku": "JOGGER-M-BLACK",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Black"
+          },
+          "variantKey": "M|Black",
+          "pricePaisa": 145000,
+          "compareAtPaisa": null,
+          "costPaisa": 79750,
+          "barcode": null,
+          "weightGrams": 380,
+          "stock": 19,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-jogger-4",
+          "sku": "JOGGER-M-GREY",
+          "optionValues": {
+            "Size": "M",
+            "Colour": "Grey"
+          },
+          "variantKey": "M|Grey",
+          "pricePaisa": 145000,
+          "compareAtPaisa": null,
+          "costPaisa": 79750,
+          "barcode": null,
+          "weightGrams": 380,
+          "stock": 6,
+          "status": "active",
+          "imageColour": "Grey"
+        },
+        {
+          "id": "var-jogger-5",
+          "sku": "JOGGER-L-BLACK",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Black"
+          },
+          "variantKey": "L|Black",
+          "pricePaisa": 145000,
+          "compareAtPaisa": null,
+          "costPaisa": 79750,
+          "barcode": null,
+          "weightGrams": 380,
+          "stock": 13,
+          "status": "active",
+          "imageColour": "Black"
+        },
+        {
+          "id": "var-jogger-6",
+          "sku": "JOGGER-L-GREY",
+          "optionValues": {
+            "Size": "L",
+            "Colour": "Grey"
+          },
+          "variantKey": "L|Grey",
+          "pricePaisa": 145000,
+          "compareAtPaisa": null,
+          "costPaisa": 79750,
+          "barcode": null,
+          "weightGrams": 380,
+          "stock": 20,
+          "status": "active",
+          "imageColour": "Grey"
+        }
+      ],
+      "seoTitle": "Everyday Joggers",
+      "seoDescription": "Tapered joggers in soft French terry with an elastic waist and cuffed ankles. Draft only — coming soon.",
+      "publishedAt": "2026-12-01T00:00:00.000Z"
+    }
+  ]
+}

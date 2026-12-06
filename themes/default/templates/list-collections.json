@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "collections": {
+      "type": "category-tiles",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "collections"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "page": {
+      "type": "page-content",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "page"
+  ]
+}

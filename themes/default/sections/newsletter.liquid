@@ -1,0 +1,27 @@
+<section class="newsletter">
+  <h2>{{ section.settings.heading | escape }}</h2>
+  <form action="/newsletter" method="post">
+    <label for="newsletter-email">{{ 'newsletter.email_label' | t }}</label>
+    <input id="newsletter-email" type="email" name="email" required>
+    <button class="btn" type="submit">{{ 'newsletter.subscribe' | t }}</button>
+  </form>
+</section>
+
+{% schema %}
+{
+  "name": "Newsletter",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Join the list"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Newsletter"
+    }
+  ]
+}
+{% endschema %}

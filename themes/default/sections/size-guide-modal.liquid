@@ -1,0 +1,11 @@
+<dialog id="size-guide" class="size-guide" aria-label="{{ 'product.size_guide' | t }}">
+  <h2>{{ 'product.size_guide' | t }}</h2>
+  {{ product | size_chart_table }}
+</dialog>
+
+{% schema %}
+{
+  "name": "Size guide modal",
+  "settings": []
+}
+{% endschema %}

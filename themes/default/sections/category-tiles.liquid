@@ -1,0 +1,19 @@
+<section class="tiles">
+  {% for collection in collections %}
+    <a class="tile" href="{{ collection.url }}">
+      <span>{{ collection.title | escape }}</span>
+    </a>
+  {% endfor %}
+</section>
+
+{% schema %}
+{
+  "name": "Category tiles",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Category tiles"
+    }
+  ]
+}
+{% endschema %}

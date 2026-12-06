@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "cart": {
+      "type": "cart",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "cart"
+  ]
+}

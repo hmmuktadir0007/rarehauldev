@@ -1,0 +1,33 @@
+{
+  "dependencies": {
+    "@ecommerce/core": "file:../core",
+    "@prisma/client": "^6.19.0",
+    "sharp": "^0.34.0"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^3.2.4",
+    "prisma": "^6.19.0",
+    "tsx": "^4.20.3",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalogue": "./src/catalogue.ts",
+    "./client": "./prisma/client.ts",
+    "./image-processing": "./src/image-processing.ts",
+    "./seed/*": "./seed/*",
+    "./storage": "./src/storage.ts"
+  },
+  "name": "@ecommerce/db",
+  "private": true,
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "prisma migrate dev",
+    "seed": "tsx --env-file=../../.env seed/seed.ts",
+    "test": "DATABASE_URL=postgresql://ecommerce:ecommerce_dev@localhost:5432/ecommerce_test?schema=public TEST_DATABASE_URL=postgresql://ecommerce:ecommerce_dev@localhost:5432/ecommerce_test?schema=public vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

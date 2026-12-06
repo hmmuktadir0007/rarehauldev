@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "not-found": {
+      "type": "not-found",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "not-found"
+  ]
+}

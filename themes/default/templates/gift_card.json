@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "gift-card": {
+      "type": "gift-card",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "gift-card"
+  ]
+}

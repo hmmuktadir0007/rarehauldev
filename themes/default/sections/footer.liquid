@@ -1,0 +1,17 @@
+<footer class="site-footer">
+  <nav aria-label="Footer">
+    <a href="/pages/size-guide">{{ 'footer.size_guide' | t }}</a>
+    <a href="/pages/shipping">{{ 'footer.shipping' | t }}</a>
+    <a href="/pages/returns">{{ 'footer.returns' | t }}</a>
+    <a href="/pages/privacy-policy">{{ 'footer.privacy' | t }}</a>
+  </nav>
+  <p>{{ settings.footer_copyright }}</p>
+  {% section 'newsletter' %}
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": []
+}
+{% endschema %}

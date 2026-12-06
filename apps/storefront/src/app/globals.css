@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* Design tokens — spec §3.1. Single source: packages/ui tokens + theme settings. */
+:root {
+  --color-primary: #111111;
+  --color-background: #ffffff;
+  --color-surface: #f5f5f5;
+  --color-text-muted: #757575;
+  --color-text-secondary: #424242;
+  --color-border: #e5e5e5;
+  --color-sale: #d30005;
+  --color-success: #007d48;
+  --color-focus: #1151ff;
+  --color-warning: #ffb703;
+  --color-warning-bg: #fff8ec;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --page-max-width: 1600px;
+  --button-radius: 999px;
+}
+
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-body); color: var(--color-primary); background: var(--color-background); font-size: 16px; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; border-radius: var(--button-radius); background: var(--color-primary); color: var(--color-background); border: 1px solid var(--color-primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; cursor: pointer; transition: opacity 150ms ease; font-size: 15px; }
+.btn:hover { opacity: 0.85; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn--secondary { background: transparent; color: var(--color-primary); }
+.btn--secondary:hover { opacity: 1; background: var(--color-surface); }
+
+.swatch { width: 40px; height: 40px; border-radius: 999px; border: 2px solid var(--color-border); cursor: pointer; }
+.swatch[aria-pressed="true"] { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-primary); }
+.swatch--unavailable { opacity: 0.35; text-decoration: line-through; }
+
+.size-pill { min-width: 56px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-background); cursor: pointer; font-weight: 600; }
+.size-pill:hover { border-color: var(--color-primary); }
+.size-pill[aria-pressed="true"] { background: var(--color-primary); color: var(--color-background); border-color: var(--color-primary); }
+.size-pill--oos { color: var(--color-text-muted); text-decoration: line-through; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

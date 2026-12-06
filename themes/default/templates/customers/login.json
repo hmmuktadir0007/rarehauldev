@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "login": {
+      "type": "customer-login",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "login"
+  ]
+}

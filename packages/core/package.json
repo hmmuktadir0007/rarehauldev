@@ -1,0 +1,42 @@
+{
+  "name": "@ecommerce/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./money": "./src/money.ts",
+    "./variants": "./src/variants.ts",
+    "./inventory": "./src/inventory.ts",
+    "./phone": "./src/phone.ts",
+    "./pricing": "./src/pricing.ts",
+    "./sku": "./src/sku.ts",
+    "./slug": "./src/slug.ts",
+    "./validation": "./src/validation.ts",
+    "./images": "./src/images.ts",
+    "./sanitize": "./src/sanitize.ts",
+    "./collections": "./src/collections.ts",
+    "./rbac": "./src/rbac.ts",
+    "./audit": "./src/audit.ts",
+    "./time": "./src/time.ts",
+    "./password": "./src/password.ts",
+    "./storefront": "./src/storefront.ts"
+  },
+  "scripts": {
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "argon2": "^0.44.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^3.2.4",
+    "sharp": "^0.34.0",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  }
+}

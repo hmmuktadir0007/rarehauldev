@@ -1,0 +1,34 @@
+{
+  "sections": {
+    "gallery": {
+      "type": "product-gallery",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    },
+    "info": {
+      "type": "product-info",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    },
+    "size-guide": {
+      "type": "size-guide-modal",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    },
+    "related": {
+      "type": "product-rail",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "gallery",
+    "info",
+    "size-guide",
+    "related"
+  ]
+}

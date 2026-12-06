@@ -1,0 +1,32 @@
+<header class="site-header" role="banner">
+  <a class="logo" href="{{ routes.root_url }}">{{ shop.name }}</a>
+  <nav aria-label="Primary">
+    {% for link in linklists.main-menu.links %}
+      <a href="{{ link.url }}">{{ link.title | escape }}</a>
+    {% endfor %}
+  </nav>
+  <div class="header-actions">
+    <a href="{{ routes.search_url }}" aria-label="{{ 'general.search' | t }}">Search</a>
+    <a href="{{ routes.cart_url }}" aria-label="{{ 'general.bag' | t }}">Bag ({{ cart.item_count }})</a>
+  </div>
+</header>
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menu",
+      "default": "main-menu"
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky",
+      "label": "Sticky header",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

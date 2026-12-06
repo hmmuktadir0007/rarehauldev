@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "order": {
+      "type": "customer-order",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "order"
+  ]
+}

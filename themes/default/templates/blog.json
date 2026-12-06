@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "blog": {
+      "type": "blog-listing",
+      "settings": {},
+      "blocks": {},
+      "block_order": []
+    }
+  },
+  "order": [
+    "blog"
+  ]
+}

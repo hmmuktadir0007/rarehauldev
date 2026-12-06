@@ -1,0 +1,8 @@
+<article class="product-card">
+  <a href="{{ product.url }}">
+    {{ product.featured_image | image_url: width: 800 | img_tag: product.featured_image.alt, loading: 'lazy' }}
+    <h3>{{ product.title | escape }}</h3>
+    <p class="product-card__category">{{ product.type | escape }}</p>
+    <p class="price">{% render 'price', product: product %}</p>
+  </a>
+</article>
