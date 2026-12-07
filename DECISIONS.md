@@ -536,6 +536,72 @@ owner says otherwise. Every choice below was made, not asked.
   per-role scopes; never one master key. All MCP calls gated by existing
   RBAC and written to the audit log. Spec §16 Phase 9 added.
 
+### Phase 9 implementation (built 2026-12-07)
+- **Protocol** — official MCP TypeScript SDK 1.32.2
+  (`@modelcontextprotocol/sdk`), `WebStandardStreamableHTTPServerTransport`
+  in stateful mode with `sessionIdGenerator: randomUUID()` — the SDK is the
+  reference implementation of the published Streamable HTTP transport
+  (protocol 2025-11-25: initialize → tools/list → tools/call over JSON-RPC
+  2.0, `Mcp-Session-Id` header, GET for the SSE stream, DELETE to
+  terminate). The spec's 2026-07-28 revision removes protocol sessions, but
+  the SDK and current clients (Claude, Cursor, VS Code) still speak the
+  session-based transport, so sessions stay until the SDK moves.
+- **Origin validation** — the spec requires it (DNS rebinding): a request
+  carrying an Origin header must be same-origin or localhost; non-browser
+  MCP clients send no Origin and are allowed. Enforced in the route before
+  auth.
+- **Tokens** — `rh_mcp_` + 32 random bytes (base64url, 43 chars). Only the
+  SHA-256 hash is stored (no pepper — 256 bits of entropy makes the hash
+  itself the protection; the raw token is shown once at creation). Expiry
+  choices 30/90/180/365 days, default 90. Token management is Owner/Admin
+  only (checked on role, not on the `staff.manage` permission, because
+  Admin does not hold `staff.manage` in the current RBAC).
+- **Scope → permission map** (one existing RBAC permission per scope, so a
+  token can never exceed its owner's role): products:read → products.edit,
+  orders:read → orders.view, stats:read → orders.view, inventory:read →
+  inventory.view, products:write → products.create, inventory:write →
+  inventory.adjust. products:read maps to products.edit because the store
+  has no products.view permission — Support and Read-only staff therefore
+  cannot hold a products:read token (they can hold orders/inventory/stats
+  read tokens). Scope caps are enforced against effective permissions
+  (built-in role + custom role) at token creation.
+- **Tools are registered for every token, gated per call** (not registered
+  conditionally): a denied call returns a clear "Forbidden: this token
+  does not have the X scope" error and is audit-logged as denied. The
+  write never happens.
+- **Rate limit** — 60 tool calls per minute per token (fixed window,
+  in-memory, same limitation as the login limiter: one process only).
+  Request bodies capped at 1 MB (413). Sessions capped at 1,000 in the
+  process map (oldest dropped; the client re-initializes per spec).
+- **Read-tool purity** — read tools must never mutate domain data; the
+  audit-log write itself is the only write a read call makes, and the
+  storefront tests assert product/order/inventory counts are unchanged
+  after read calls.
+- **draft_product** always creates status "draft" with `publishedAt`
+  null; it uses the catalogue service's `createProduct`, so duplicate
+  handle/SKU and validation errors surface exactly as in the admin UI.
+  The SKU defaults to `MCP-<8 hex>` when the caller omits one.
+- **adjust_stock** uses the catalogue service's `adjustInventory`
+  (delta must be non-zero, reason required, on-hand can never go below
+  zero or below reserved) with the token owner as the actor, so the
+  stock.adjust audit entry and the MCP call entry both exist.
+- **Client close() does not terminate a session** — the SDK's
+  `close()` only tears down the local transport; `terminateSession()`
+  sends the DELETE. The E2E verifies termination with the latter.
+- **Verification fixes** — (1) `toCoreRole`/`toPrismaRole` mishandled
+  Read-only (`"Read_only"` → `"Read only"`, a role with no permissions,
+  so `getEffectivePermissions` returned [] for Read-only staff and
+  `toPrismaRole("Read-only")` could never produce the Prisma enum).
+  Both mappers now special-case it; this also fixes Read-only staff
+  permission resolution outside MCP. (2) Scope constants moved to the
+  browser-safe `packages/core/src/mcp-scopes.ts` because the MCP admin
+  client component cannot import Node crypto.
+- **Known limits** — sessions live only in the serving process (a
+  restart drops them; clients re-initialize, per spec); rate limiting
+  is in-memory per process; no token usage analytics beyond the audit
+  log; the admin token list shows staff role but not the token's
+  remaining calls.
+
 ## Cold-start DB probe race (found in Phase 4 verification, 2026-12-06)
 - `dbAvailable()` (`apps/storefront/src/lib/db-catalog.ts`) cached the
   probe timestamp *before* the probe finished. Concurrent renders during

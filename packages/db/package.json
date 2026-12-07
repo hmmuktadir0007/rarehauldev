@@ -39,7 +39,8 @@
     "./store-credit": "./src/store-credit.ts",
     "./legal": "./src/legal.ts",
     "./staff": "./src/staff.ts",
-    "./customer-data": "./src/customer-data.ts"
+    "./customer-data": "./src/customer-data.ts",
+    "./mcp-tokens": "./src/mcp-tokens.ts"
   },
   "name": "@ecommerce/db",
   "private": true,

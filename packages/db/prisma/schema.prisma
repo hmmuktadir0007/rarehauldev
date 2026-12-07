@@ -68,6 +68,7 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   auditLogs    AuditLog[]
+  mcpTokens    McpToken[]
 
   @@map("users")
 }
@@ -1006,4 +1007,29 @@ model SourceCredential {
   updatedAt     DateTime @updatedAt
 
   @@map("source_credentials")
+}
+
+/**
+ * MCP API token (spec §16 Phase 9). One row per token, owned by one
+ * staff member. Only the SHA-256 hash of the token is stored — the raw
+ * token is shown once at creation and never again. `scopes` is the
+ * subset of the owner's role permissions this token may use; it can
+ * never exceed them. A token with `revokedAt` set, or past `expiresAt`,
+ * is refused.
+ */
+model McpToken {
+  id         String    @id @default(uuid())
+  name       String
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  scopes     String[]
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("mcp_tokens")
 }

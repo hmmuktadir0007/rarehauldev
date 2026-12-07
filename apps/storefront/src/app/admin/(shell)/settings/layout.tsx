@@ -26,6 +26,7 @@ const SECTIONS: Array<{ href: string; label: string }> = [
   { href: "/admin/settings/data", label: "Data & privacy" },
   { href: "/admin/settings/backups", label: "Backups & audit" },
   { href: "/admin/settings/security", label: "Security" },
+  { href: "/admin/settings/mcp", label: "MCP server" },
 ];
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {

@@ -94,12 +94,12 @@ server-side (`packages/core/src/rbac.ts`).
 ## Tests
 
 ```bash
-npm test                          # Vitest, packages/core, with coverage (300 tests)
+npm test                          # Vitest, packages/core, with coverage (311 tests)
 npm test --workspace=@ecommerce/theme-engine  # Liquid engine: renderer, schema, linter, ZIP, scope (53 tests)
-npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (155 tests incl. settings/reporting, themes, batch)
+npm test --workspace=@ecommerce/db  # integration tests vs live Postgres 16 (164 tests incl. settings/reporting, themes, batch, MCP tokens)
 npm test --workspace=@ecommerce/payments  # payment adapters, simulation mode, webhook idempotency (10 tests)
-npm test --workspace=@ecommerce/storefront  # storefront lib tests (48 incl. checkout + webhook store + source-import UI helpers)
-npm run test:all                  # all workspace test suites (648 tests)
+npm test --workspace=@ecommerce/storefront  # storefront lib tests (56 incl. checkout + webhook store + source-import UI helpers + MCP server tools)
+npm run test:all                  # all workspace test suites (676 tests)
 npx tsx scripts/e2e-catalogue.mjs # end-to-end vs a running server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-storefront.mjs # Phase 3 storefront checks vs a running server (needs ADMIN_PASSWORD)
 node scripts/e2e-theme.mjs      # Phase 3A theme checks vs a running server (needs ADMIN_PASSWORD)
@@ -110,6 +110,7 @@ npx tsx scripts/e2e-import.mjs  # Phase 7 source-import checks vs a freshly star
 npx tsx scripts/e2e-discounts.mjs # Phase 8 discounts checks vs a freshly started server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-settings.mjs # Phase 8 settings/reporting/carried-fixes checks vs a freshly started server (needs ADMIN_PASSWORD)
 npx tsx scripts/e2e-hardening.mjs # Phase 8 hardening checks vs a freshly started server (needs ADMIN_PASSWORD): CSP, CSRF, login rate limiting, per-account-type session expiry (decoded from the real cookie), Security settings page, auto-rollback on a simulated spike
+npx tsx scripts/e2e-mcp.mjs     # Phase 9 MCP checks vs a freshly started server (needs ADMIN_PASSWORD): real SDK client over Streamable HTTP, token creation/revocation, scope denials, session binding, rate limiting, session termination
 node scripts/reseed-theme.mjs   # dev: sync repo theme files into the live theme (needs ADMIN_PASSWORD)
 ```
 
@@ -189,6 +190,41 @@ version lands with Phase 6.
   the store-credit ledger (issue/use/refund, running balance) is
   on the customer detail page. Credit used can never exceed the
   balance.
+
+## MCP server (Phase 9)
+
+AI assistants connect to the store over Streamable HTTP at `/mcp`
+(official MCP TypeScript SDK, protocol 2025-11-25, stateful sessions).
+
+- **Tokens** — create one per staff member and client in Settings →
+  MCP server (Owner/Admin only). A token carries only the scopes its
+  owner's role allows, expires (30/90/180/365 days, default 90), and
+  can be revoked at any time. Only the SHA-256 hash is stored; the raw
+  `rh_mcp_…` token is shown once at creation and never again. There is
+  no master key.
+- **Tools (8)** — read: `search_products`, `get_product`,
+  `check_stock`, `list_orders`, `get_order`, `store_stats`; write:
+  `draft_product` (Draft only — never publishes), `adjust_stock`
+  (non-zero delta + reason). Every call is gated by the token's scopes
+  and written to the audit log, including denied calls. Rate limit: 60
+  calls/minute per token.
+- **Connect a client** — most MCP clients accept a remote server
+  configured with a URL and headers:
+
+```json
+{
+  "mcpServers": {
+    "rarehaul": {
+      "url": "https://rarehaul.store/mcp",
+      "headers": { "Authorization": "Bearer <paste your token here>" }
+    }
+  }
+}
+```
+
+See `DECISIONS.md` (Phase 9) for the scope → permission map, the
+Origin rule, and the known limits (sessions and rate limiting live
+only in the serving process).
 
 ## Background jobs (one-minute tick)
 

@@ -35,9 +35,17 @@ import type { Actor } from "./catalogue";
  * Phase 8 invention (see DECISIONS.md).
  */
 export function toPrismaRole(role: Role): PrismaRole {
+  // "Read-only" has a hyphen, not a space — the naive replace would
+  // leave it unchanged and Prisma would reject it (fixed in Phase 9;
+  // previously Read-only staff could never be invited).
+  if (role === "Read-only") return "Read_only";
   return role.replace(" ", "_") as PrismaRole;
 }
 export function toCoreRole(role: string): string {
+  // "Read_only" maps to "Read-only" (hyphen), not "Read only" — the
+  // naive replace returned a role with no permissions at all (fixed in
+  // Phase 9; previously Read-only staff resolved to zero permissions).
+  if (role === "Read_only") return "Read-only";
   return role.replace("_", " ");
 }
 

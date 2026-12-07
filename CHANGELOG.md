@@ -1,5 +1,84 @@
 # CHANGELOG.md
 
+## 0.10.0 — Phase 9: MCP server (2026-12-07)
+
+> Phase 9 complete and verified: 676 tests passing (648 + 28 new);
+> build + lint green; scripted E2E `scripts/e2e-mcp.mjs` **30/30**
+> against a freshly started production server using a REAL MCP client
+> (official SDK, Streamable HTTP). Regression: all 10 earlier E2E
+> suites green on the same server (catalogue 15/15, storefront 36/36,
+> theme 28/28, sizecharts 36/36, batch 41/41, checkout 57/57, import
+> 59/59, discounts 34/34, settings 87/87, hardening 47/47); zero
+> genuine server errors. The full §17 checklist (25 of 26 DONE, one
+> PARTIAL) is unchanged by this phase. Nothing is deployed.
+
+### MCP server (§16 Phase 9)
+
+- **Transport** — official MCP TypeScript SDK 1.32.2,
+  `WebStandardStreamableHTTPServerTransport` (stateful sessions,
+  `Mcp-Session-Id`, protocol 2025-11-25) at `POST /mcp` (GET opens the
+  SSE stream, DELETE terminates the session). One McpServer per
+  session, sessions kept in a module-level map capped at 1,000
+  (oldest dropped). Origin header validated (spec DNS-rebinding
+  rule: a present Origin must be same-origin or localhost;
+  non-browser clients send none).
+- **Auth — scoped tokens, never a master key** — migration
+  `20261207020000_phase9_mcp` (additive, applied to both `ecommerce`
+  and `ecommerce_test`): new `McpToken` (name, owner, SHA-256 hash
+  only — the raw `rh_mcp_…` token is shown once at creation and never
+  stored or shown again, scopes as text[], expiry, last-used,
+  revoked-at). Tokens are created/revoked in Settings → MCP server
+  (Owner/Admin only, audit-logged); scopes are capped by the owner's
+  effective role permissions; expiry choices 30/90/180/365 days
+  (default 90). A revoked or expired token is refused with 401.
+- **Tools (8)** — read: `search_products`, `get_product` (variants +
+  stock), `check_stock`, `list_orders`, `get_order`, `store_stats`
+  (live DB: dashboard stats + top products, last 30 days); write:
+  `draft_product` (Draft only — never publishes), `adjust_stock`
+  (non-zero delta + reason, via the catalogue service so the audit
+  trail and stock rules are the same as the admin UI). Every call is
+  gated by the token's scopes and written to the audit log
+  (action `mcp.call`, tool + audit-safe argument summary + result),
+  including denied calls. Money is integer paisa with a formatted BDT
+  string alongside; times are ISO UTC.
+- **Safety** — per-token rate limit 60 calls/minute (429 with
+  Retry-After), request bodies capped at 1 MB (413), sessions bound
+  to the token that created them (401 on mismatch), no tool exposes
+  secrets (no credentials, hashes, raw tokens or internal paths).
+- **Admin UI** — Settings → MCP server: connection instructions with
+  the live endpoint URL and a client config example, create-token
+  form (staff member, scopes, expiry), token table (status, last
+  used, revoke), and recent MCP calls from the audit log.
+- **Verification fixes (found while building)** — (1) `toCoreRole` /
+  `toPrismaRole` mishandled the Read-only role (`"Read_only"` mapped
+  to `"Read only"`, a role with no permissions, so Read-only staff
+  resolved to zero effective permissions; `toPrismaRole` could never
+  produce the Prisma enum for it either). Both mappers now handle it
+  explicitly; the db tests cover Read-only scope caps. (2) The MCP
+  client component imported `@ecommerce/core/mcp` (Node crypto) into
+  the browser bundle — scope constants now live in the browser-safe
+  `mcp-scopes.ts` module.
+- **Tests** — core 11 new (token format/hashing, scope→permission
+  map, scope caps, rate limiter, argument redaction), db 9 new
+  (create/verify/revoke/expiry/last-used, scope caps per role,
+  audit entries), storefront 8 new (protocol-level, in-memory
+  transport pair: tool listing, read-tool purity — no domain writes
+  — scope denials, draft-only creation, stock adjust + audit).
+  E2E `scripts/e2e-mcp.mjs` 30/30: unauthenticated/garbage 401s,
+  token creation, real client connect + all read tools against seed
+  data, audit-log proof on the MCP page, read-only write refusals
+  with no side effects, session binding, revoked-token 401, draft
+  creation (invisible on the storefront), stock +3, rate-limit 429,
+  session termination 404, GET without session 404. Cleanup verified
+  (0 tokens, 0 mcp audit rows, 12 products left in the DB).
+- **Known limits** — sessions live only in the serving process (a
+  restart drops them; clients re-initialize, per spec); rate limiting
+  is in-memory per process (multi-instance needs a shared store, as
+  with the login limiter); no token usage analytics beyond the audit
+  log; the 2026-07-28 MCP revision removes protocol sessions, but the
+  SDK and current clients still speak the session-based 2025-11-25
+  transport — revisit when the SDK moves.
+
 ## 0.9.0 — Phase 8: Polish/launch (2026-12-06 → 2026-12-07)
 
 > Phase 8 complete and verified by the coordinator: 648 tests passing;

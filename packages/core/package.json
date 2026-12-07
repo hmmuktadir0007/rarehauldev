@@ -33,7 +33,9 @@
     "./rate-limit": "./src/rate-limit.ts",
     "./session": "./src/session.ts",
     "./log-mask": "./src/log-mask.ts",
-    "./csp": "./src/csp.ts"
+    "./csp": "./src/csp.ts",
+    "./mcp": "./src/mcp.ts",
+    "./mcp-scopes": "./src/mcp-scopes.ts"
   },
   "scripts": {
     "test": "vitest run --coverage",
